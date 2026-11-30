@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import Article from "./americas-trade-war/page.mdx";
-import { articleMeta } from "./americas-trade-war/research-data";
+import Article from "./article.mdx";
+import { articleMeta } from "./research-data";
 
 const articlePath = "/americas-trade-war";
 
