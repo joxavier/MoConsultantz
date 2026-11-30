@@ -1,10 +1,3 @@
-/** @type {import('next').NextConfig} */
-
-export default {
-    images: {
-      domains: ['images.unsplash.com','encrypted-tbn0.gstatic.com', 'scontent.cdninstagram.com', 'instagram.fyzd1-3.fna.fbcdn.net', 'instagram.fyzd1-2.fna.fbcdn.net', 'scontent-yyz1-1.cdninstagram.com']
-    },
-  }
 import createMDX from "@next/mdx";
 
 const imageHosts = [
@@ -27,8 +20,6 @@ const nextConfig = {
   },
 };
 
-const withMDX = createMDX({
-  // Add remarkPlugins or rehypePlugins here if needed
-});
+const withMDX = createMDX();
 
 export default withMDX(nextConfig);
