@@ -18,6 +18,7 @@
       }
     ],
     "paths": {
+      "@/components/research/*": ["./src/app/(mo)/components/research/*"],
       "@/*": ["./src/*"]
     }
   },
