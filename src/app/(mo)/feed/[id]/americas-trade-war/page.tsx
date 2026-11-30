@@ -1,3 +1,4 @@
+"use client"
 import { createFileRoute } from "@tanstack/react-router";
 import Article from "./article.mdx";
 import { articleMeta } from "./research-data";
