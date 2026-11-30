@@ -1,0 +1,102 @@
+import { ArticleHeader } from "@/components/research/ArticleHeader";
+import { KeyHighlights } from "@/components/research/KeyHighlights";
+import { EconomicTimeline } from "@/components/research/EconomicTimeline";
+import { EconomicPerformance } from "@/components/research/EconomicPerformance";
+import { AssetTrendModel } from "@/components/research/AssetTrendModel";
+import { ScenarioAnalysis } from "@/components/research/ScenarioAnalysis";
+import { StrategicReserveOverview } from "@/components/research/StrategicReserveOverview";
+import { SourceList } from "@/components/research/SourceList";
+import { ResearchDisclosure } from "@/components/research/ResearchDisclosure";
+import {
+  articleMeta,
+  highlights,
+  timeline,
+  performanceMetrics,
+  scenarios,
+  assetLabels,
+  reserves,
+  sources,
+} from "./research-data";
+
+<article className="research-article">
+  <ArticleHeader
+    title={<>America’s<br /><em>trade war.</em></>}
+    dek="A forthcoming research briefing on the policies, economic channels, market scenarios, and strategic reserves shaping a new era of American trade."
+    author={articleMeta.author}
+    published={articleMeta.published}
+    readTime={articleMeta.readTime}
+    dateLabel="Publishing"
+  />
+
+  <KeyHighlights highlights={highlights} />
+
+  <main>
+    <section className="research-section" aria-labelledby="research-question-heading">
+      <div className="research-editorial-grid">
+        <div>
+          <p className="research-kicker">The research question</p>
+          <h2 id="research-question-heading" className="mt-4 max-w-xl font-serif text-4xl leading-[1.05] tracking-tight sm:text-5xl">
+            What changes when economic security becomes a permanent trade-policy objective?
+          </h2>
+        </div>
+        <div className="research-prose">
+
+America’s trade war is no longer only a story about import duties. It is a wider reassessment of how production, technology, capital, and national security intersect.
+
+This report will examine that shift through four connected lenses: the policy framework, the transmission to economic activity, the implications for major asset groups, and the reserves that make economies more resilient to disruption.
+
+The objective is not to reduce a complex system to one forecast. It is to build a clear framework for comparing scenarios, identifying assumptions, and recognizing the signposts that would make each path more or less likely.
+
+          <div className="publication-note">
+            <span className="font-mono text-[0.625rem] uppercase tracking-[0.16em] text-signal">Publication status</span>
+            <strong>Full analysis scheduled for 7 January 2027.</strong>
+
+This stable URL previews the report’s scope and methodology. Sections will be expanded as the research is finalized.
+
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <EconomicTimeline events={timeline} />
+    <EconomicPerformance metrics={performanceMetrics} />
+    <AssetTrendModel scenarios={scenarios} assetLabels={assetLabels} />
+    <ScenarioAnalysis scenarios={scenarios} />
+
+    <section className="research-section" aria-labelledby="methodology-heading">
+      <div className="research-editorial-grid">
+        <div>
+          <p className="research-kicker">Methodology</p>
+          <h2 id="methodology-heading" className="mt-4 font-serif text-4xl leading-tight tracking-tight sm:text-5xl">Evidence first.<br /><em className="text-signal">Assumptions visible.</em></h2>
+        </div>
+        <div className="research-prose">
+
+Historical claims will be linked to primary documents wherever possible. Model outputs will be labeled separately from observed data, and each scenario will disclose its assumptions rather than present illustrative paths as established facts.
+
+The research will distinguish tariffs and other policy actions from their broader macroeconomic context. Trade effects can take time to emerge, and no single indicator will be treated as a complete explanation of economic performance.
+
+        </div>
+      </div>
+    </section>
+
+    <StrategicReserveOverview reserves={reserves} />
+    <SourceList sources={sources} />
+
+    <div className="mx-auto max-w-[1240px] px-5 pb-16 sm:px-8 lg:px-12 lg:pb-24">
+      <ResearchDisclosure publicationDate={articleMeta.published} />
+    </div>
+  </main>
+
+  <footer className="border-t border-border bg-card">
+    <div className="mx-auto flex max-w-[1440px] flex-col gap-6 px-5 py-8 sm:px-8 md:flex-row md:items-center md:justify-between lg:px-12">
+      <div className="flex items-center gap-3">
+        <span className="grid size-8 place-items-center border border-border font-serif text-xl italic text-signal">N</span>
+        <div>
+          <p className="font-mono text-[0.625rem] uppercase tracking-[0.18em]">Northstar Research</p>
+          <p className="mt-1 text-xs text-muted-foreground">Independent frameworks for a changing economic order.</p>
+        </div>
+      </div>
+      <p className="font-mono text-[0.5625rem] uppercase tracking-[0.14em] text-muted-foreground">Global macro · Special report 042 · 2027</p>
+    </div>
+  </footer>
+</article>
