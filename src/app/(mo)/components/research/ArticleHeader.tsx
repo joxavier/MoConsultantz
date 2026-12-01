@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { ArrowDown, Check, Copy, MoveUpRight } from "lucide-react";
 import { ArticleMetadata } from "./ArticleMetadata";
-import heroImage from "/americas-trade-war.png";
+
+const heroImage = "/americas-trade-war.png";
 
 interface ArticleHeaderProps {
   title?: ReactNode;
