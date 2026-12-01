@@ -76,38 +76,44 @@ export function ArticleHeader({
 
   return (
     <header className="research-hero relative overflow-hidden bg-hero text-hero-foreground">
-      <div className="relative">
-        <img
-          src={heroImage}
-          alt="Canadian and American flags above a container ship, the Toronto skyline and a yacht at sunset, titled Mo’s 2027 Economic Outlook"
-          className="block h-auto w-full"
-        />
-        <div className="absolute right-5 top-4 sm:right-8 lg:right-12">
-          <button type="button" onClick={copyArticleLink} className="hero-share-button" aria-live="polite">
-            {copyState === "copied" ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-            {copyState === "copied" ? "Copied" : copyState === "error" ? "Copy unavailable" : "Share"}
-          </button>
+      <div className="mx-auto max-w-[1440px] px-5 pt-24 sm:px-8 sm:pt-28 lg:px-12">
+        <div className="relative overflow-hidden rounded-3xl">
+          <img
+            src={heroImage}
+            alt="Canadian and American flags above a container ship, the Toronto skyline and a yacht at sunset, titled Mo’s 2027 Economic Outlook"
+            className="block h-auto w-full"
+          />
+          <div className="pointer-events-none absolute inset-0">
+            <TradeRouteGraphic />
+          </div>
         </div>
       </div>
 
       <div id="article-top" className="relative mx-auto max-w-[1440px] px-5 pb-10 pt-10 sm:px-8 lg:px-12 lg:pb-14 lg:pt-14">
-        <TradeRouteGraphic />
         <div className="relative z-10">
-          <div className="hero-tags" aria-label="Article topics">
-            <span className="hero-tag">Special Report</span>
-            <span className="hero-tag">Trade Policy</span>
-            <span className="hero-tag">Economic Security</span>
-            <span className="hero-tag">Asset Scenarios</span>
+          <div className="mb-8 flex flex-wrap gap-3" aria-label="Article topics">
+            {["Special Report", "Trade Policy", "Economic Security", "Asset Scenarios"].map((tag) => (
+              <span
+                key={tag}
+                className="rounded-full border border-white/15 bg-white/10 px-4 py-1.5 text-xs font-medium uppercase tracking-[0.12em] text-hero-foreground"
+              >
+                {tag}
+              </span>
+            ))}
           </div>
           <h1 className="max-w-5xl font-serif text-[clamp(2.6rem,6.5vw,6rem)] font-medium leading-[0.9] tracking-[-0.04em]">
             {title}
           </h1>
           <div className="mt-10 grid items-end gap-8 lg:mt-14 lg:grid-cols-[1fr_0.8fr] lg:gap-20">
             <p className="max-w-2xl font-serif text-xl leading-relaxed text-hero-muted sm:text-2xl">{dek}</p>
-            <div className="flex items-center gap-3 lg:justify-end">
+            <div className="flex flex-wrap items-center gap-3 lg:justify-end">
               <a href="#executive-summary" className="hero-primary-link">
                 Explore the outline <ArrowDown className="size-4" />
               </a>
+              <button type="button" onClick={copyArticleLink} className="hero-share-button" aria-live="polite">
+                {copyState === "copied" ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+                {copyState === "copied" ? "Copied" : copyState === "error" ? "Copy unavailable" : "Share"}
+              </button>
               <a href="#sources" className="hero-icon-link" aria-label="Jump to article sources">
                 <MoveUpRight className="size-4" />
               </a>
