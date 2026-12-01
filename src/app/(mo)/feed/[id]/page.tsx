@@ -88,7 +88,7 @@ export default function ArticlePage({ params }: { params: { id: string } }) {
 
   if (!article) notFound();
   if (article.id === "7") permanentRedirect("/articles/tech-adoption-cycle");
-  if (article.id === "11") permanentRedirect("/feed/${article.id}/americas-trade-war");
+  if (article.id === "11") permanentRedirect("/feed/americas-trade-war");
 
   const authorUrl = AUTHOR_URLS[article.author];
   const canonical = `https://modevz.ca/feed/${article.id}`;
