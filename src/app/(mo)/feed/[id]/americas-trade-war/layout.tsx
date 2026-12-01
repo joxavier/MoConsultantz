@@ -5,7 +5,7 @@ import { articleMeta } from "./research-data";
 const articlePath = "/americas-trade-war";
 
 export const metadata: Metadata = {
-  title: `${articleMeta.shortTitle}: Mo's 2027 Economic Outlook — The Americas Trade War | Northstar`,
+  title: `${articleMeta.shortTitle}: Mo's 2027 Economic Outlook — The Americas Trade War | Global Digital Asset & Financial Infrastructure Outlook`,
   description: articleMeta.description,
   authors: [{ name: articleMeta.author }],
   keywords: [

@@ -1,12 +1,13 @@
 import { useState, type ReactNode } from "react";
 import { ArrowDown, Check, Copy, MoveUpRight } from "lucide-react";
 import { ArticleMetadata } from "./ArticleMetadata";
+import heroImage from "/americas-trade-war.png";
 
 interface ArticleHeaderProps {
-  title: ReactNode;
-  dek: string;
-  author: string;
-  published: string;
+  title?: ReactNode;
+  dek?: string;
+  author?: string;
+  published?: string;
   readTime: string;
   dateLabel?: string;
 }
@@ -52,7 +53,14 @@ function TradeRouteGraphic() {
   );
 }
 
-export function ArticleHeader({ title, dek, author, published, readTime, dateLabel }: ArticleHeaderProps) {
+export function ArticleHeader({
+  title = "Mo’s 2027 Economic Outlook — The Americas Trade War",
+  dek = "Global Digital Asset & Financial Infrastructure Outlook",
+  author = "MoDevz",
+  published = "January 7th 2027",
+  readTime,
+  dateLabel = "Publication Date",
+}: ArticleHeaderProps) {
   const [copyState, setCopyState] = useState<"idle" | "copied" | "error">("idle");
 
   async function copyArticleLink() {
@@ -66,26 +74,22 @@ export function ArticleHeader({ title, dek, author, published, readTime, dateLab
   }
 
   return (
-    <header className="research-hero overflow-hidden bg-hero text-hero-foreground">
-      <nav className="research-nav mx-auto flex max-w-[1440px] items-center justify-between border-b border-hero-line px-5 py-4 sm:px-8 lg:px-12" aria-label="Publication">
-        <a href="#article-top" className="group flex items-center gap-3" aria-label="Northstar Research home">
-          <span className="mo-logo">N</span>
-          <span className="font-display text-lg uppercase tracking-[0.03em]">
-            Northstar <span className="text-hero-muted">Research.</span>
-          </span>
-        </a>
-        <div className="flex items-center gap-5">
-          <span className="hidden font-display text-base uppercase tracking-[0.03em] text-hero-muted sm:inline">
-            Global macro · No. 042
-          </span>
+    <header className="research-hero relative overflow-hidden bg-hero text-hero-foreground">
+      <div className="relative">
+        <img
+          src={heroImage}
+          alt="Canadian and American flags above a container ship, the Toronto skyline and a yacht at sunset, titled Mo’s 2027 Economic Outlook"
+          className="block h-auto w-full"
+        />
+        <div className="absolute right-5 top-4 sm:right-8 lg:right-12">
           <button type="button" onClick={copyArticleLink} className="hero-share-button" aria-live="polite">
             {copyState === "copied" ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
             {copyState === "copied" ? "Copied" : copyState === "error" ? "Copy unavailable" : "Share"}
           </button>
         </div>
-      </nav>
+      </div>
 
-      <div id="article-top" className="relative mx-auto max-w-[1440px] px-5 pb-10 pt-14 sm:px-8 sm:pt-20 lg:px-12 lg:pb-14 lg:pt-24">
+      <div id="article-top" className="relative mx-auto max-w-[1440px] px-5 pb-10 pt-10 sm:px-8 lg:px-12 lg:pb-14 lg:pt-14">
         <TradeRouteGraphic />
         <div className="relative z-10">
           <div className="hero-tags" aria-label="Article topics">
@@ -94,10 +98,10 @@ export function ArticleHeader({ title, dek, author, published, readTime, dateLab
             <span className="hero-tag">Economic Security</span>
             <span className="hero-tag">Asset Scenarios</span>
           </div>
-          <h1 className="max-w-5xl font-serif text-[clamp(3.6rem,9vw,8.8rem)] font-medium leading-[0.82] tracking-[-0.055em]">
+          <h1 className="max-w-5xl font-serif text-[clamp(2.6rem,6.5vw,6rem)] font-medium leading-[0.9] tracking-[-0.04em]">
             {title}
           </h1>
-          <div className="mt-10 grid items-end gap-8 lg:mt-16 lg:grid-cols-[1fr_0.8fr] lg:gap-20">
+          <div className="mt-10 grid items-end gap-8 lg:mt-14 lg:grid-cols-[1fr_0.8fr] lg:gap-20">
             <p className="max-w-2xl font-serif text-xl leading-relaxed text-hero-muted sm:text-2xl">{dek}</p>
             <div className="flex items-center gap-3 lg:justify-end">
               <a href="#executive-summary" className="hero-primary-link">
@@ -109,7 +113,7 @@ export function ArticleHeader({ title, dek, author, published, readTime, dateLab
             </div>
           </div>
           <div className="mt-12 max-w-4xl lg:mt-16">
-            <ArticleMetadata author={author} published={published} readTime={readTime} dateLabel={dateLabel ?? "Published"} />
+            <ArticleMetadata author={author} published={published} readTime={readTime} dateLabel={dateLabel} />
           </div>
         </div>
       </div>
