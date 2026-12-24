@@ -175,6 +175,37 @@
       "Digital Transformation"
     ],
     "imageUrl": "/tech-adoption-cycle.png",
-    "readTime": "Coming May 6, 2027"
+    "readTime": "Coming May 6, 2027",
+    "previous": {
+      "title": "Understanding the Technology Adoption Cycle",
+      "href": "/articles/tech-adoption-cycle"
+    }
+  },
+  {
+    "id": "12",
+    "title": "2027 Outlook: Canada's Economic Outlook",
+    "excerpt": "The follow-up to the 2026 Outlook: how Canada's economy came through 2026, the pressures carrying into 2027, and where growing businesses can find opportunity in the year ahead.",
+    "content": "",
+    "comingSoon": true,
+    "outline": [
+      "How the recovery held up through 2026, and where the economy stands going into 2027",
+      "The pressures carrying over: housing affordability, labour gaps, inflation and interest rates, and global trade",
+      "Where the opportunities are: clean tech, digital transformation, population growth and consumer spending",
+      "What it means for small and growing businesses planning 2027"
+    ],
+    "previous": {
+      "title": "2026 Outlook: Canada's Post-Pandemic Economic Outlook",
+      "href": "/feed/6"
+    },
+    "author": "Joshua Xavier",
+    "date": "2027-01-04",
+    "tags": [
+      "Economy",
+      "Canada",
+      "Small Business",
+      "Inflation"
+    ],
+    "imageUrl": "/Canadas-Post-Pandemic-Economic-Outlook.png",
+    "readTime": "Coming January 4, 2027"
   }
 ]

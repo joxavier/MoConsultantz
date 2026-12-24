@@ -57,7 +57,7 @@ export default async function middleware(req: NextRequest) {
   }
 
   if (path.startsWith("/feed") || path.startsWith("/moos")) {
-      return NextResponse.rewrite(new URL(`${path}`, req.url));
+      return NextResponse.rewrite(new URL(`${path}${url.search}`, req.url));
     }
   
   // rewrites for app pages
@@ -119,13 +119,13 @@ export default async function middleware(req: NextRequest) {
     console.log(path)
     if (path.startsWith("/devz") || path.startsWith("/vestmentz") || path.startsWith("/consultantz") || path.startsWith("/feed") || path.startsWith("/moos") || path.startsWith("/josh") || path.startsWith("/services") || path.startsWith("/technical-consulting") || path.startsWith("/plans") || path.startsWith("/start") || path.startsWith("/book")) {
       console.log("cechk" + path)
-      return NextResponse.rewrite(new URL(`${path}`, req.url));
+      return NextResponse.rewrite(new URL(`${path}${url.search}`, req.url));
     }
     if (path.startsWith("/articles")) {
-      return NextResponse.rewrite(new URL(`/feed/0${path}`, req.url));
+      return NextResponse.rewrite(new URL(`/feed/0${path}${url.search}`, req.url));
     }
     else {
-      return NextResponse.rewrite(new URL(`/consultantz${path}`, req.url));
+      return NextResponse.rewrite(new URL(`/consultantz${path}${url.search}`, req.url));
     }
   }
 
@@ -134,22 +134,22 @@ export default async function middleware(req: NextRequest) {
     if (path === "/") return NextResponse.next();
     if (path.startsWith("/devz") || path.startsWith("/vestmentz") || path.startsWith("/consultantz") || path.startsWith("/feed") || path.startsWith("/moos") || path.startsWith("/services") || path.startsWith("/technical-consulting") || path.startsWith("/plans") || path.startsWith("/start") || path.startsWith("/book")) {
       console.log(path)
-      return NextResponse.rewrite(new URL(`${path}`, req.url));
+      return NextResponse.rewrite(new URL(`${path}${url.search}`, req.url));
     }
     if (path.startsWith("/articles")) {
-      return NextResponse.rewrite(new URL(`/feed/0${path}`, req.url));
+      return NextResponse.rewrite(new URL(`/feed/0${path}${url.search}`, req.url));
     }
     if (path.startsWith("/about") || path.startsWith("/newsletter")) {
-      return NextResponse.rewrite(new URL(`/consultantz${path}`, req.url));
+      return NextResponse.rewrite(new URL(`/consultantz${path}${url.search}`, req.url));
     }
     else {
-      return NextResponse.rewrite(new URL(`/devz${path}`, req.url));
+      return NextResponse.rewrite(new URL(`/devz${path}${url.search}`, req.url));
     }
   }
 
   // rewrite everything else to `/_sites/[site] dynamic route
   return NextResponse.rewrite(
-    new URL(`/consultantz/${currentHost}${path}`, req.url)
+    new URL(`/consultantz/${currentHost}${path}${url.search}`, req.url)
   );
 }
 

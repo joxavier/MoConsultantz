@@ -1,6 +1,7 @@
 'use client';
 
-import { loadStripe } from '@stripe/stripe-js';
+// The /pure build doesn't fetch Stripe.js until loadStripe is called.
+import { loadStripe } from '@stripe/stripe-js/pure';
 
 // Browser-side Stripe.js, shared by MoPass and paid bookings.
 export const STRIPE_PUBLISHABLE_KEY =

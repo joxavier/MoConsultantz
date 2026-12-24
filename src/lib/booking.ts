@@ -26,6 +26,8 @@ const JOSH_SERVICES: BookingService[] = [
 ];
 
 export const BOOKING_HOSTS: Record<string, BookingHost> = {
+  // The Mo team: the default on modevz.ca/book and the home page.
+  mo: { key: "mo", name: "Mo", services: JOSH_SERVICES },
   joxavier: { key: "joxavier", name: "Joshua Xavier", services: JOSH_SERVICES },
   limelight: {
     key: "limelight",
@@ -44,7 +46,7 @@ export const BOOKING_HOSTS: Record<string, BookingHost> = {
 };
 
 export const getHost = (key: unknown) =>
-  typeof key === "string" && Object.prototype.hasOwnProperty.call(BOOKING_HOSTS, key) ? BOOKING_HOSTS[key] : BOOKING_HOSTS.joxavier;
+  typeof key === "string" && Object.prototype.hasOwnProperty.call(BOOKING_HOSTS, key) ? BOOKING_HOSTS[key] : BOOKING_HOSTS.mo;
 
 export const getService = (host: BookingHost, key: unknown) => host.services.find((service) => service.key === key);
 

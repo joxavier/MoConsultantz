@@ -22,7 +22,7 @@ const field =
 const primary =
   'w-full rounded-full bg-gradient-to-r from-[#8a2be2] to-[#4169e1] px-6 py-4 font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-50';
 
-export default function BookingWidget({ host: hostKey = 'joxavier', onDone }: { host?: string; onDone?: () => void }) {
+export default function BookingWidget({ host: hostKey = 'mo', onDone }: { host?: string; onDone?: () => void }) {
   const host = getHost(hostKey);
   const [step, setStep] = useState<Step>('service');
   const [serviceKey, setServiceKey] = useState(host.services[0].key);
@@ -41,10 +41,34 @@ export default function BookingWidget({ host: hostKey = 'joxavier', onDone }: { 
   const bookingIdRef = useRef<string | null>(null);
   const detailsValid = details.name.trim().length > 0 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.email.trim());
   const checkoutRef = useRef<StripeEmbeddedCheckout | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const dayStripRef = useRef<HTMLDivElement>(null);
   const mountRef = useRef<HTMLDivElement>(null);
   const timeZone = useMemo(() => (typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : ''), []);
 
   useEffect(() => () => checkoutRef.current?.destroy(), []);
+
+  // Keep the chosen day visible in the strip.
+  useEffect(() => {
+    const strip = dayStripRef.current;
+    const button = strip?.querySelector<HTMLElement>(`[data-day="${day}"]`);
+    if (strip && button) strip.scrollTo({ left: Math.max(0, button.offsetLeft - strip.offsetLeft - 4), behavior: 'smooth' });
+  }, [day]);
+
+  // Each step starts at its top, so on a phone the next choice is in view
+  // (in the pop-up, that's the sheet's own scroll).
+  const firstStep = useRef(true);
+  useEffect(() => {
+    if (firstStep.current) {
+      firstStep.current = false;
+      return;
+    }
+    const root = rootRef.current;
+    if (!root) return;
+    const sheet = root.closest('[data-booking-sheet]');
+    if (sheet) sheet.scrollTo({ top: 0, behavior: 'smooth' });
+    else if (root.getBoundingClientRect().top < 0) root.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [step]);
 
   // Slots for the chosen meeting length, re-fetched when it changes.
   useEffect(() => {
@@ -132,9 +156,16 @@ export default function BookingWidget({ host: hostKey = 'joxavier', onDone }: { 
   };
 
   const daySlots = localDays.find((entry) => entry.date === day)?.slots || [];
+  const selectedDay = day ? new Date(`${day}T12:00:00`) : null;
+  // Morning / Afternoon / Evening in the visitor's own time.
+  const slotGroups = [
+    { label: 'Morning', slots: daySlots.filter((slot) => new Date(slot).getHours() < 12) },
+    { label: 'Afternoon', slots: daySlots.filter((slot) => new Date(slot).getHours() >= 12 && new Date(slot).getHours() < 17) },
+    { label: 'Evening', slots: daySlots.filter((slot) => new Date(slot).getHours() >= 17) },
+  ].filter((group) => group.slots.length);
 
   return (
-    <div className="text-left text-white">
+    <div ref={rootRef} className="min-w-0 max-w-full scroll-mt-28 text-left text-white">
       {/* Summary of what's chosen so far */}
       {step !== 'service' && step !== 'done' && step !== 'bitcoin' && (
         <button type="button" onClick={() => setStep('service')} className="mb-5 flex w-full items-center justify-between rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm">
@@ -192,34 +223,67 @@ export default function BookingWidget({ host: hostKey = 'joxavier', onDone }: { 
             <p className="py-8 text-center text-white/70">No open times in the next two weeks. Please check back soon.</p>
           ) : (
             <>
-              <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-2" role="tablist" aria-label="Day">
-                {localDays.map((entry) => (
-                  <button
-                    key={entry.date}
-                    type="button"
-                    role="tab"
-                    aria-selected={entry.date === day}
-                    onClick={() => setDay(entry.date)}
-                    className={`shrink-0 rounded-xl border px-3 py-2 text-sm font-semibold ${entry.date === day ? 'border-[#7b93ff] bg-[#7b93ff]/15' : 'border-white/15'}`}
-                  >
-                    {dayLabel(entry.date)}
-                  </button>
-                ))}
+              {/* Days: a swipeable strip of large, thumb-sized cards. */}
+              <div className="relative -mx-1">
+                <div
+                  ref={dayStripRef}
+                  className="flex snap-x snap-proximity gap-2 overflow-x-auto px-1 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                  role="tablist"
+                  aria-label="Day"
+                >
+                  {localDays.map((entry) => {
+                    const date = new Date(`${entry.date}T12:00:00`);
+                    const selected = entry.date === day;
+                    return (
+                      <button
+                        key={entry.date}
+                        type="button"
+                        role="tab"
+                        aria-selected={selected}
+                        aria-label={`${date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })}, ${entry.slots.length} times`}
+                        data-day={entry.date}
+                        onClick={() => setDay(entry.date)}
+                        className={`flex min-h-[84px] w-[68px] shrink-0 snap-start flex-col items-center justify-center rounded-2xl border px-1 py-2 transition-colors ${
+                          selected ? 'border-[#7b93ff] bg-[#7b93ff]/20' : 'border-white/15 active:bg-white/10'
+                        }`}
+                      >
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-white/60">{date.toLocaleDateString(undefined, { weekday: 'short' })}</span>
+                        <span className="text-2xl font-bold leading-tight tabular-nums">{date.getDate()}</span>
+                        <span className="text-[11px] text-white/60">{date.toLocaleDateString(undefined, { month: 'short' })}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-              <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
-                {daySlots.map((slot) => (
-                  <button
-                    key={slot}
-                    type="button"
-                    data-slot={slot}
-                    onClick={() => {
-                      setStart(slot);
-                      setStep('details');
-                    }}
-                    className={`rounded-xl border px-2 py-3 text-sm font-semibold tabular-nums ${slot === start ? 'border-[#7b93ff] bg-[#7b93ff]/15' : 'border-white/15 hover:border-white/40'}`}
-                  >
-                    {timeLabel(slot)}
-                  </button>
+              <p className="mt-2 text-sm text-white/70">
+                {selectedDay &&
+                  `${selectedDay.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' })} · ${daySlots.length} time${daySlots.length === 1 ? '' : 's'}`}
+              </p>
+
+              {/* Times, grouped by part of day, as 48px+ tap targets. */}
+              <div className="mt-3 space-y-4">
+                {slotGroups.map((group) => (
+                  <div key={group.label}>
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-white/55">{group.label}</p>
+                    <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                      {group.slots.map((slot) => (
+                        <button
+                          key={slot}
+                          type="button"
+                          data-slot={slot}
+                          onClick={() => {
+                            setStart(slot);
+                            setStep('details');
+                          }}
+                          className={`min-h-[48px] whitespace-nowrap rounded-xl border px-1 text-sm font-semibold tabular-nums transition-colors min-[360px]:text-[15px] ${
+                            slot === start ? 'border-[#7b93ff] bg-[#7b93ff]/20' : 'border-white/15 hover:border-white/40 active:bg-white/10'
+                          }`}
+                        >
+                          {timeLabel(slot)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 ))}
               </div>
               <p className="mt-4 text-xs text-white/55">Times shown in your time zone{timeZone ? ` (${timeZone})` : ''}.</p>
