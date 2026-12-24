@@ -28,12 +28,6 @@ interface PersonalPageClientProps {
   faqs: Faq[];
 }
 
-const BOOKING_SERVICES = [
-  { value: "Free Consultation", label: "Free Consultation" },
-  { value: "Branding Strategy", label: "Branding Strategy" },
-  { value: "Web Development", label: "Web Development" },
-  { value: "Blockchain Integration", label: "Blockchain Integration" },
-];
 
 export default function PersonalPageClient({ highlights, faqs }: PersonalPageClientProps) {
   const [showBookingForm, setShowBookingForm] = useState(false);
@@ -281,7 +275,6 @@ html.dark .jx .jx-logo{filter:invert(1)}
         onClose={() => setShowBookingForm(false)}
         host="joxavier"
         hostName="Joshua Xavier"
-        services={BOOKING_SERVICES}
       />
     </div>
   );

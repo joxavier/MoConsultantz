@@ -20,7 +20,7 @@ import {
 
 const contactLinks = [
   { icon: <FaSquareEnvelope />, url: 'mailto:joshuax47@gmail.com' },
-  { icon: <FaCalendarDay />, url: 'https://booking.setmore.com/scheduleappointment/9c25b029-94d9-4790-bf2e-4791b9dcbc2e' },
+  { icon: <FaCalendarDay />, url: 'https://modevz.ca/book' },
   { icon: <FaLinkedin />, url: 'https://linkedin.com/in/joxavier-3299/' },
   { icon: <FaGithub />, url: 'https://github.com/joxavier' },
   { icon: <FaStackOverflow />, url: 'https://stackoverflow.com/users/18236982/joshua-xavier' },

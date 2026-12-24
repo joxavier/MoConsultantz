@@ -19,15 +19,15 @@ const FAQS: Faq[] = [
   {
     question: "How do I book a consultation with Joshua Xavier?",
     answer:
-      "Use the Book a Free Consultation button on this page, choose a date and time, and pick a meeting type. You'll get a confirmation email with a calendar invite.",
+      "Use the Book a Free Consultation button on this page (or modevz.ca/book): pick a meeting type and a time, Monday to Saturday, and you'll get a confirmation email with a calendar invite and a Google Meet link.",
   },
   {
     question: "Is the first consultation free?",
-    answer: "Yes. Choose Free Consultation as the meeting type when you book.",
+    answer: "Yes. The Free Consultation is a free 30-minute virtual call on Google Meet. Branding Strategy, Web Development and Blockchain Integration are 60-minute working sessions at US$250, paid when you book.",
   },
   {
     question: "What can I book a meeting about?",
-    answer: "A free consultation, branding strategy, web development, or blockchain integration.",
+    answer: "A free 30-minute consultation, or a 60-minute paid session (US$250) on branding strategy, web development or blockchain integration. All meetings are virtual calls on Google Meet.",
   },
   {
     question: "What is Joshua Xavier's educational background?",

@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { loadStripe, type StripeEmbeddedCheckout } from '@stripe/stripe-js';
+import type { StripeEmbeddedCheckout } from '@stripe/stripe-js';
+import { getStripeJs } from '@/lib/stripeClient';
 import {
   MAX_COUNT,
   MIN_AMOUNT,
@@ -21,10 +22,6 @@ import { useMoSession } from '../../components/moId';
 // embedded checkout without leaving the page. Rules live in src/lib/mopass.ts;
 // the session is created by /api/mopass/checkout.
 
-const PUBLISHABLE_KEY =
-  process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ||
-  'pk_live_51MhzlfD06hPxM9TKX3bZ25Op6Wv6xxKQFROtQx3BiJei2e1Ijw2g2nXWBppVkikTf72gjZXJe5qL9LlElTreOHnS003DwnnGIL';
-const stripePromise = loadStripe(PUBLISHABLE_KEY);
 
 const UNITS: Interval[] = ['day', 'week', 'month', 'year'];
 
@@ -80,7 +77,7 @@ export default function MoPassCheckout() {
     setBusy(true);
     setError(null);
     try {
-      const stripe = await stripePromise;
+      const stripe = await getStripeJs();
       if (!stripe) throw new Error("Stripe couldn't load. Check your connection and try again.");
       const fetchClientSecret = async () => {
         const response = await fetch('/api/mopass/checkout', {

@@ -117,7 +117,7 @@ export default async function middleware(req: NextRequest) {
 
   if (hostname === "localhost:3000" || hostname === "moconsultantz.com") {
     console.log(path)
-    if (path.startsWith("/devz") || path.startsWith("/vestmentz") || path.startsWith("/consultantz") || path.startsWith("/feed") || path.startsWith("/moos") || path.startsWith("/josh") || path.startsWith("/services") || path.startsWith("/technical-consulting") || path.startsWith("/plans") || path.startsWith("/start")) {
+    if (path.startsWith("/devz") || path.startsWith("/vestmentz") || path.startsWith("/consultantz") || path.startsWith("/feed") || path.startsWith("/moos") || path.startsWith("/josh") || path.startsWith("/services") || path.startsWith("/technical-consulting") || path.startsWith("/plans") || path.startsWith("/start") || path.startsWith("/book")) {
       console.log("cechk" + path)
       return NextResponse.rewrite(new URL(`${path}`, req.url));
     }
@@ -132,7 +132,7 @@ export default async function middleware(req: NextRequest) {
   if (hostname === "modevz.ca" || hostname === "modevz.com") {
     // The home page: MoDevz consulting and the Mo ecosystem (src/app/(mo)/page.tsx).
     if (path === "/") return NextResponse.next();
-    if (path.startsWith("/devz") || path.startsWith("/vestmentz") || path.startsWith("/consultantz") || path.startsWith("/feed") || path.startsWith("/moos") || path.startsWith("/services") || path.startsWith("/technical-consulting") || path.startsWith("/plans") || path.startsWith("/start")) {
+    if (path.startsWith("/devz") || path.startsWith("/vestmentz") || path.startsWith("/consultantz") || path.startsWith("/feed") || path.startsWith("/moos") || path.startsWith("/services") || path.startsWith("/technical-consulting") || path.startsWith("/plans") || path.startsWith("/start") || path.startsWith("/book")) {
       console.log(path)
       return NextResponse.rewrite(new URL(`${path}`, req.url));
     }

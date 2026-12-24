@@ -41,4 +41,4 @@ Use the internal booking API for MoConsultantz booking requests when collecting 
 ## Contact
 
 - Email: josh@modevz.ca
-- Consultation: https://booking.setmore.com/scheduleappointment/9c25b029-94d9-4790-bf2e-4791b9dcbc2e
+- Book a call: https://modevz.ca/book (free 30-minute consultation; 60-minute paid sessions US$250; virtual calls on Google Meet)
