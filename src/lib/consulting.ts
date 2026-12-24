@@ -1,6 +1,8 @@
 // MoConsultantz / MoDevz consulting: shared by the home page and /consultantz.
 
-export const BOOKING_URL = "https://booking.setmore.com/scheduleappointment/9c25b029-94d9-4790-bf2e-4791b9dcbc2e";
+// The site's own booking page (src/app/(mo)/book). Absolute, so links from
+// subdomains (josh., primaspaces., …) land on modevz.ca.
+export const BOOKING_URL = "https://modevz.ca/book";
 
 export const CONSULTING_SERVICES: [title: string, description: string][] = [
   ["Technical & digital strategy", "A prioritized plan connecting technology decisions to revenue, efficiency, customer experience, and risk."],

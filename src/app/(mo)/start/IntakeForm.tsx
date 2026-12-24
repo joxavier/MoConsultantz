@@ -12,7 +12,7 @@ import {
   type Timeline,
 } from "@/lib/intake";
 
-const bookingUrl = "https://booking.setmore.com/scheduleappointment/9c25b029-94d9-4790-bf2e-4791b9dcbc2e";
+import { BOOKING_URL as bookingUrl } from "@/lib/consulting";
 
 type Step = 1 | 2 | 3;
 

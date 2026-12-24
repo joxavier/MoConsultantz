@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { loadStripe, type StripeEmbeddedCheckout } from '@stripe/stripe-js';
+import type { StripeEmbeddedCheckout } from '@stripe/stripe-js';
+import { getStripeJs } from '@/lib/stripeClient';
 import {
   MAX_COUNT,
   MIN_AMOUNT,
@@ -15,16 +16,13 @@ import {
   type TierKey,
 } from '@/lib/mopass';
 import { useMoSession } from '../../components/moId';
+import { BitcoinPayment, MethodPicker, PayPalButtons, usePaymentMethods, type BitcoinQuote, type PaymentMethod } from '../../components/payments';
 
 // MoPass checkout: the customer picks a tier, an amount (at least $300) and how
 // often, sees the total with the $20 service fee, then pays in Stripe's
 // embedded checkout without leaving the page. Rules live in src/lib/mopass.ts;
 // the session is created by /api/mopass/checkout.
 
-const PUBLISHABLE_KEY =
-  process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ||
-  'pk_live_51MhzlfD06hPxM9TKX3bZ25Op6Wv6xxKQFROtQx3BiJei2e1Ijw2g2nXWBppVkikTf72gjZXJe5qL9LlElTreOHnS003DwnnGIL';
-const stripePromise = loadStripe(PUBLISHABLE_KEY);
 
 const UNITS: Interval[] = ['day', 'week', 'month', 'year'];
 
@@ -46,6 +44,12 @@ export default function MoPassCheckout() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  // Card (Stripe subscription), PayPal (subscription) or Bitcoin (one period).
+  const methods = usePaymentMethods();
+  const [payMethod, setPayMethod] = useState<PaymentMethod>('card');
+  const [buyer, setBuyer] = useState({ name: '', email: '' });
+  const [quote, setQuote] = useState<BitcoinQuote | null>(null);
+  const [paypalDone, setPaypalDone] = useState(false);
   const checkoutRef = useRef<StripeEmbeddedCheckout | null>(null);
   const mountRef = useRef<HTMLDivElement>(null);
 
@@ -79,8 +83,25 @@ export default function MoPassCheckout() {
     }
     setBusy(true);
     setError(null);
+    if (payMethod === 'bitcoin') {
+      try {
+        const response = await fetch('/api/mopass/bitcoin', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...order, ...buyer }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error || "We couldn't price that in Bitcoin.");
+        setQuote(data.quote);
+      } catch (err: any) {
+        setError(err.message);
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     try {
-      const stripe = await stripePromise;
+      const stripe = await getStripeJs();
       if (!stripe) throw new Error("Stripe couldn't load. Check your connection and try again.");
       const fetchClientSecret = async () => {
         const response = await fetch('/api/mopass/checkout', {
@@ -114,7 +135,23 @@ export default function MoPassCheckout() {
 
   return (
     <div className="mx-auto mt-6 max-w-2xl text-left" style={{ fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif' }}>
-      {!checkoutOpen && (
+      {quote && (
+        <div className="space-y-3">
+          <BitcoinPayment quote={quote} note="We'll email you when the payment arrives, and your MoCoin goes to the wallet you gave. The amount and address are in your email too." />
+          <button type="button" onClick={() => setQuote(null)} className="text-sm font-semibold text-[#3ca5de]">
+            ← Back
+          </button>
+        </div>
+      )}
+
+      {paypalDone && (
+        <div role="status" className="rounded-2xl border border-emerald-400/40 bg-emerald-400/10 p-6 text-center">
+          <p className="text-xl font-bold text-white">You&apos;re stacking 💎</p>
+          <p className="mt-2 text-gray-300">Your MoPass PayPal subscription is active. PayPal has emailed your receipt; manage or cancel it in your PayPal account.</p>
+        </div>
+      )}
+
+      {!checkoutOpen && !quote && !paypalDone && (
         <form onSubmit={startCheckout} noValidate className="space-y-6 rounded-2xl border border-white/10 bg-black/40 p-4 sm:p-7">
           <fieldset>
             <legend className="mb-3 text-sm font-semibold text-gray-200">MoPass tier</legend>
@@ -226,20 +263,66 @@ export default function MoPassCheckout() {
             </div>
           </dl>
 
+          {methods && (
+            <div className="space-y-2">
+              <p className="text-sm font-semibold text-gray-200">Pay with</p>
+              <MethodPicker methods={methods} value={payMethod} onChange={(method) => { setPayMethod(method); setError(null); }} />
+            </div>
+          )}
+
+          {payMethod === 'bitcoin' && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <input aria-label="Your name" placeholder="Your name" value={buyer.name} onChange={(e) => setBuyer({ ...buyer, name: e.target.value })} className={fieldClass} />
+              <input aria-label="Your email" type="email" placeholder="Email for your receipt" value={buyer.email} onChange={(e) => setBuyer({ ...buyer, email: e.target.value })} className={fieldClass} />
+            </div>
+          )}
+
           {error && (
             <p role="alert" className="text-sm text-red-300">
               {error}
             </p>
           )}
 
-          <button
-            type="submit"
-            disabled={busy}
-            className="w-full rounded-full bg-gradient-to-r from-[#3ca5de] to-[#8743f7] px-6 py-4 text-lg font-bold text-white transition-transform hover:scale-[1.02] disabled:opacity-60"
-          >
-            {busy ? 'Starting checkout…' : `Continue to checkout · ${formatUsd(total)} ${period}`}
-          </button>
-          <p className="text-center text-xs text-gray-400">Recurring until you cancel. Secure payment by Stripe. Not financial advice.</p>
+          {payMethod === 'paypal' && methods?.paypal ? (
+            'error' in check ? (
+              <p className="text-sm text-gray-400">{check.error}</p>
+            ) : (
+              <PayPalButtons
+                kind="subscription"
+                clientId={methods.paypal.clientId}
+                createSubscription={async (actions) => {
+                  setError(null);
+                  const response = await fetch('/api/mopass/paypal', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(order) });
+                  const data = await response.json().catch(() => ({}));
+                  if (!response.ok || !data.planId) {
+                    setError(data.error || "PayPal checkout couldn't be started.");
+                    throw new Error(data.error || 'PayPal plan failed');
+                  }
+                  return actions.subscription.create({ plan_id: data.planId, custom_id: data.customId });
+                }}
+                onApprove={async (subscriptionId) => {
+                  const response = await fetch('/api/mopass/paypal/approve', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subscriptionId }) });
+                  const data = await response.json().catch(() => ({}));
+                  if (!response.ok) setError(data.error || "We couldn't confirm the PayPal subscription.");
+                  else setPaypalDone(true);
+                }}
+                onError={(message) => setError(message)}
+              />
+            )
+          ) : (
+            <button
+              type="submit"
+              disabled={busy}
+              className="w-full rounded-full bg-gradient-to-r from-[#3ca5de] to-[#8743f7] px-6 py-4 text-lg font-bold text-white transition-transform hover:scale-[1.02] disabled:opacity-60"
+            >
+              {busy ? 'Working…' : payMethod === 'bitcoin' ? `Get the Bitcoin amount · ${formatUsd(total)}` : `Continue to checkout · ${formatUsd(total)} ${period}`}
+            </button>
+          )}
+          <p className="text-center text-xs text-gray-400">
+            {payMethod === 'bitcoin'
+              ? 'Bitcoin covers one period; buy again any time. Not financial advice.'
+              : `Recurring until you cancel. Secure payment by ${payMethod === 'paypal' ? 'PayPal' : 'Stripe'}. Not financial advice.`}
+          </p>
         </form>
       )}
 

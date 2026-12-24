@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-const bookingUrl = "https://booking.setmore.com/scheduleappointment/9c25b029-94d9-4790-bf2e-4791b9dcbc2e";
+import { BOOKING_URL as bookingUrl } from "@/lib/consulting";
 export const metadata: Metadata = {
   title: "Technical Consultant for Small Businesses",
   description: "Technical consulting for small businesses that need a clear technology roadmap, custom software, automation, cybersecurity, or hands-on implementation.",

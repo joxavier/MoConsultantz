@@ -67,7 +67,7 @@ export function CredibilityBar() {
   }, []);
 
   return (
-    <section className="w-full border-y border-border bg-muted/30 py-10">
+    <section className="w-full border-y border-[var(--jx-line,#e5e7eb)] bg-[var(--jx-bg,#fff)] py-10">
       <style jsx global>{`
         @keyframes horizontal-scroll {
           from {
@@ -92,8 +92,8 @@ export function CredibilityBar() {
         }
       `}</style>
       <div className="group relative h-[120px] overflow-hidden">
-        <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 bg-gradient-to-r from-background to-transparent" />
-        <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-background to-transparent" />
+        <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 bg-gradient-to-r from-[var(--jx-bg,#fff)] to-transparent" />
+        <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-[var(--jx-bg,#fff)] to-transparent" />
 
         <div
           ref={trackRef}
@@ -111,7 +111,7 @@ export function CredibilityBar() {
       href={logo.href}
       target="_blank"
       rel="noopener noreferrer"
-      className="group/logo flex shrink-0 flex-col items-center justify-center rounded-xl border border-border bg-background px-5 py-4 transition-colors hover:bg-muted/50"
+      className="group/logo flex shrink-0 flex-col items-center justify-center rounded-xl border border-[var(--jx-line,#e5e7eb)] bg-[var(--jx-card,#fff)] px-5 py-4 transition-colors hover:border-[var(--jx-accent,#3557d6)]"
       aria-label={`${logo.name} website`}
     >
       <div className="flex h-10 w-10 items-center justify-center">
@@ -124,13 +124,13 @@ export function CredibilityBar() {
             onError={() => setImgError(true)}
           />
         ) : (
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-xs font-bold text-muted-foreground transition-colors duration-300 group-hover/logo:bg-primary/10 group-hover/logo:text-primary">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--jx-soft,#f3f4f6)] text-xs font-bold text-[var(--jx-muted,#6b7280)] transition-colors duration-300 group-hover/logo:text-[var(--jx-accent,#3557d6)]">
             {(logo.abbr ?? logo.name.slice(0, 1)).toUpperCase()}
           </span>
         )}
       </div>
 
-      <span className="mt-2 text-center text-sm font-semibold tracking-tight text-foreground/50 transition-colors duration-300 group-hover/logo:text-foreground">
+      <span className="mt-2 text-center text-sm font-semibold tracking-tight text-[var(--jx-muted,#6b7280)] transition-colors duration-300 group-hover/logo:text-[var(--jx-ink,#111)]">
         {logo.name}
       </span>
     </a>

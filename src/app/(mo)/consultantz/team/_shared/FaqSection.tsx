@@ -17,15 +17,16 @@ export function faqJsonLd(faqs: Faq[]) {
 export default function FaqSection({ faqs, title = "Frequently asked questions" }: { faqs: Faq[]; title?: string }) {
   return (
     <section aria-labelledby="faq-title" style={{ marginTop: "50px", textAlign: "left" }}>
-      <h3 id="faq-title" style={{ fontSize: "24px", marginBottom: "20px", color: "#ffffff", textAlign: "center" }}>❓ {title}</h3>
+      <h3 id="faq-title" style={{ fontSize: "24px", marginBottom: "20px", color: "var(--jx-ink, #ffffff)", textAlign: "center" }}>❓ {title}</h3>
       <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
         {faqs.map((faq) => (
           <details
             key={faq.question}
-            style={{ background: "rgba(255, 255, 255, 0.05)", border: "1px solid rgba(255, 255, 255, 0.1)", borderRadius: "14px", padding: "18px 20px" }}
+            // Theme colours from the page if it sets them (josh.modevz.ca), else the dark defaults.
+            style={{ background: "var(--jx-card, rgba(255, 255, 255, 0.05))", border: "1px solid var(--jx-line, rgba(255, 255, 255, 0.1))", borderRadius: "14px", padding: "18px 20px" }}
           >
-            <summary style={{ cursor: "pointer", color: "#ffffff", fontWeight: 600, fontSize: "16px" }}>{faq.question}</summary>
-            <p style={{ color: "#cccccc", lineHeight: 1.7, marginTop: "12px" }}>{faq.answer}</p>
+            <summary style={{ cursor: "pointer", color: "var(--jx-ink, #ffffff)", fontWeight: 600, fontSize: "16px" }}>{faq.question}</summary>
+            <p style={{ color: "var(--jx-muted, #cccccc)", lineHeight: 1.7, marginTop: "12px" }}>{faq.answer}</p>
           </details>
         ))}
       </div>
