@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTheme } from "next-themes";
 import Image from "next/image";
 import Link from "next/link";
@@ -39,7 +39,10 @@ export default function PersonalPageClient({ highlights, faqs }: PersonalPageCli
   const [showBookingForm, setShowBookingForm] = useState(false);
   const [showAllSocials, setShowAllSocials] = useState(false);
   const moreInfoRef = useRef<HTMLDivElement>(null);
-  const { systemTheme } = useTheme();
+  const { resolvedTheme, setTheme } = useTheme();
+  // The theme is only known in the browser; render the toggle after mount.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   const handleSaveContact = () => {
     const contact = {
@@ -89,350 +92,158 @@ END:VCARD`;
   ];
 
   const visibleLinks = showAllSocials ? socialLinks : socialLinks.slice(0, 5);
-  const darkModeActive = systemTheme === "dark";
+  const isDark = mounted && resolvedTheme === "dark";
+
+  const pill = "inline-flex w-full items-center justify-center gap-2 rounded-full px-6 py-4 text-base font-semibold transition-all sm:w-auto";
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        background: "linear-gradient(135deg, #000000 0%, #1a1a1a 50%, #2d1b69 100%)",
-        fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
-      }}
-    >
-      <style jsx>{`
-        @media (max-width: 768px) {
-          .desktop-profile { display: none !important; }
-          .mobile-profile-overlap { display: flex !important; }
-        }
-        @media (min-width: 769px) {
-          .desktop-profile { display: flex !important; }
-          .mobile-profile-overlap { display: none !important; }
-        }
-      `}</style>
-
-      {/* Top Half - SVG Image */}
-      <div
-        style={{
-          height: "50vh",
-          width: "100%",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          background: "linear-gradient(135deg, #000000 0%, #1a1a1a 50%, #2d1b69 100%)",
-          padding: "20px",
-          boxSizing: "border-box",
-          position: "relative",
-          overflow: "hidden",
+    <div className="jx min-h-screen bg-[var(--jx-bg)] text-[var(--jx-ink)] transition-colors">
+      {/* Colours follow the site's light/dark theme (next-themes puts "dark" on <html>). */}
+      <style
+        dangerouslySetInnerHTML={{
+          __html: `
+.jx{--jx-bg:#f7f7fb;--jx-bg2:#ffffff;--jx-card:#ffffff;--jx-ink:#15151c;--jx-muted:#55576b;--jx-line:#e2e3ee;--jx-accent:#3557d6;--jx-purple:#7a2bd6;--jx-soft:rgba(53,87,214,.07);--jx-hero:linear-gradient(135deg,#eef0ff 0%,#f7f7fb 55%,#ece4ff 100%)}
+html.dark .jx{--jx-bg:#0b0b10;--jx-bg2:#121219;--jx-card:#17171f;--jx-ink:#f4f4f8;--jx-muted:#a9abbd;--jx-line:#2a2a36;--jx-accent:#7b93ff;--jx-purple:#b58cff;--jx-soft:rgba(123,147,255,.1);--jx-hero:linear-gradient(135deg,#000 0%,#15151d 50%,#2d1b69 100%)}
+html.dark .jx .jx-logo{filter:invert(1)}
+`,
         }}
-      >
-        <div style={{ position: "relative", width: "100%", height: "100%" }}>
-          <Image
-            src="/mo.svg"
-            alt="MoDevz Logo - Where Small Business Happens"
-            fill
-            style={{
-              objectFit: "contain",
-              filter: !darkModeActive ? "none" : "invert(100%)",
-            }}
-            className="rounded-xl"
-            priority
-          />
+      />
+
+      {/* Hero: logo artwork, with the photo overlapping its bottom edge */}
+      <section className="relative flex h-[46vh] min-h-[320px] items-center justify-center overflow-hidden bg-[image:var(--jx-hero)] px-6 pb-16 pt-[110px] sm:h-[48vh] sm:pb-20 lg:h-[52vh]">
+        <div className="relative h-full w-full max-w-3xl">
+          <Image src="/mo.svg" alt="MoDevz logo: Where Small Business Happens" fill priority className="jx-logo object-contain p-4" />
         </div>
-      </div>
-
-      {/* Mobile Profile Photo */}
-      <div
-        className="mobile-profile-overlap"
-        style={{
-          position: "relative",
-          display: "flex",
-          justifyContent: "center",
-          marginTop: "-60px",
-          zIndex: 10,
-        }}
-      >
-        <div
-          style={{
-            width: "120px",
-            height: "120px",
-            borderRadius: "50%",
-            background: "linear-gradient(45deg, #8a2be2, #4169e1)",
-            padding: "4px",
-            boxShadow: "0 8px 32px rgba(0, 0, 0, 0.3)",
-          }}
-        >
-          <div
-            style={{
-              width: "100%",
-              height: "100%",
-              borderRadius: "50%",
-              background: "#333",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              overflow: "hidden",
-            }}
+        {mounted && (
+          <button
+            type="button"
+            onClick={() => setTheme(isDark ? "light" : "dark")}
+            aria-label={`Switch to ${isDark ? "light" : "dark"} mode`}
+            title={`Switch to ${isDark ? "light" : "dark"} mode`}
+            className="absolute right-4 top-[116px] flex h-10 w-10 items-center justify-center rounded-full border border-[var(--jx-line)] bg-[var(--jx-card)] text-[var(--jx-ink)] shadow-sm sm:right-8"
           >
-            <Image
-              src="/hero.jpg"
-              alt="Joshua Xavier - Headshot"
-              width={112}
-              height={112}
-              style={{
-                width: "100%",
-                height: "100%",
-                objectFit: "cover",
-                borderRadius: "50%",
-                display: "block",
-              }}
-            />
-          </div>
-        </div>
-      </div>
+            {isDark ? (
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+              </svg>
+            ) : (
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+              </svg>
+            )}
+          </button>
+        )}
+      </section>
 
-      {/* Bottom Half - Content Section */}
-      <div
-        style={{
-          minHeight: "50vh",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          padding: "20px 20px 40px",
-          textAlign: "center",
-          background: "linear-gradient(135deg, #1a1a1a 0%, #000000 100%)",
-        }}
-      >
-        {/* Desktop Profile Picture */}
-        <div
-          className="desktop-profile"
-          style={{
-            width: "100px",
-            height: "100px",
-            borderRadius: "50%",
-            background: "linear-gradient(45deg, #8a2be2, #4169e1)",
-            padding: "3px",
-            marginBottom: "20px",
-          }}
-        >
-          <div
-            style={{
-              width: "100%",
-              height: "100%",
-              borderRadius: "50%",
-              background: "#333",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              overflow: "hidden",
-            }}
-          >
-            <Image
-              src="/hero.jpg"
-              alt="Joshua Xavier - Technical Consultant"
-              width={112}
-              height={112}
-              style={{
-                width: "100%",
-                height: "100%",
-                objectFit: "cover",
-                borderRadius: "50%",
-                display: "block",
-              }}
-            />
-          </div>
+      {/* Profile */}
+      <section className="relative px-5 pb-14 text-center sm:px-8">
+        <div className="mx-auto -mt-16 h-32 w-32 rounded-full bg-gradient-to-br from-[#8a2be2] to-[#4169e1] p-1 shadow-xl sm:-mt-20 sm:h-36 sm:w-36">
+          <Image src="/hero.jpg" alt="Joshua Xavier" width={144} height={144} className="h-full w-full rounded-full object-cover" priority />
         </div>
 
-        <h1 style={{ color: "#ffffff", fontSize: "28px", fontWeight: "700", marginBottom: "4px", margin: "0 0 4px 0" }}>
-          Joshua Xavier
-        </h1>
+        <h1 className="mt-5 text-3xl font-bold tracking-tight sm:text-4xl">Joshua Xavier</h1>
+        <p className="mt-1 text-lg font-medium text-[var(--jx-muted)] sm:text-xl">Technical Consultant &amp; Software Developer</p>
+        <p className="mt-1 text-[var(--jx-muted)]">Mo — Where Small Business Happens</p>
 
-        <h2 style={{ color: "#a0a0a0", fontSize: "18px", fontWeight: "500", marginBottom: "8px", margin: "0 0 8px 0" }}>
-          Technical Consultant & Software Developer
-        </h2>
-
-        <p style={{ color: "#cccccc", fontSize: "16px", marginBottom: "30px", margin: "0 0 30px 0" }}>
-          Mo — Where Small Business Happens
-        </p>
-
-        {/* Social Links */}
-        <div style={{ display: "flex", gap: "20px", marginBottom: "40px", flexWrap: "wrap", justifyContent: "center" }}>
-          <div className="flex flex-wrap justify-center gap-5">
+        {/* Social links */}
+        <div className="mx-auto mt-8 max-w-3xl">
+          <div className="flex flex-wrap justify-center gap-x-5 gap-y-4">
             {visibleLinks.map((social) => (
-              <a
-                key={social.name}
-                href={social.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={social.name}
-                className="group flex flex-col items-center gap-2"
-              >
-                <div className="flex h-14 w-14 items-center justify-center rounded-full border border-border bg-muted transition-all duration-300 group-hover:scale-105 group-hover:border-primary/30 group-hover:bg-primary/10">
+              <a key={social.name} href={social.url} target="_blank" rel="noopener noreferrer" aria-label={social.name} className="group flex w-16 flex-col items-center gap-2">
+                <span className="flex h-14 w-14 items-center justify-center rounded-full border border-[var(--jx-line)] bg-[var(--jx-card)] transition-all duration-300 group-hover:scale-105 group-hover:border-[var(--jx-accent)]">
                   {social.image ? (
-                    <img src={social.image} alt={social.name} className="h-7 w-7 object-contain" />
+                    <img src={social.image} alt="" className="h-7 w-7 object-contain" />
                   ) : social.icon ? (
-                    <social.icon className="h-6 w-6 text-muted-foreground transition-colors duration-300 group-hover:text-primary" />
+                    <social.icon className="h-6 w-6 text-[var(--jx-muted)] transition-colors group-hover:text-[var(--jx-accent)]" />
                   ) : null}
-                </div>
-                <span className="text-xs font-medium text-muted-foreground transition-colors duration-300 group-hover:text-foreground">
-                  {social.name}
                 </span>
+                <span className="text-xs font-medium text-[var(--jx-muted)] group-hover:text-[var(--jx-ink)]">{social.name}</span>
               </a>
             ))}
           </div>
-
           {socialLinks.length > 5 && (
-            <div className="flex w-full justify-center">
-              <button
-                onClick={() => setShowAllSocials((prev) => !prev)}
-                className="rounded-full border border-border bg-background px-5 py-2 text-sm font-medium transition-colors hover:bg-muted"
-              >
-                {showAllSocials ? "Show Less" : "View All"}
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setShowAllSocials((prev) => !prev)}
+              className="mt-5 rounded-full border border-[var(--jx-line)] bg-[var(--jx-card)] px-5 py-2 text-sm font-medium hover:border-[var(--jx-accent)]"
+            >
+              {showAllSocials ? "Show less" : `View all ${socialLinks.length}`}
+            </button>
           )}
         </div>
 
-        {/* Action Buttons */}
-        <div style={{ display: "flex", flexDirection: "column", gap: "16px", width: "100%", maxWidth: "300px" }}>
-          <button
-            onClick={handleSaveContact}
-            style={{
-              padding: "16px 24px",
-              borderRadius: "50px",
-              border: "2px solid #8a2be2",
-              background: "linear-gradient(45deg, #8a2be2, #4169e1)",
-              color: "#ffffff",
-              fontSize: "16px",
-              fontWeight: "600",
-              cursor: "pointer",
-              transition: "all 0.3s ease",
-              textAlign: "center",
-            }}
-          >
-            💾 Save Contact
-          </button>
-
-          <button
-            onClick={() => setShowBookingForm(true)}
-            style={{
-              padding: "16px 24px",
-              borderRadius: "50px",
-              border: "2px solid #4169e1",
-              background: "transparent",
-              color: "#4169e1",
-              fontSize: "16px",
-              fontWeight: "600",
-              cursor: "pointer",
-              transition: "all 0.3s ease",
-              textAlign: "center",
-            }}
-          >
+        {/* Actions: stacked on phones, in a row from tablet up */}
+        <div className="mx-auto mt-9 flex max-w-sm flex-col gap-3 sm:max-w-none sm:flex-row sm:justify-center">
+          <button type="button" onClick={() => setShowBookingForm(true)} className={`${pill} bg-gradient-to-r from-[#8a2be2] to-[#4169e1] text-white shadow-lg hover:opacity-90`}>
             📅 Book a Free Consultation
           </button>
-
-          <button
-            onClick={scrollToMoreInfo}
-            style={{
-              padding: "16px 24px",
-              borderRadius: "50px",
-              border: "2px solid rgba(255, 255, 255, 0.3)",
-              background: "transparent",
-              color: "#ffffff",
-              fontSize: "16px",
-              fontWeight: "600",
-              cursor: "pointer",
-              transition: "all 0.3s ease",
-              textAlign: "center",
-            }}
-          >
+          <button type="button" onClick={handleSaveContact} className={`${pill} border-2 border-[var(--jx-accent)] text-[var(--jx-accent)] hover:bg-[var(--jx-soft)]`}>
+            💾 Save Contact
+          </button>
+          <button type="button" onClick={scrollToMoreInfo} className={`${pill} border-2 border-[var(--jx-line)] hover:border-[var(--jx-ink)]`}>
             ℹ️ More Info
           </button>
         </div>
-      </div>
+      </section>
 
       <CredibilityBar />
 
-      {/* More Info Section */}
-      <div
-        ref={moreInfoRef}
-        style={{
-          padding: "80px 20px",
-          background: "linear-gradient(135deg, #1a1a1a 0%, #000000 100%)",
-          color: "#ffffff",
-        }}
-      >
-        <div style={{ maxWidth: "800px", margin: "0 auto", textAlign: "center" }}>
-          <h2
-            style={{
-              fontSize: "32px",
-              fontWeight: "700",
-              marginBottom: "40px",
-              background: "linear-gradient(45deg, #8a2be2, #4169e1)",
-              WebkitBackgroundClip: "text",
-              WebkitTextFillColor: "transparent",
-              backgroundClip: "text",
-            }}
-          >
+      {/* About */}
+      <section ref={moreInfoRef} className="scroll-mt-24 bg-[var(--jx-bg2)] px-5 py-16 sm:px-8 sm:py-20">
+        <div className="mx-auto max-w-5xl">
+          <h2 className="bg-gradient-to-r from-[#8a2be2] to-[#4169e1] bg-clip-text text-center text-3xl font-bold text-transparent sm:text-4xl dark:from-[#b58cff] dark:to-[#7b93ff]">
             About Joshua Xavier
           </h2>
 
           <Highlights highlights={highlights} />
 
-          <div
-            style={{
-              background: "rgba(255, 255, 255, 0.05)",
-              padding: "40px",
-              marginBottom: "20px",
-              borderRadius: "20px",
-              textAlign: "left",
-              lineHeight: "1.8",
-              color: "#e0e0e0",
-            }}
-          >
-            <p style={{ marginBottom: "20px" }}>
-              I am an entrepreneurial innovator passionate about leveraging next-generation technologies to fulfill evolving consumer needs.
-              With a detail-oriented mindset and a commitment to excellence, I specialize in crafting interactive, client-centric digital
-              solutions that drive real-world impact across key markets like <strong>Toronto, Ontario</strong> and <strong>San Francisco, California</strong>.
-            </p>
-            <p style={{ marginBottom: "20px" }}>
-              My background in business and technology allows me to bridge strategy with execution—developing tools, systems, and custom
-              software platforms that help small businesses scale effectively. I specialize in integrating secure blockchain applications,
-              operational automation, and tailored AI components to optimize customer experiences and elevate efficiency.
-            </p>
-            <p>
-              As the driving force behind <strong>MoDevz</strong>, I build platforms and tech stacks designed for long-term scalability.
-              Whether architecting high-performance web applications or coordinating strategic digital infrastructures, my mission is
-              centered on empowering small businesses to scale with purpose, clarity, and precision.
-            </p>
-          </div>
-
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: "30px", marginBottom: "50px" }}>
-            <div id="qualifications" style={{ background: "rgba(138, 43, 226, 0.1)", padding: "30px", borderRadius: "20px", border: "1px solid rgba(138, 43, 226, 0.3)" }}>
-              <h3 style={{ color: "#8a2be2", marginBottom: "15px", fontSize: "20px" }}>🎓 Education</h3>
-              <p style={{ color: "#cccccc", lineHeight: "1.6" }}>
-                Dual degrees in Business Administration and Computer Science with specialization across core technical matrices.
+          <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
+            <div className="space-y-5 rounded-3xl border border-[var(--jx-line)] bg-[var(--jx-card)] p-6 text-left leading-relaxed sm:p-9">
+              <p>
+                I am an entrepreneurial innovator passionate about leveraging next-generation technologies to fulfill evolving consumer needs.
+                With a detail-oriented mindset and a commitment to excellence, I specialize in crafting interactive, client-centric digital
+                solutions that drive real-world impact across key markets like <strong>Toronto, Ontario</strong> and <strong>San Francisco, California</strong>.
               </p>
-              <h4 style={{ color: "#ffffff", margin: "20px 0 10px", fontSize: "15px", fontWeight: 600 }}>Key courses</h4>
-              <ul style={{ display: "inline-block", textAlign: "left", color: "#cccccc", lineHeight: "1.6", paddingLeft: "20px", listStyleType: "disc" }}>
-                {["Cybersecurity for Web3", "Environmental Economics", "Game Theory and Digital Marketing"].map((course) => (
-                  <li key={course}>{course}</li>
-                ))}
-              </ul>
+              <p>
+                My background in business and technology allows me to bridge strategy with execution—developing tools, systems, and custom
+                software platforms that help small businesses scale effectively. I specialize in integrating secure blockchain applications,
+                operational automation, and tailored AI components to optimize customer experiences and elevate efficiency.
+              </p>
+              <p>
+                As the driving force behind <strong>MoDevz</strong>, I build platforms and tech stacks designed for long-term scalability.
+                Whether architecting high-performance web applications or coordinating strategic digital infrastructures, my mission is
+                centered on empowering small businesses to scale with purpose, clarity, and precision.
+              </p>
             </div>
 
-            <div id="experience" style={{ background: "rgba(65, 105, 225, 0.1)", padding: "30px", borderRadius: "20px", border: "1px solid rgba(65, 105, 225, 0.3)" }}>
-              <h3 style={{ color: "#4169e1", marginBottom: "15px", fontSize: "20px" }}>💼 Experience</h3>
-              <p style={{ color: "#cccccc", lineHeight: "1.6" }}>
-                Years of specialized technical consulting history encompassing custom web frameworks, software architecture, and decentralized applications.
-              </p>
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-1">
+              <div id="qualifications" className="rounded-3xl border border-[#8a2be2]/30 bg-[#8a2be2]/[0.07] p-6 text-left sm:p-7">
+                <h3 className="text-xl font-semibold text-[var(--jx-purple)]">🎓 Education</h3>
+                <p className="mt-3 leading-relaxed text-[var(--jx-muted)]">
+                  Dual degrees in Business Administration and Computer Science with specialization across core technical matrices.
+                </p>
+                <h4 className="mt-5 text-sm font-semibold">Key courses</h4>
+                <ul className="mt-2 list-disc space-y-1 pl-5 leading-relaxed text-[var(--jx-muted)]">
+                  {["Cybersecurity for Web3", "Environmental Economics", "Game Theory and Digital Marketing"].map((course) => (
+                    <li key={course}>{course}</li>
+                  ))}
+                </ul>
+              </div>
+              <div id="experience" className="rounded-3xl border border-[#4169e1]/30 bg-[#4169e1]/[0.07] p-6 text-left sm:p-7">
+                <h3 className="text-xl font-semibold text-[var(--jx-accent)]">💼 Experience</h3>
+                <p className="mt-3 leading-relaxed text-[var(--jx-muted)]">
+                  Years of specialized technical consulting history encompassing custom web frameworks, software architecture, and decentralized applications.
+                </p>
+              </div>
             </div>
           </div>
 
-          <div style={{ marginTop: "50px", textAlign: "left" }}>
-            <h3 style={{ fontSize: "24px", marginBottom: "20px", color: "#ffffff", textAlign: "center" }}>✍️ Articles by Joshua Xavier</h3>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: "20px" }}>
+          <div className="mt-14">
+            <h3 className="text-center text-2xl font-semibold">✍️ Articles by Joshua Xavier</h3>
+            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {[
+                { href: "/feed/11", title: "The Next Wave of Digital Adoption", note: "Coming May 6, 2027" },
                 { href: "/feed/3", title: "From Ethereum to Exodus: Canada's Blockchain Boom—and Bust?" },
                 { href: "/feed/6", title: "2026 Outlook: Canada's Post-Pandemic Economic Outlook" },
                 { href: "/articles/tech-adoption-cycle", title: "Understanding the Technology Adoption Cycle" },
@@ -440,38 +251,30 @@ END:VCARD`;
                 <Link
                   key={post.href}
                   href={post.href}
-                  style={{
-                    display: "block",
-                    padding: "20px",
-                    background: "rgba(255, 255, 255, 0.05)",
-                    borderRadius: "16px",
-                    border: "1px solid rgba(255, 255, 255, 0.1)",
-                    color: "#e0e0e0",
-                    fontSize: "15px",
-                    fontWeight: 600,
-                    lineHeight: 1.5,
-                    textDecoration: "none",
-                  }}
+                  className="block rounded-2xl border border-[var(--jx-line)] bg-[var(--jx-card)] p-5 text-left font-semibold leading-snug transition-colors hover:border-[var(--jx-accent)]"
                 >
+                  {post.note && <span className="mb-2 block text-xs font-semibold uppercase tracking-wider text-[var(--jx-accent)]">{post.note}</span>}
                   {post.title}
                 </Link>
               ))}
             </div>
           </div>
 
-          <FaqSection faqs={faqs} />
+          <div className="mx-auto max-w-3xl">
+            <FaqSection faqs={faqs} />
+          </div>
 
-          <div style={{ marginTop: "50px", padding: "30px", background: "linear-gradient(45deg, rgba(138, 43, 226, 0.2), rgba(65, 105, 225, 0.2))", borderRadius: "20px", border: "1px solid rgba(138, 43, 226, 0.3)" }}>
-            <h3 style={{ fontSize: "24px", marginBottom: "15px", color: "#ffffff" }}>🎯 Ready to Work Together?</h3>
-            <p style={{ color: "#cccccc", marginBottom: "20px", fontSize: "16px" }}>
+          <div className="mx-auto mt-14 max-w-3xl rounded-3xl border border-[#8a2be2]/30 bg-gradient-to-br from-[#8a2be2]/10 to-[#4169e1]/10 p-7 text-center sm:p-10">
+            <h3 className="text-2xl font-semibold">🎯 Ready to Work Together?</h3>
+            <p className="mx-auto mt-3 max-w-xl text-[var(--jx-muted)]">
               Book a free consultation to talk through your project. Pick a time that suits you and get a calendar invite right away.
             </p>
-            <button onClick={() => setShowBookingForm(true)} style={{ padding: "16px 32px", borderRadius: "50px", border: "none", background: "linear-gradient(45deg, #8a2be2, #4169e1)", color: "#ffffff", fontSize: "16px", fontWeight: "600", cursor: "pointer", transition: "all 0.3s ease" }}>
+            <button type="button" onClick={() => setShowBookingForm(true)} className={`${pill} mt-6 bg-gradient-to-r from-[#8a2be2] to-[#4169e1] text-white hover:opacity-90`}>
               📅 Book a Free Consultation
             </button>
           </div>
         </div>
-      </div>
+      </section>
 
       <BookingModal
         open={showBookingForm}
