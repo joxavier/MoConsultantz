@@ -12,6 +12,8 @@ interface Article {
   tags: string[];
   imageUrl?: string;
   readTime: string;
+  excerpt?: string;
+  comingSoon?: boolean;
 }
 
 const slugify = (title: string) =>
@@ -43,6 +45,7 @@ function getDescription(article: Article, maxLength: number) {
   return (
     DESCRIPTION_OVERRIDES[article.id] ||
     stripHtml(article.content).slice(0, maxLength) ||
+    article.excerpt?.slice(0, maxLength) ||
     article.title
   );
 }
@@ -60,7 +63,7 @@ export function generateMetadata({ params }: { params: { id: string } }): Metada
   const canonical = `https://modevz.ca/feed/${article.id}`;
 
   return {
-    title: article.title,
+    title: article.comingSoon ? `${article.title} (coming soon)` : article.title,
     description,
     authors: [{ name: article.author, ...(authorUrl ? { url: authorUrl } : {}) }],
     alternates: { canonical },
@@ -69,7 +72,7 @@ export function generateMetadata({ params }: { params: { id: string } }): Metada
       title: article.title,
       description,
       url: canonical,
-      publishedTime: new Date(article.date).toISOString(),
+      publishedTime: article.comingSoon ? undefined : new Date(article.date).toISOString(),
       authors: authorUrl ? [authorUrl] : [article.author],
       tags: article.tags,
       images: article.imageUrl ? [{ url: article.imageUrl }] : undefined,
@@ -109,10 +112,13 @@ export default function ArticlePage({ params }: { params: { id: string } }) {
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }}
-      />
+      {/* An announced article isn't published yet, so no Article markup. */}
+      {!article.comingSoon && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, "\\u003c") }}
+        />
+      )}
       <ArticleContent article={article} />
     </>
   );

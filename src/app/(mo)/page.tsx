@@ -20,7 +20,9 @@ export const metadata: Metadata = {
 
 const FONTS = "https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap";
 
-type Article = { id: string; title: string; excerpt?: string; date: string; imageUrl?: string; externalLink?: string; author: string; tags: string[] };
+type Article = { id: string; title: string; excerpt?: string; date: string; imageUrl?: string; externalLink?: string; author: string; tags: string[]; comingSoon?: boolean };
+
+const shortDate = (date: string) => new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 type Story = { key: string; label: string; title: string; excerpt?: string; href: string; external: boolean; image?: string; byline: string };
 
@@ -40,7 +42,7 @@ function featuredStories(): Story[] {
     .slice(0, 3)
     .map((article) => ({
       key: `feed-${article.id}`,
-      label: article.tags[0] || "Vibes",
+      label: article.comingSoon ? `Coming ${shortDate(article.date)}` : article.tags[0] || "Vibes",
       title: article.title,
       excerpt: article.excerpt,
       href: article.externalLink || `/feed/${article.id}`,
