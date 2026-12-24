@@ -2,14 +2,18 @@ import { getSheets, readTab } from "@/lib/googleSheets";
 import type { Interval } from "@/lib/booking";
 
 // Bookings live in the "Bookings" tab of the site's Google Sheet
-// (GOOGLE_SHEET_ID), one row each. A paid booking waits as "pending_payment"
-// (holding its slot for 30 minutes) until Stripe confirms the payment.
+// (GOOGLE_SHEET_ID), one row each. A card or PayPal booking waits as
+// "pending_payment" (holding its slot for 30 minutes) until the payment
+// completes; a Bitcoin booking waits as "pending_bitcoin" (held 12 hours) until
+// the owner confirms the payment arrived. "Payment" records how it was paid:
+// stripe:<session>, paypal:<order> or btc:<amount>.
 
 export const BOOKINGS_TAB = "Bookings";
-const HEADERS = ["Booking ID", "Created", "Host", "Service", "Start", "End", "Name", "Email", "Phone", "Notes", "Price USD", "Status", "Stripe Session", "Meet Link"];
+const HEADERS = ["Booking ID", "Created", "Host", "Service", "Start", "End", "Name", "Email", "Phone", "Notes", "Price USD", "Status", "Payment", "Meet Link"];
 export const PENDING_HOLD_MS = 30 * 60_000;
+export const BITCOIN_HOLD_MS = 12 * 60 * 60_000;
 
-export type BookingStatus = "confirmed" | "pending_payment" | "cancelled";
+export type BookingStatus = "confirmed" | "pending_payment" | "pending_bitcoin" | "cancelled";
 
 export type BookingRecord = {
   id: string;
@@ -24,11 +28,11 @@ export type BookingRecord = {
   notes: string;
   priceUsd: number;
   status: BookingStatus;
-  stripeSession: string;
+  paymentRef: string;
   meetLink: string;
 };
 
-const toRow = (b: BookingRecord) => [b.id, b.created, b.host, b.service, b.start, b.end, b.name, b.email, b.phone, b.notes, String(b.priceUsd), b.status, b.stripeSession, b.meetLink];
+const toRow = (b: BookingRecord) => [b.id, b.created, b.host, b.service, b.start, b.end, b.name, b.email, b.phone, b.notes, String(b.priceUsd), b.status, b.paymentRef, b.meetLink];
 
 const fromRow = (row: string[]): BookingRecord => ({
   id: row[0] ?? "",
@@ -43,7 +47,7 @@ const fromRow = (row: string[]): BookingRecord => ({
   notes: row[9] ?? "",
   priceUsd: Number(row[10]) || 0,
   status: (row[11] as BookingStatus) || "confirmed",
-  stripeSession: row[12] ?? "",
+  paymentRef: row[12] ?? "",
   meetLink: row[13] ?? "",
 });
 
@@ -67,7 +71,12 @@ async function allRows() {
 export async function takenIntervals(now = Date.now()): Promise<Interval[]> {
   return (await allRows())
     .map(fromRow)
-    .filter((b) => b.status === "confirmed" || (b.status === "pending_payment" && now - Date.parse(b.created) < PENDING_HOLD_MS))
+    .filter(
+      (b) =>
+        b.status === "confirmed" ||
+        (b.status === "pending_payment" && now - Date.parse(b.created) < PENDING_HOLD_MS) ||
+        (b.status === "pending_bitcoin" && now - Date.parse(b.created) < BITCOIN_HOLD_MS),
+    )
     .map((b) => ({ start: Date.parse(b.start), end: Date.parse(b.end) }))
     .filter((interval) => Number.isFinite(interval.start) && Number.isFinite(interval.end));
 }

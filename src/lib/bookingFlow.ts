@@ -3,6 +3,8 @@ import ical from "ical-generator";
 import { MEETING_FORMAT, formatTorontoTime, formatUsd, getHost, type BookingHost, type BookingService } from "@/lib/booking";
 import { addCalendarEvent, clearBusyCache } from "@/lib/bookingCalendar";
 import { getBooking, updateBooking, type BookingRecord } from "@/lib/bookingStore";
+import { confirmToken, type BitcoinQuote } from "@/lib/bitcoin";
+import { captureOrder } from "@/lib/paypal";
 import { getStripe } from "@/lib/stripe";
 
 // Confirming a booking: add it to the host's Google Calendar (with a Meet
@@ -96,7 +98,7 @@ export async function confirmBooking(booking: BookingRecord, persist: boolean) {
   }
   clearBusyCache();
   const confirmed: BookingRecord = { ...booking, status: "confirmed", meetLink };
-  if (persist) await updateBooking(booking.id, { status: "confirmed", meetLink, stripeSession: booking.stripeSession });
+  if (persist) await updateBooking(booking.id, { status: "confirmed", meetLink, paymentRef: booking.paymentRef });
   await sendEmails(confirmed).catch((error) => console.error("Booking emails failed:", error?.message || error));
   return confirmed;
 }
@@ -110,5 +112,63 @@ export async function finalizePaidBooking(sessionId: string): Promise<{ status: 
   if (!found) return { status: "unknown" };
   if (found.booking.status === "confirmed") return { status: "confirmed", booking: found.booking };
   if (session.payment_status !== "paid") return { status: "unpaid", booking: found.booking };
-  return { status: "confirmed", booking: await confirmBooking({ ...found.booking, stripeSession: session.id }, true) };
+  return { status: "confirmed", booking: await confirmBooking({ ...found.booking, paymentRef: `stripe:${session.id}` }, true) };
+}
+
+// ---------- PayPal ----------
+
+// After the customer approves in PayPal: capture the order, check it paid this
+// booking in full, then confirm. Safe to call twice.
+export async function finalizePayPalBooking(orderId: string, bookingId: string) {
+  const found = await getBooking(bookingId);
+  if (!found || found.booking.paymentRef !== `paypal:${orderId}`) return { status: "unknown" as const };
+  if (found.booking.status === "confirmed") return { status: "confirmed" as const, booking: found.booking };
+  const capture = await captureOrder(orderId);
+  if (!capture.completed || capture.customId !== bookingId || capture.currency !== "USD" || capture.amountUsd < found.booking.priceUsd) {
+    console.error("PayPal capture didn't match the booking:", { orderId, bookingId, capture });
+    return { status: "unpaid" as const };
+  }
+  return { status: "confirmed" as const, booking: await confirmBooking(found.booking, true) };
+}
+
+// ---------- Bitcoin ----------
+
+export async function sendBitcoinPendingEmails(booking: BookingRecord, quote: BitcoinQuote, origin: string) {
+  if (!process.env.RESEND_API_KEY) throw new Error("RESEND_API_KEY is not set");
+  const resend = new Resend(process.env.RESEND_API_KEY);
+  const { host } = serviceOf(booking);
+  const notify = NOTIFY[host.key] || NOTIFY.joxavier;
+  const when = formatTorontoTime(new Date(booking.start));
+  const confirmUrl = `${origin}/api/payments/bitcoin?token=${encodeURIComponent(confirmToken({ k: "booking", id: booking.id, btc: quote.btc }))}`;
+
+  await resend.emails.send({
+    from: "Bookings <bookings@modevz.ca>",
+    to: notify.inbox,
+    replyTo: booking.email,
+    subject: `Bitcoin booking to confirm: ${booking.service} with ${booking.name}`,
+    html: `<h2>Bitcoin payment expected</h2>
+      <p><strong>${escapeHtml(quote.btc)} BTC</strong> (US$${quote.usd} at US$${Math.round(quote.priceUsd).toLocaleString("en-US")}/BTC) to ${escapeHtml(quote.address)}.</p>
+      <p>${escapeHtml(booking.service)} for ${escapeHtml(booking.name)} &lt;${escapeHtml(booking.email)}&gt;, ${escapeHtml(when)}. The slot is held for 12 hours.</p>
+      <p>When the exact amount arrives, <a href="${escapeHtml(confirmUrl)}">confirm the payment</a>. That books the call, adds it to your calendar and emails the client.</p>`,
+  });
+
+  await resend.emails.send({
+    from: notify.from,
+    to: booking.email,
+    replyTo: notify.inbox,
+    subject: `Complete your booking: send ${quote.btc} BTC`,
+    html: `<h2>Almost booked</h2>
+      <p>Thanks ${escapeHtml(booking.name)}. To book your ${escapeHtml(booking.service)} on ${escapeHtml(when)}, send exactly:</p>
+      <p style="font-size:20px"><strong>${escapeHtml(quote.btc)} BTC</strong></p>
+      <p>to <code>${escapeHtml(quote.address)}</code></p>
+      <p>We hold the time for 12 hours. Once the payment arrives we'll confirm by email with the calendar invite and Google Meet link.</p>`,
+  });
+}
+
+// The owner confirms a Bitcoin payment arrived.
+export async function confirmBitcoinBooking(bookingId: string) {
+  const found = await getBooking(bookingId);
+  if (!found) return { status: "unknown" as const };
+  if (found.booking.status === "confirmed") return { status: "already" as const, booking: found.booking };
+  return { status: "confirmed" as const, booking: await confirmBooking(found.booking, true) };
 }

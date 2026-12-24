@@ -4,14 +4,16 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { StripeEmbeddedCheckout } from '@stripe/stripe-js';
 import { MEETING_FORMAT, formatUsd, getHost } from '@/lib/booking';
 import { getStripeJs } from '@/lib/stripeClient';
+import { BitcoinPayment, MethodPicker, PayPalButtons, usePaymentMethods, type BitcoinQuote, type PaymentMethod } from './payments';
 
 // The site's own booking (replacing Setmore): pick a meeting type, a day and
 // a time (shown in the visitor's time zone, from /api/booking/availability),
-// then your details. Free meetings are booked at once; paid ones open Stripe's
-// embedded checkout. Every meeting is a virtual call on Google Meet.
+// then your details. Free meetings are booked at once; paid ones are paid by
+// card (Stripe's embedded checkout), PayPal or Bitcoin (to the owner's
+// address, confirmed by hand). Every meeting is a virtual call on Google Meet.
 
 type Day = { date: string; slots: string[] };
-type Step = 'service' | 'time' | 'details' | 'payment' | 'done';
+type Step = 'service' | 'time' | 'details' | 'payment' | 'bitcoin' | 'done';
 
 const GOOGLE_APPOINTMENT_URL = 'https://calendar.app.google/mZbkb2hmrNFWXtaN6';
 
@@ -33,6 +35,11 @@ export default function BookingWidget({ host: hostKey = 'joxavier', onDone }: { 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [meetLink, setMeetLink] = useState<string | null>(null);
+  const methods = usePaymentMethods();
+  const [payMethod, setPayMethod] = useState<PaymentMethod>('card');
+  const [quote, setQuote] = useState<BitcoinQuote | null>(null);
+  const bookingIdRef = useRef<string | null>(null);
+  const detailsValid = details.name.trim().length > 0 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.email.trim());
   const checkoutRef = useRef<StripeEmbeddedCheckout | null>(null);
   const mountRef = useRef<HTMLDivElement>(null);
   const timeZone = useMemo(() => (typeof Intl !== 'undefined' ? Intl.DateTimeFormat().resolvedOptions().timeZone : ''), []);
@@ -82,13 +89,15 @@ export default function BookingWidget({ host: hostKey = 'joxavier', onDone }: { 
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
+    // PayPal pays through its own buttons, never the form.
+    if (service.priceUsd > 0 && payMethod === 'paypal') return;
     setBusy(true);
     setError(null);
     try {
       const response = await fetch('/api/booking', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ host: host.key, service: service.key, start, ...details }),
+        body: JSON.stringify({ host: host.key, service: service.key, start, ...details, payment: payMethod }),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
@@ -101,6 +110,11 @@ export default function BookingWidget({ host: hostKey = 'joxavier', onDone }: { 
       if (data.status === 'confirmed') {
         setMeetLink(data.meetLink);
         setStep('done');
+        return;
+      }
+      if (data.status === 'bitcoin') {
+        setQuote(data.quote);
+        setStep('bitcoin');
         return;
       }
       const stripe = await getStripeJs();
@@ -122,7 +136,7 @@ export default function BookingWidget({ host: hostKey = 'joxavier', onDone }: { 
   return (
     <div className="text-left text-white">
       {/* Summary of what's chosen so far */}
-      {step !== 'service' && step !== 'done' && (
+      {step !== 'service' && step !== 'done' && step !== 'bitcoin' && (
         <button type="button" onClick={() => setStep('service')} className="mb-5 flex w-full items-center justify-between rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm">
           <span>
             <span className="font-semibold">{service.name}</span> · {service.minutes} min · {formatUsd(service.priceUsd)}
@@ -233,10 +247,64 @@ export default function BookingWidget({ host: hostKey = 'joxavier', onDone }: { 
             <label htmlFor="bk-notes" className="mb-1.5 block text-sm font-semibold">What would you like to cover?</label>
             <textarea id="bk-notes" rows={3} maxLength={1000} value={details.notes} onChange={(e) => setDetails({ ...details, notes: e.target.value })} className={field} />
           </div>
+          {service.priceUsd > 0 && methods && (
+            <div className="space-y-2">
+              <p className="text-sm font-semibold">Pay {formatUsd(service.priceUsd)} with</p>
+              <MethodPicker methods={methods} value={payMethod} onChange={(method) => { setPayMethod(method); setError(null); }} />
+            </div>
+          )}
           {error && <p role="alert" className="text-sm text-[#ffb4a2]">{error}</p>}
-          <button type="submit" disabled={busy} className={primary}>
-            {busy ? 'Booking…' : service.priceUsd ? `Continue to payment · ${formatUsd(service.priceUsd)}` : 'Confirm booking'}
-          </button>
+          {service.priceUsd > 0 && payMethod === 'paypal' && methods?.paypal ? (
+            detailsValid ? (
+              <PayPalButtons
+                kind="order"
+                clientId={methods.paypal.clientId}
+                createOrder={async () => {
+                  setError(null);
+                  const response = await fetch('/api/booking', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ host: host.key, service: service.key, start, ...details, payment: 'paypal' }),
+                  });
+                  const data = await response.json().catch(() => ({}));
+                  if (!response.ok || !data.orderId) {
+                    const message = data.error || "PayPal checkout couldn't be started.";
+                    setError(message);
+                    throw new Error(message);
+                  }
+                  bookingIdRef.current = data.bookingId;
+                  return data.orderId as string;
+                }}
+                onApprove={async (orderId) => {
+                  const response = await fetch('/api/booking/paypal', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ orderId, bookingId: bookingIdRef.current }),
+                  });
+                  const data = await response.json().catch(() => ({}));
+                  if (!response.ok) {
+                    setError(data.error || "The PayPal payment didn't go through.");
+                    return;
+                  }
+                  setMeetLink(data.meetLink);
+                  setStep('done');
+                }}
+                onError={(message) => setError(message)}
+              />
+            ) : (
+              <p className="text-sm text-white/60">Add your name and email to pay with PayPal.</p>
+            )
+          ) : (
+            <button type="submit" disabled={busy} className={primary}>
+              {busy
+                ? 'Booking…'
+                : !service.priceUsd
+                  ? 'Confirm booking'
+                  : payMethod === 'bitcoin'
+                    ? 'Get the Bitcoin amount'
+                    : `Continue to payment · ${formatUsd(service.priceUsd)}`}
+            </button>
+          )}
           <button type="button" onClick={() => setStep('time')} className="w-full text-sm text-white/70 hover:text-white">
             ← Pick another time
           </button>
@@ -247,6 +315,20 @@ export default function BookingWidget({ host: hostKey = 'joxavier', onDone }: { 
         <p className="mb-3 text-sm text-white/70">Your time is held for 30 minutes while you pay.</p>
         <div ref={mountRef} className="overflow-hidden rounded-2xl bg-white" />
       </div>
+
+      {step === 'bitcoin' && quote && (
+        <div>
+          <BitcoinPayment
+            quote={quote}
+            note="Your time is held for 12 hours. Once the payment arrives we'll confirm by email with the calendar invite and Google Meet link. The amount and address are in your email too."
+          />
+          {onDone && (
+            <button type="button" onClick={onDone} className="mt-4 w-full text-sm text-white/70 hover:text-white">
+              Close
+            </button>
+          )}
+        </div>
+      )}
 
       {step === 'done' && (
         <div role="status">

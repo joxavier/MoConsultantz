@@ -2,16 +2,22 @@ import { randomBytes } from "crypto";
 import { NextResponse } from "next/server";
 import { getHost, getService, isOpenSlot } from "@/lib/booking";
 import { busyBetween } from "@/lib/bookingAvailability";
-import { GOOGLE_APPOINTMENT_URL, confirmBooking } from "@/lib/bookingFlow";
+import { isBitcoinConfigured, quoteBitcoin } from "@/lib/bitcoin";
+import { GOOGLE_APPOINTMENT_URL, confirmBooking, sendBitcoinPendingEmails } from "@/lib/bookingFlow";
 import { addBooking, isStoreConfigured, updateBooking, type BookingRecord } from "@/lib/bookingStore";
 import { clientIp, rateLimited } from "@/lib/moAuth";
+import { createOrder, isPayPalConfigured } from "@/lib/paypal";
+import { siteOrigin } from "@/lib/siteOrigin";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
 
 // Books a meeting. The slot is checked again here against the opening hours,
 // the site's bookings and the host's Google Calendar. Free meetings are
-// confirmed straight away; paid ones return an embedded Stripe Checkout and
-// are confirmed when the payment completes (/api/stripe/webhook or the return
-// page).
+// confirmed straight away. Paid ones take `payment`:
+// - "card": an embedded Stripe Checkout, confirmed by /api/stripe/webhook or
+//   the return page;
+// - "paypal": a PayPal order, confirmed when /api/booking/paypal captures it;
+// - "bitcoin": a quote to the owner's address, confirmed by the owner from the
+//   link they're emailed (/api/payments/bitcoin).
 
 const text = (value: unknown, max: number) => (typeof value === "string" ? value.trim().slice(0, max) : "");
 
@@ -31,8 +37,10 @@ export async function POST(req: Request) {
   if (!service) return NextResponse.json({ error: "Choose a meeting type." }, { status: 400 });
   if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return NextResponse.json({ error: "Please include your name and a valid email." }, { status: 400 });
   if (Number.isNaN(start.getTime())) return NextResponse.json({ error: "Choose a time." }, { status: 400 });
-  if (service.priceUsd > 0 && (!isStripeConfigured() || !isStoreConfigured())) {
-    return NextResponse.json({ error: "Paid bookings aren't available right now.", fallbackUrl: GOOGLE_APPOINTMENT_URL }, { status: 503 });
+  const payment = body?.payment === "paypal" || body?.payment === "bitcoin" ? body.payment : "card";
+  const available = { card: isStripeConfigured(), paypal: isPayPalConfigured(), bitcoin: isBitcoinConfigured() }[payment as "card" | "paypal" | "bitcoin"];
+  if (service.priceUsd > 0 && (!available || !isStoreConfigured())) {
+    return NextResponse.json({ error: "That payment method isn't available right now.", fallbackUrl: GOOGLE_APPOINTMENT_URL }, { status: 503 });
   }
 
   const end = new Date(start.getTime() + service.minutes * 60_000);
@@ -59,7 +67,7 @@ export async function POST(req: Request) {
     notes,
     priceUsd: service.priceUsd,
     status: service.priceUsd > 0 ? "pending_payment" : "confirmed",
-    stripeSession: "",
+    paymentRef: "",
     meetLink: "",
   };
 
@@ -71,10 +79,25 @@ export async function POST(req: Request) {
       return NextResponse.json({ status: "confirmed", meetLink: confirmed.meetLink || null });
     }
 
+    const description = `${service.name} with ${host.name} (${service.minutes}-minute virtual call)`;
+
+    if (payment === "paypal") {
+      await addBooking(booking);
+      const orderId = await createOrder({ amountUsd: service.priceUsd, description, customId: booking.id });
+      await updateBooking(booking.id, { paymentRef: `paypal:${orderId}` });
+      return NextResponse.json({ status: "paypal", orderId, bookingId: booking.id });
+    }
+
+    if (payment === "bitcoin") {
+      const quote = await quoteBitcoin(service.priceUsd, description);
+      const pending = { ...booking, status: "pending_bitcoin" as const, paymentRef: `btc:${quote.btc}` };
+      await addBooking(pending);
+      await sendBitcoinPendingEmails(pending, quote, siteOrigin(req));
+      return NextResponse.json({ status: "bitcoin", quote });
+    }
+
     await addBooking(booking);
-    const requestHost = (req.headers.get("host") || "").toLowerCase();
-    const trusted = /^(?:[a-z0-9-]+\.)*(?:modevz\.ca|modevz\.com|moconsultantz\.com|vercel\.app)$|^localhost(?::\d+)?$/.test(requestHost);
-    const origin = trusted ? `${requestHost.startsWith("localhost") ? "http" : "https"}://${requestHost}` : "https://modevz.ca";
+    const origin = siteOrigin(req);
     const session = await getStripe().checkout.sessions.create({
       ui_mode: "embedded",
       mode: "payment",
@@ -95,7 +118,7 @@ export async function POST(req: Request) {
       expires_at: Math.floor(Date.now() / 1000) + 31 * 60,
       return_url: `${origin}/book/confirmed?session_id={CHECKOUT_SESSION_ID}`,
     });
-    await updateBooking(booking.id, { stripeSession: session.id });
+    await updateBooking(booking.id, { paymentRef: `stripe:${session.id}` });
     return NextResponse.json({ status: "payment", clientSecret: session.client_secret });
   } catch (error: any) {
     console.error("Booking failed:", error?.message || error);

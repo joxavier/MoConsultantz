@@ -41,4 +41,4 @@ Use the internal booking API for MoConsultantz booking requests when collecting 
 ## Contact
 
 - Email: josh@modevz.ca
-- Book a call: https://modevz.ca/book (free 30-minute consultation; 60-minute paid sessions US$250; virtual calls on Google Meet)
+- Book a call: https://modevz.ca/book (free 30-minute consultation; paid 60-minute sessions: Branding Strategy US$250, Web Development US$3,200, Blockchain Integration US$42,000; virtual calls on Google Meet)

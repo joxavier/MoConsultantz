@@ -23,11 +23,11 @@ const FAQS: Faq[] = [
   },
   {
     question: "Is the first consultation free?",
-    answer: "Yes. The Free Consultation is a free 30-minute virtual call on Google Meet. Branding Strategy, Web Development and Blockchain Integration are 60-minute working sessions at US$250, paid when you book.",
+    answer: "Yes. The Free Consultation is a free 30-minute virtual call on Google Meet. Paid 60-minute sessions, paid when you book: Branding Strategy (US$250), Web Development (US$3,200) and Blockchain Integration (US$42,000).",
   },
   {
     question: "What can I book a meeting about?",
-    answer: "A free 30-minute consultation, or a 60-minute paid session (US$250) on branding strategy, web development or blockchain integration. All meetings are virtual calls on Google Meet.",
+    answer: "A free 30-minute consultation, or a 60-minute paid session: Branding Strategy (US$250), Web Development (US$3,200) or Blockchain Integration (US$42,000). All meetings are virtual calls on Google Meet.",
   },
   {
     question: "What is Joshua Xavier's educational background?",
