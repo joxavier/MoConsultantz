@@ -395,7 +395,7 @@ export default function MoCoin() {
             MoCoin is a cryptocurrency primarily executing on the <a href="https://solana.com/" target="_blank" rel="noopener noreferrer" style={styles.link} className="link">Solana</a> <a href="https://en.wikipedia.org/wiki/Blockchain" target="_blank" rel="noopener noreferrer" style={styles.link} className="link">Blockchain</a> for efficient state management. We leverage <a href="https://en.wikipedia.org/wiki/Decentralized_finance" target="_blank" rel="noopener noreferrer" style={styles.link} className="link">decentralized finance (DeFi)</a> protocols to create a true multi-chain ecosystem.
           </p>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '2rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: '2rem' }}>
             <div style={{ ...styles.card, background: 'linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(6, 182, 212, 0.1))', border: '1px solid rgba(59, 130, 246, 0.3)' }} className="hover-scale">
               <div style={{ fontSize: '4rem', marginBottom: '1.5rem' }}>⚡</div>
               <h3 style={{ fontSize: '1.5rem', fontWeight: 'bold', marginBottom: '1rem', color: '#93c5fd' }}>Solana Core</h3>
@@ -434,7 +434,7 @@ export default function MoCoin() {
             Holding MoCoin grants you tiered access to the Mo Ecosystem&apos;s most valuable opportunities. This is the mechanism for tomorrow&apos;s business leaders to get ahead.
           </p>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '2rem', marginBottom: '4rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(300px, 100%), 1fr))', gap: '2rem', marginBottom: '4rem' }}>
             {tierData.map((tier, index) => (
               <div
                 key={index}
@@ -536,7 +536,7 @@ export default function MoCoin() {
             Live Market Data
           </h2>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1.5rem', marginBottom: '1.5rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(220px, 100%), 1fr))', gap: '1.5rem', marginBottom: '1.5rem' }}>
             {marketTiles.map((entry) => (
               <div key={entry.label} style={{ background: 'linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(59, 130, 246, 0.1))', borderRadius: '0.75rem', padding: '1.5rem', border: `1px solid ${entry.border}` }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
@@ -707,7 +707,7 @@ export default function MoCoin() {
       {/* Footer */}
       {/*<footer id="whitepaper" style={{ padding: '3rem 1.5rem', background: '#000', borderTop: '1px solid #374151' }}>
         <div style={{ maxWidth: '72rem', margin: '0 auto' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '2rem', marginBottom: '2rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(200px, 100%), 1fr))', gap: '2rem', marginBottom: '2rem' }}>
             <div>
               <h4 style={{ fontWeight: 'bold', marginBottom: '1rem', color: '#3ca5de' }}>Resources</h4>
               <ul style={{ listStyle: 'none', padding: 0, color: '#9ca3af' }}>

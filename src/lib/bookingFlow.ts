@@ -17,6 +17,7 @@ import { getStripe } from "@/lib/stripe";
 export const GOOGLE_APPOINTMENT_URL = "https://calendar.app.google/mZbkb2hmrNFWXtaN6";
 
 const NOTIFY: Record<string, { inbox: string; from: string }> = {
+  mo: { inbox: "josh@modevz.ca", from: "Mo <bookings@modevz.ca>" },
   joxavier: { inbox: "josh@modevz.ca", from: "Joshua Xavier <josh@modevz.ca>" },
   primaspaces: { inbox: "josh@modevz.ca", from: "Joshua Xavier <josh@modevz.ca>" },
   limelight: { inbox: "josh@modevz.ca", from: "Mo Bookings <bookings@modevz.ca>" },
@@ -34,7 +35,7 @@ async function sendEmails(booking: BookingRecord) {
   if (!process.env.RESEND_API_KEY) throw new Error("RESEND_API_KEY is not set");
   const resend = new Resend(process.env.RESEND_API_KEY);
   const { host } = serviceOf(booking);
-  const notify = NOTIFY[host.key] || NOTIFY.joxavier;
+  const notify = NOTIFY[host.key] || NOTIFY.mo;
   const start = new Date(booking.start);
   const end = new Date(booking.end);
   const when = formatTorontoTime(start);
@@ -137,7 +138,7 @@ export async function sendBitcoinPendingEmails(booking: BookingRecord, quote: Bi
   if (!process.env.RESEND_API_KEY) throw new Error("RESEND_API_KEY is not set");
   const resend = new Resend(process.env.RESEND_API_KEY);
   const { host } = serviceOf(booking);
-  const notify = NOTIFY[host.key] || NOTIFY.joxavier;
+  const notify = NOTIFY[host.key] || NOTIFY.mo;
   const when = formatTorontoTime(new Date(booking.start));
   const confirmUrl = `${origin}/api/payments/bitcoin?token=${encodeURIComponent(confirmToken({ k: "booking", id: booking.id, btc: quote.btc }))}`;
 
