@@ -12,6 +12,7 @@
     "@next/third-parties": "^14.2.1",
     "@solana/spl-token": "^0.4.15",
     "@solana/web3.js": "^1.99.0",
+    "@stripe/stripe-js": "^5.10.0",
     "chart.js": "^4.5.0",
     "framer-motion": "^10.16.16",
     "googleapis": "^166.0.0",
@@ -30,6 +31,7 @@
     "recharts": "^3.1.2",
     "resend": "^6.16.0",
     "slick-carousel": "^1.8.1",
+    "stripe": "^17.7.0",
     "yahoo-finance2": "^3.11.2"
   },
   "devDependencies": {
