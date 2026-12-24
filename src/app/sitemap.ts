@@ -19,6 +19,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${baseUrl}/feed`, changeFrequency: "weekly", priority: 0.7 },
     { url: `${baseUrl}/feed/3`, changeFrequency: "yearly", priority: 0.6 },
     { url: `${baseUrl}/feed/6`, changeFrequency: "yearly", priority: 0.6 },
+    { url: `${baseUrl}/feed/11`, changeFrequency: "weekly", priority: 0.6 },
     { url: `${baseUrl}/articles/tech-adoption-cycle`, changeFrequency: "yearly", priority: 0.7 },
     { url: `${baseUrl}/consultantz/team/joxavier`, changeFrequency: "monthly", priority: 0.7 },
   ];

@@ -77,7 +77,6 @@ const Header = () => {
                     onClick={() => handleDropdownToggle('services')}
                     style={{
                         background: 'none',
-                        border: 'none',
                         color: '#fff',
                         cursor: 'pointer',
                         fontSize: 'inherit',
@@ -85,10 +84,14 @@ const Header = () => {
                         textDecoration: 'none',
                         display: 'flex',
                         alignItems: 'center',
-                        gap: '5px'
+                        gap: '8px',
+                        border: '1px solid #fff',
+                        borderRadius: '999px',
+                        padding: '10px 16px'
                     }}
+                    aria-expanded={isActive}
                 >
-                    Services.
+                    Work With Us
                     <span style={{ 
                         transform: isActive ? 'rotate(180deg)' : 'rotate(0deg)',
                         transition: 'transform 0.2s ease'
@@ -114,6 +117,15 @@ const Header = () => {
                         gridTemplateColumns: 'repeat(3, 1fr)',
                         gap: '30px'
                     }}>
+                        {/* Work with us: consulting engagements and plans */}
+                        <div style={{ gridColumn: '1 / -1', display: 'flex', flexWrap: 'wrap', gap: '12px', paddingBottom: '20px', borderBottom: '1px solid rgba(255,255,255,0.15)' }}>
+                            <Link href="/technical-consulting" onClick={closeDropdown} style={{ textDecoration: 'none', color: '#000', background: '#fff', borderRadius: '999px', padding: '10px 18px' }}>
+                                Technical consulting →
+                            </Link>
+                            <Link href="/plans" onClick={closeDropdown} style={{ textDecoration: 'none', color: '#fff', border: '1px solid #fff', borderRadius: '999px', padding: '10px 18px' }}>
+                                Plans
+                            </Link>
+                        </div>
                         {/* MoConsultantz Column */}
                         <div>
                             <Link 
@@ -309,8 +321,9 @@ const Header = () => {
                         margin: 0,
                         padding: 0
                     }}
+                    aria-expanded={isActive}
                 >
-                    Services
+                    Work With Us
                     <span style={{ 
                         transform: isActive ? 'rotate(180deg)' : 'rotate(0deg)',
                         transition: 'transform 0.2s ease',
@@ -327,6 +340,15 @@ const Header = () => {
                         borderRadius: '8px',
                         marginTop: '10px'
                     }}>
+                        {/* Mobile: consulting engagements and plans */}
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', justifyContent: 'center', marginBottom: '25px' }}>
+                            <Link href="/technical-consulting" onClick={toggleMenu} style={{ textDecoration: 'none', color: '#fff', background: '#000', borderRadius: '999px', padding: '12px 20px', fontSize: '1.2em' }}>
+                                Technical consulting →
+                            </Link>
+                            <Link href="/plans" onClick={toggleMenu} style={{ textDecoration: 'none', color: '#000', border: '1px solid #000', borderRadius: '999px', padding: '12px 20px', fontSize: '1.2em' }}>
+                                Plans
+                            </Link>
+                        </div>
                         {/* Mobile MoConsultantz */}
                         <div style={{ marginBottom: '25px' }}>
                             <Link href="/consultantz" onClick={toggleMenu} style={{ textDecoration: 'none' }}>
@@ -498,8 +520,6 @@ const Header = () => {
                                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                                     <MenuItem link="/about" text="About Us" onClick={toggleMenu} />
                                     {renderMobileServices()}
-                                    <MenuItem link="/technical-consulting" text="Work With Us" onClick={toggleMenu} />
-                                    <MenuItem link="/moos" text="MoOS" onClick={toggleMenu} />
                                 </div>
                             </nav>
                         </div>
@@ -512,12 +532,6 @@ const Header = () => {
                             <a href="/about" style={{ textDecoration: 'none', color: '#fff' }}>About Us.</a>
                         </li>
                         {renderServicesDropdown()}
-                        <li style={{ marginRight: '30px' }}>
-                            <Link href="/technical-consulting" style={{ textDecoration: 'none', color: '#fff', border: '1px solid #fff', borderRadius: '999px', padding: '10px 16px' }}>Work With Us</Link>
-                        </li>
-                        <li style={{ marginRight: '30px' }}>
-                            <a href="/moos" style={{ textDecoration: 'none', color: '#fff' }}>MoOS.</a>
-                        </li>
                     </ul>
                 </nav>
             )}

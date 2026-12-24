@@ -4,7 +4,7 @@ import { ArrowRight, BookOpen, Blocks, Briefcase, Calendar, Check, Code2, Gradua
 
 // Pages on xavieracademy.modevz.ca are rewritten under /devz/xavieracademy by the
 // middleware, so links to the rest of the site must be absolute.
-const BOOKING_URL = "https://booking.setmore.com/scheduleappointment/9c25b029-94d9-4790-bf2e-4791b9dcbc2e";
+import { BOOKING_URL } from "@/lib/consulting";
 const WAITLIST_MAILTO = "mailto:josh@modevz.ca?subject=Xavier%20Academy%20Waitlist&body=Hi%20Josh%2C%0A%0AI'd%20like%20to%20join%20the%20Xavier%20Academy%20waitlist.%0A%0ATrack%20I'm%20interested%20in%3A%20%0AMy%20current%20experience%3A%20";
 
 const AcademyLogo = () => (

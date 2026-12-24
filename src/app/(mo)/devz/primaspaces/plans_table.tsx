@@ -158,7 +158,7 @@ const PlansTable: React.FC = () => {
             onApprove: (data, actions) => {
               alert(`Thank you for subscribing to the ${plan.name}! Subscription ID: ${data.subscriptionID}`);
               // Redirect to booking page
-              window.open('https://joshuauh37.setmore.com/', '_blank');
+              window.open('https://modevz.ca/book?host=primaspaces', '_blank');
             },
             onError: (err) => {
               console.error('PayPal Error:', err);
@@ -261,7 +261,7 @@ const PlansTable: React.FC = () => {
                       <div id={plan.paypalContainerId}></div>
                       <div className="text-sm text-gray-600">
                         <a 
-                          href="https://joshuauh37.setmore.com/" 
+                          href="https://modevz.ca/book?host=primaspaces" 
                           target="_blank" 
                           rel="noopener noreferrer"
                           className="text-blue-600 hover:text-blue-800 underline"
@@ -285,7 +285,7 @@ const PlansTable: React.FC = () => {
           Get a free consultation to discuss your goals and find the perfect plan for Prima Spaces
         </p>
         <a 
-          href="https://joshuauh37.setmore.com/" 
+          href="https://modevz.ca/book?host=primaspaces" 
           target="_blank" 
           rel="noopener noreferrer"
           className="inline-block bg-white text-blue-600 px-8 py-3 rounded-full font-bold text-lg hover:bg-gray-100 transition-colors duration-200"

@@ -19,7 +19,7 @@ interface ContactSectionProps {
       </p>
       <div style={{ marginTop: '15px', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
         <a
-          href={'https://booking.setmore.com/scheduleappointment/9c25b029-94d9-4790-bf2e-4791b9dcbc2e'}
+          href={'https://modevz.ca/book'}
           target="_blank"
           style={{
             textDecoration: 'none',

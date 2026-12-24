@@ -10,11 +10,6 @@ import FaqSection, { type Faq } from "../_shared/FaqSection";
 // Same layout as Josh's page (josh.modevz.ca): banner, profile, links,
 // actions, then About, FAQ and a booking call to action.
 
-const BOOKING_SERVICES = [
-  { value: "Consultation", label: "Consultation" },
-  { value: "Casting Inquiry", label: "Casting Inquiry" },
-  { value: "Project Collaboration", label: "Project Collaboration" },
-];
 
 type ListItem = { title: string; detail?: string };
 
@@ -202,7 +197,7 @@ export default function LimelightPageClient({ faqs }: { faqs: Faq[] }) {
         </div>
       </div>
 
-      <BookingModal open={showBooking} onClose={() => setShowBooking(false)} host="limelight" hostName={profile.name} services={BOOKING_SERVICES} />
+      <BookingModal open={showBooking} onClose={() => setShowBooking(false)} host="limelight" hostName={profile.name} />
     </div>
   );
 }

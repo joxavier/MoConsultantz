@@ -21,6 +21,8 @@ interface NewsPost {
   readTime?: string;
   // Who shared an outside article, e.g. the post that pointed us to it.
   sharedBy?: SharedBy;
+  // Announced but not yet published: the card links to a preview page.
+  comingSoon?: boolean;
 }
 
 // Use the imported articles as your posts
@@ -73,6 +75,8 @@ const Feed: React.FC = () => {
       year: "numeric",
       month: "long",
       day: "numeric",
+      // Dates are stored as YYYY-MM-DD (midnight UTC); show that day everywhere.
+      timeZone: "UTC",
     });
   };
 
@@ -158,6 +162,11 @@ const Feed: React.FC = () => {
                   <div className={`${post.imageUrl ? "lg:w-2/3" : "w-full"}`}>
                     {/* Tags */}
                     <div className="flex flex-wrap gap-2 mb-4">
+                      {post.comingSoon && (
+                        <span className="px-3 py-1 bg-amber-400/20 text-amber-200 rounded-full text-xs font-semibold border border-amber-400/40">
+                          Coming {formatDate(post.date)}
+                        </span>
+                      )}
                       {post.tags.map((tag) => (
                         <span
                           key={tag}
@@ -271,7 +280,7 @@ const Feed: React.FC = () => {
                           href={`/feed/${post.id}`}
                           className="inline-flex items-center gap-2 bg-purple-600 dark:bg-purple-500 text-white px-6 py-3 rounded-full font-semibold hover:bg-purple-700 dark:hover:bg-purple-600 transition-all duration-200 hover:transform hover:scale-105 shadow-lg hover:shadow-purple-500/50 text-center justify-center sm:justify-start group/button"
                         >
-                          Read Full Article
+                          {post.comingSoon ? "Preview" : "Read Full Article"}
                           <svg
                             className="w-4 h-4 transition-transform duration-200 group-hover/button:translate-x-1"
                             fill="none"
@@ -308,10 +317,10 @@ const Feed: React.FC = () => {
           {/* Navigation */}
           <div className="mt-12 text-center">
             <Link
-              href="/moos"
+              href="/#mo"
               className="inline-flex items-center gap-2 bg-gray-700/50 dark:bg-gray-800/50 text-white px-6 py-3 rounded-full font-semibold hover:bg-gray-600/50 dark:hover:bg-gray-700/50 transition-all duration-200 hover:transform hover:scale-105 backdrop-blur-md border border-gray-600 dark:border-gray-700 group"
             >
-              Visit MoOS
+              Explore the Mo ecosystem
               <svg
                 className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1"
                 fill="none"

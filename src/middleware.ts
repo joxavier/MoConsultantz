@@ -51,6 +51,11 @@ export default async function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
+  // MoOS is now part of the home page.
+  if (path === "/moos" || path === "/moos/") {
+    return NextResponse.redirect(new URL("/#mo", req.url), 308);
+  }
+
   if (path.startsWith("/feed") || path.startsWith("/moos")) {
       return NextResponse.rewrite(new URL(`${path}`, req.url));
     }
@@ -112,7 +117,7 @@ export default async function middleware(req: NextRequest) {
 
   if (hostname === "localhost:3000" || hostname === "moconsultantz.com") {
     console.log(path)
-    if (path.startsWith("/devz") || path.startsWith("/vestmentz") || path.startsWith("/consultantz") || path.startsWith("/feed") || path.startsWith("/moos") || path.startsWith("/josh") || path.startsWith("/services") || path.startsWith("/technical-consulting") || path.startsWith("/plans") || path.startsWith("/start")) {
+    if (path.startsWith("/devz") || path.startsWith("/vestmentz") || path.startsWith("/consultantz") || path.startsWith("/feed") || path.startsWith("/moos") || path.startsWith("/josh") || path.startsWith("/services") || path.startsWith("/technical-consulting") || path.startsWith("/plans") || path.startsWith("/start") || path.startsWith("/book")) {
       console.log("cechk" + path)
       return NextResponse.rewrite(new URL(`${path}`, req.url));
     }
@@ -125,7 +130,9 @@ export default async function middleware(req: NextRequest) {
   }
 
   if (hostname === "modevz.ca" || hostname === "modevz.com") {
-    if (path.startsWith("/devz") || path.startsWith("/vestmentz") || path.startsWith("/consultantz") || path.startsWith("/feed") || path.startsWith("/moos") || path.startsWith("/services") || path.startsWith("/technical-consulting") || path.startsWith("/plans") || path.startsWith("/start")) {
+    // The home page: MoDevz consulting and the Mo ecosystem (src/app/(mo)/page.tsx).
+    if (path === "/") return NextResponse.next();
+    if (path.startsWith("/devz") || path.startsWith("/vestmentz") || path.startsWith("/consultantz") || path.startsWith("/feed") || path.startsWith("/moos") || path.startsWith("/services") || path.startsWith("/technical-consulting") || path.startsWith("/plans") || path.startsWith("/start") || path.startsWith("/book")) {
       console.log(path)
       return NextResponse.rewrite(new URL(`${path}`, req.url));
     }

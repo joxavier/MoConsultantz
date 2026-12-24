@@ -1,0 +1,117 @@
+// PayPal REST API (server side): one-off orders for paid bookings and
+// subscriptions for MoPass. Uses the site's existing live PayPal app (the
+// client ID the Prima Spaces page already uses) plus PAYPAL_CLIENT_SECRET.
+// PAYPAL_ENV=sandbox switches to PayPal's sandbox for testing.
+
+export const PAYPAL_CLIENT_ID =
+  process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID || "AUmrec41fT7NU0x2DVe5CaVUb1b2pVyofvNlYV9uWvrvxScPM9qgR-GCMffNLDe5wHU9vdT6x1vdfB_a";
+
+const apiBase = () => (process.env.PAYPAL_ENV === "sandbox" ? "https://api-m.sandbox.paypal.com" : "https://api-m.paypal.com");
+
+export const isPayPalConfigured = () => Boolean(process.env.PAYPAL_CLIENT_SECRET);
+
+let token: { value: string; expires: number } | null = null;
+
+async function accessToken() {
+  if (token && token.expires > Date.now()) return token.value;
+  const secret = process.env.PAYPAL_CLIENT_SECRET;
+  if (!secret) throw new Error("PAYPAL_CLIENT_SECRET is not set");
+  const response = await fetch(`${apiBase()}/v1/oauth2/token`, {
+    method: "POST",
+    headers: { Authorization: `Basic ${Buffer.from(`${PAYPAL_CLIENT_ID}:${secret}`).toString("base64")}`, "Content-Type": "application/x-www-form-urlencoded" },
+    body: "grant_type=client_credentials",
+  });
+  if (!response.ok) throw new Error(`PayPal auth failed (${response.status})`);
+  const data = await response.json();
+  token = { value: data.access_token, expires: Date.now() + (Number(data.expires_in) - 60) * 1000 };
+  return token.value;
+}
+
+async function paypal(path: string, init: { method?: string; body?: unknown } = {}) {
+  const response = await fetch(`${apiBase()}${path}`, {
+    method: init.method || "GET",
+    headers: { Authorization: `Bearer ${await accessToken()}`, "Content-Type": "application/json", Prefer: "return=representation" },
+    body: init.body ? JSON.stringify(init.body) : undefined,
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(`PayPal ${path} failed (${response.status}): ${data?.message || data?.name || ""}`);
+  return data;
+}
+
+const usd = (amount: number) => amount.toFixed(2);
+
+// ---------- one-off orders (bookings) ----------
+
+export async function createOrder(order: { amountUsd: number; description: string; customId: string }) {
+  const data = await paypal("/v2/checkout/orders", {
+    method: "POST",
+    body: {
+      intent: "CAPTURE",
+      purchase_units: [{ custom_id: order.customId, description: order.description.slice(0, 127), amount: { currency_code: "USD", value: usd(order.amountUsd) } }],
+      application_context: { shipping_preference: "NO_SHIPPING", brand_name: "MoDevz" },
+    },
+  });
+  return data.id as string;
+}
+
+// Captures an approved order; returns what was actually paid.
+export async function captureOrder(orderId: string) {
+  const data = await paypal(`/v2/checkout/orders/${encodeURIComponent(orderId)}/capture`, { method: "POST", body: {} });
+  const unit = data.purchase_units?.[0];
+  const capture = unit?.payments?.captures?.[0];
+  return {
+    completed: data.status === "COMPLETED" && capture?.status === "COMPLETED",
+    customId: (unit?.custom_id ?? capture?.custom_id ?? "") as string,
+    amountUsd: Number(capture?.amount?.value || 0),
+    currency: capture?.amount?.currency_code as string,
+  };
+}
+
+// ---------- subscriptions (MoPass) ----------
+
+// PayPal's longest billing intervals.
+export const PAYPAL_MAX_COUNT: Record<string, number> = { day: 365, week: 52, month: 12, year: 1 };
+
+let productId: string | null = process.env.PAYPAL_MOPASS_PRODUCT_ID || null;
+
+async function mopassProduct() {
+  if (productId) return productId;
+  const data = await paypal("/v1/catalogs/products", {
+    method: "POST",
+    body: { name: "MoPass", description: "Recurring MoCoin buys with MoDevz", type: "SERVICE", category: "SOFTWARE" },
+  });
+  productId = data.id as string;
+  return productId;
+}
+
+// A plan for one customer's amount and period (PayPal prices live on plans).
+export async function createSubscriptionPlan(plan: { name: string; amountUsd: number; interval: "day" | "week" | "month" | "year"; count: number }) {
+  const data = await paypal("/v1/billing/plans", {
+    method: "POST",
+    body: {
+      product_id: await mopassProduct(),
+      name: plan.name.slice(0, 127),
+      billing_cycles: [
+        {
+          frequency: { interval_unit: plan.interval.toUpperCase(), interval_count: plan.count },
+          tenure_type: "REGULAR",
+          sequence: 1,
+          total_cycles: 0,
+          pricing_scheme: { fixed_price: { value: usd(plan.amountUsd), currency_code: "USD" } },
+        },
+      ],
+      payment_preferences: { auto_bill_outstanding: true, payment_failure_threshold: 2 },
+    },
+  });
+  return data.id as string;
+}
+
+export async function getSubscription(id: string) {
+  const data = await paypal(`/v1/billing/subscriptions/${encodeURIComponent(id)}`);
+  return {
+    status: data.status as string,
+    planId: data.plan_id as string,
+    customId: (data.custom_id || "") as string,
+    email: (data.subscriber?.email_address || "") as string,
+  };
+}
