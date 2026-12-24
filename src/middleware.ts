@@ -51,6 +51,11 @@ export default async function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
+  // MoOS is now part of the home page.
+  if (path === "/moos" || path === "/moos/") {
+    return NextResponse.redirect(new URL("/#mo", req.url), 308);
+  }
+
   if (path.startsWith("/feed") || path.startsWith("/moos")) {
       return NextResponse.rewrite(new URL(`${path}`, req.url));
     }
@@ -125,6 +130,8 @@ export default async function middleware(req: NextRequest) {
   }
 
   if (hostname === "modevz.ca" || hostname === "modevz.com") {
+    // The home page: MoDevz consulting and the Mo ecosystem (src/app/(mo)/page.tsx).
+    if (path === "/") return NextResponse.next();
     if (path.startsWith("/devz") || path.startsWith("/vestmentz") || path.startsWith("/consultantz") || path.startsWith("/feed") || path.startsWith("/moos") || path.startsWith("/services") || path.startsWith("/technical-consulting") || path.startsWith("/plans") || path.startsWith("/start")) {
       console.log(path)
       return NextResponse.rewrite(new URL(`${path}`, req.url));

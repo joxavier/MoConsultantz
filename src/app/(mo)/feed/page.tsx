@@ -308,10 +308,10 @@ const Feed: React.FC = () => {
           {/* Navigation */}
           <div className="mt-12 text-center">
             <Link
-              href="/moos"
+              href="/#mo"
               className="inline-flex items-center gap-2 bg-gray-700/50 dark:bg-gray-800/50 text-white px-6 py-3 rounded-full font-semibold hover:bg-gray-600/50 dark:hover:bg-gray-700/50 transition-all duration-200 hover:transform hover:scale-105 backdrop-blur-md border border-gray-600 dark:border-gray-700 group"
             >
-              Visit MoOS
+              Explore the Mo ecosystem
               <svg
                 className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1"
                 fill="none"
