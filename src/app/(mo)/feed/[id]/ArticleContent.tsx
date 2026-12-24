@@ -16,6 +16,8 @@ interface Article {
   // Announced but not yet published: shown as a preview with a signup.
   comingSoon?: boolean;
   outline?: string[];
+  // The earlier article to read first, linked from a preview.
+  previous?: { title: string; href: string };
 }
 
 const AUTHOR_LINKS: Record<string, string> = {
@@ -116,12 +118,14 @@ const ComingSoon: React.FC<{ article: Article; formatDate: (date: string) => str
             <NotifyForm />
           </div>
 
-          <p className="mt-8 text-blue-200">
-            Catch up first:{' '}
-            <Link href="/articles/tech-adoption-cycle" className="font-semibold text-white underline underline-offset-4">
-              Understanding the Technology Adoption Cycle
-            </Link>
-          </p>
+          {article.previous && (
+            <p className="mt-8 text-blue-200">
+              Catch up first:{' '}
+              <Link href={article.previous.href} className="font-semibold text-white underline underline-offset-4">
+                {article.previous.title}
+              </Link>
+            </p>
+          )}
         </div>
       </article>
     </div>

@@ -235,8 +235,9 @@ html.dark .jx .jx-logo{filter:invert(1)}
 
           <div className="mt-14">
             <h3 className="text-center text-2xl font-semibold">✍️ Articles by Joshua Xavier</h3>
-            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {[
+                { href: "/feed/12", title: "2027 Outlook: Canada's Economic Outlook", note: "Coming Jan 4, 2027" },
                 { href: "/feed/11", title: "The Next Wave of Digital Adoption", note: "Coming May 6, 2027" },
                 { href: "/feed/3", title: "From Ethereum to Exodus: Canada's Blockchain Boom—and Bust?" },
                 { href: "/feed/6", title: "2026 Outlook: Canada's Post-Pandemic Economic Outlook" },

@@ -12,9 +12,9 @@ import { MoCoinStats, MoIdCard } from "./_home/HomeClient";
 // The site footer carries the newsletter signup. Served at "/" by src/middleware.ts.
 
 export const metadata: Metadata = {
-  title: { absolute: "MoDevz | Technical Consulting & the Mo Ecosystem" },
+  title: { absolute: "Mo | Where Small Business Happens" },
   description:
-    "MoDevz solves the technology bottlenecks slowing growing businesses down, and builds the Mo ecosystem: MoCoin, the Strategic Reserve, Ank and Mo ID.",
+    "Mo is a team and ecosystem for growing businesses: consulting, software and security from MoDevz, plus MoCoin, the Strategic Reserve, Ank and Mo ID.",
   alternates: { canonical: "/" },
 };
 
@@ -92,12 +92,12 @@ export default function HomePage() {
         <img src="/hero.jpg" alt="" className="absolute inset-0 -z-20 h-full w-full object-cover opacity-60" />
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#0b0d12] via-[#0b0d12]/60 to-[#0b0d12]/20" />
         <div className="mx-auto w-full max-w-6xl">
-          <Label light>MoDevz · Waterloo &amp; Toronto</Label>
+          <Label light>Mo · Where small business happens</Label>
           <h1 className="font-display mt-5 max-w-4xl text-5xl font-semibold leading-[1.02] sm:text-7xl">
             Solve the technology bottlenecks slowing your business down.
           </h1>
           <p className="mt-6 max-w-2xl text-lg leading-relaxed text-white/80">
-            Strategy, software and security for growing businesses, and the Mo ecosystem we build alongside them: MoCoin, the Strategic Reserve and Ank.
+            Mo is a team and an ecosystem for growing businesses: strategy, software and security from MoDevz, alongside MoCoin, the Strategic Reserve and Ank.
           </p>
           <div className="mt-9 flex flex-col gap-3 sm:flex-row">
             <Link href="/technical-consulting" className="rounded-full bg-white px-7 py-4 text-center font-semibold text-[var(--h-ink)] transition-opacity hover:opacity-85">
