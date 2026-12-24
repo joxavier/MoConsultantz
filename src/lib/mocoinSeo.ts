@@ -46,6 +46,11 @@ export const MOCOIN_FAQS: Faq[] = [
       "Holding MoCoin unlocks MoPass tiers: Pioneer (10,000 MoCoin) for governance voting and community access, Builder (50,000 MoCoin) for launchpad allocations and priority support, and Executive (250,000 MoCoin) for the highest allocation multiplier and revenue share from the Strategic Reserve.",
   },
   {
+    question: "What is MoPass and how much does it cost?",
+    answer:
+      "MoPass is a recurring MoCoin buy paid by card. Pick a tier (Pioneer, Builder or Executive), an amount of at least US$300 and how often: weekly, monthly, quarterly, yearly or a custom period. Each purchase adds a US$20 service fee, and you can cancel any time.",
+  },
+  {
     question: "Can I pay for MoDevz services with MoCoin?",
     answer:
       "Yes. MoDevz consulting plans are priced in MoCoin: the Technical Clarity Sprint is 5,000 MoCoin, the Growth Systems Build 10,000 MoCoin and the Digital Transformation Partnership 20,000 MoCoin.",

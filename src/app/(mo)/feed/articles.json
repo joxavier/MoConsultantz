@@ -153,5 +153,28 @@
     ],
     "imageUrl": "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTj1l7CYGYS92RRURMkuYQh_MCOHfYbwzuyQA&s",
     "readTime": "5 min read"
+  },
+  {
+    "id": "11",
+    "title": "The Next Wave of Digital Adoption",
+    "excerpt": "A follow-up to Understanding the Technology Adoption Cycle: which technologies are crossing from early adopters to the mainstream heading into 2027, and how small and growing businesses can move early without betting the business.",
+    "content": "",
+    "comingSoon": true,
+    "outline": [
+      "Where today's technologies sit on the adoption curve, and which ones are about to cross the chasm",
+      "What changes for small and growing businesses when a technology goes mainstream",
+      "How to tell a lasting shift from hype before committing budget",
+      "A practical playbook for adopting early without betting the business"
+    ],
+    "author": "Joshua Xavier",
+    "date": "2027-05-06",
+    "tags": [
+      "Technology",
+      "Innovation",
+      "Small Business",
+      "Digital Transformation"
+    ],
+    "imageUrl": "/tech-adoption-cycle.png",
+    "readTime": "Coming May 6, 2027"
   }
 ]

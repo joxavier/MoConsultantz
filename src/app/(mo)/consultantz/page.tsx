@@ -1,11 +1,6 @@
 import Link from "next/link";
 
-const bookingUrl = "https://booking.setmore.com/scheduleappointment/9c25b029-94d9-4790-bf2e-4791b9dcbc2e";
-const services = [
-  ["Technical & digital strategy", "A prioritized plan connecting technology decisions to revenue, efficiency, customer experience, and risk."],
-  ["Automation & custom software", "Practical systems that reduce repetitive work, connect business processes, and make growth easier to manage."],
-  ["Cybersecurity & resilience", "A clear review of vulnerabilities, continuity risks, and the highest-value steps to protect your operations."],
-];
+import { BOOKING_URL as bookingUrl, CONSULTING_SERVICES as services } from "@/lib/consulting";
 const faqs = [
   ["Who is MoConsultantz best suited for?", "Founder-led companies and small or growing organizations with an urgent operational or technology problem but no need for a full-time technical executive."],
   ["What can the first engagement look like?", "Most relationships can begin with a focused diagnostic. We define the business problem, review current systems, identify risks and opportunities, and provide a prioritized action plan."],

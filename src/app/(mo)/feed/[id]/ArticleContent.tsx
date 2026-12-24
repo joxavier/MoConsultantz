@@ -1,5 +1,5 @@
 "use client";
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import CanadaEconomicOutlook from './canada_economic_outlook';
 
@@ -12,6 +12,10 @@ interface Article {
   tags: string[];
   imageUrl?: string;
   readTime: string;
+  excerpt?: string;
+  // Announced but not yet published: shown as a preview with a signup.
+  comingSoon?: boolean;
+  outline?: string[];
 }
 
 const AUTHOR_LINKS: Record<string, string> = {
@@ -31,6 +35,99 @@ const AuthorByline = ({ author }: { author: string }) => {
   );
 };
 
+// Email signup on a preview page (the same list as the site newsletter).
+const NotifyForm = () => {
+  const [email, setEmail] = useState('');
+  const [status, setStatus] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setStatus('busy');
+    try {
+      const response = await fetch('/api/subscribe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) });
+      setStatus(response.ok ? 'done' : 'error');
+    } catch {
+      setStatus('error');
+    }
+  };
+  if (status === 'done') return <p className="font-semibold text-white">You&apos;re on the list. We&apos;ll email you when it&apos;s out.</p>;
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row">
+      <label htmlFor="notify-email" className="sr-only">Email address</label>
+      <input
+        id="notify-email"
+        type="email"
+        required
+        autoComplete="email"
+        placeholder="you@company.com"
+        value={email}
+        onChange={(event) => setEmail(event.target.value)}
+        className="min-w-0 flex-1 rounded-full border border-white/20 bg-black/30 px-5 py-3 text-white placeholder-blue-200/60 focus:border-white focus:outline-none"
+      />
+      <button type="submit" disabled={status === 'busy'} className="rounded-full bg-white px-6 py-3 font-semibold text-black disabled:opacity-60">
+        {status === 'busy' ? 'Signing up…' : 'Notify me'}
+      </button>
+      {status === 'error' && <p className="text-sm text-red-300 sm:basis-full">That didn&apos;t work. Please try again.</p>}
+    </form>
+  );
+};
+
+// Its own dark background, so it reads the same in the site's light and dark modes.
+const ComingSoon: React.FC<{ article: Article; formatDate: (date: string) => string }> = ({ article, formatDate }) => (
+  <div className="min-h-screen bg-gradient-to-b from-[#0b0d12] via-[#111827] to-[#0b0d12] pb-32 pt-28">
+    <div className="container mx-auto max-w-3xl px-4 py-8">
+      <Link href="/feed" className="mb-8 inline-flex items-center gap-2 text-blue-200 transition-colors duration-200 hover:text-white">
+        ← Back to Feed
+      </Link>
+      <article className="overflow-hidden rounded-2xl border border-white/20 bg-white/10 shadow-xl backdrop-blur-md">
+        {article.imageUrl && (
+          <div className="relative">
+            <img src={article.imageUrl} alt="" className="h-56 w-full object-cover opacity-60 md:h-72" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
+            <span className="absolute left-6 top-6 rounded-full border border-amber-300/50 bg-amber-400/20 px-3 py-1 text-sm font-semibold text-amber-100 backdrop-blur">
+              Coming {formatDate(article.date)}
+            </span>
+          </div>
+        )}
+        <div className="p-6 md:p-10">
+          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-blue-200">Preview</p>
+          <h1 className="mt-3 text-3xl font-bold leading-tight text-white md:text-5xl">{article.title}</h1>
+          <p className="mt-4 text-blue-200">
+            By <AuthorByline author={article.author} /> · Publishing {formatDate(article.date)}
+          </p>
+          {article.excerpt && <p className="mt-6 text-lg leading-relaxed text-blue-50">{article.excerpt}</p>}
+
+          {article.outline?.length ? (
+            <div className="mt-8">
+              <h2 className="text-xl font-bold text-white">What it will cover</h2>
+              <ul className="mt-4 space-y-3">
+                {article.outline.map((point) => (
+                  <li key={point} className="flex gap-3 text-blue-50">
+                    <span aria-hidden="true" className="mt-2 h-2 w-2 shrink-0 rounded-full bg-amber-300" />
+                    <span className="leading-relaxed">{point}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
+          <div className="mt-10 rounded-2xl border border-white/15 bg-black/20 p-6">
+            <h2 className="text-lg font-bold text-white">Get it when it&apos;s published</h2>
+            <p className="mt-1 mb-4 text-sm text-blue-200">One email on {formatDate(article.date)}, plus occasional notes from MoDevz.</p>
+            <NotifyForm />
+          </div>
+
+          <p className="mt-8 text-blue-200">
+            Catch up first:{' '}
+            <Link href="/articles/tech-adoption-cycle" className="font-semibold text-white underline underline-offset-4">
+              Understanding the Technology Adoption Cycle
+            </Link>
+          </p>
+        </div>
+      </article>
+    </div>
+  </div>
+);
+
 const ArticleContent: React.FC<{ article: Article }> = ({ article }) => {
   if (article.id === "6") {
     return (
@@ -45,9 +142,12 @@ const ArticleContent: React.FC<{ article: Article }> = ({ article }) => {
     return date.toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'long',
-      day: 'numeric'
+      day: 'numeric',
+      timeZone: 'UTC',
     });
   };
+
+  if (article.comingSoon) return <ComingSoon article={article} formatDate={formatDate} />;
 
   return (
     <div className="min-h-screen mt-12">
