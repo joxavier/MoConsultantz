@@ -17,6 +17,8 @@ MoConsultantz provides business and technology strategy with hands-on implementa
 - https://limelight.modevz.ca — Emil Kiruba, actor: profile, links to Instagram (@limelight4444) and his Metaparlour page (https://limelight.metaparlour.io), FAQ, and consultation, casting and collaboration booking.
 - https://modevz.ca/feed — Articles and practical business technology insights.
 - https://domin8ai.modevz.ca — Domin8 AI, AI security monitoring.
+- https://xavieracademy.modevz.ca — Xavier Academy: hands-on, project-based training in software development, automation, cybersecurity and Web3 from the team behind MoDevz; enrollment opening soon.
+- https://ank.modevz.ca — Ank: a business account for Canadian small businesses (early access), and the sign-in and digital identity for every Mo site (email code or Solana, Sui or XRP Ledger wallet; https://ank.modevz.ca/account shows and links your identity).
 - https://jyxdi.modevz.ca — Art by Jyxdi, a client storefront for digital art, canvas paintings and live event painting.
 - https://modevz.ca/book — Book a consultation.
 

@@ -6,7 +6,8 @@ import treasuryConfig from '@/data/treasuryConfig.json';
 import { localNews, newsByAsset, substackNews, type NewsItem } from '@/lib/assetNews';
 import { pinnedPosts, type SubstackPost } from '@/lib/substack';
 import { RAYDIUM_SWAP_URL, RESERVE_FAQS } from '@/lib/mocoinSeo';
-import { WalletSignInButton, isHolder, shortAddress, signOutOfMo, useMoSession, type MoSessionInfo } from '../../components/moId';
+import { isHolder, shortAddress, signOutOfMo, useMoSession, type MoSessionInfo } from '../../components/moId';
+import AnkSignInLink from '../../components/AnkSignInLink';
 import type {
   Asset,
   AssetConfig,
@@ -700,10 +701,10 @@ function HolderGate({ session, loading }: { session: MoSessionInfo | null; loadi
       ) : !session.wallet ? (
         <>
           <p className="mx-auto mt-2 max-w-md text-sm text-[var(--sr-muted)]">
-            The Watchlist and Overview (targets, projections and rebalancing) are open to MoCoin holders. Sign in with the Solana wallet that holds your MoCoin. It&apos;s a signature, not a transaction, so it&apos;s free.
+            The Watchlist and Overview (targets, projections and rebalancing) are open to MoCoin holders. Sign in on Ank with the Solana wallet that holds your MoCoin; you&apos;ll come straight back here. It&apos;s a signature, not a transaction, so it&apos;s free.
           </p>
           <div className="mt-5">
-            <WalletSignInButton className={buttonClass} label="Connect wallet" errorClassName="mt-3 text-sm text-[#ea3943]" />
+            <AnkSignInLink className={`inline-block ${buttonClass}`} />
           </div>
         </>
       ) : holder && 'error' in holder ? (
