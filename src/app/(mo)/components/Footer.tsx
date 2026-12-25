@@ -312,7 +312,7 @@ const handleSubscribe = async (e: React.FormEvent) => {
           <p>© {new Date().getFullYear()} Mo Ecosystem. All rights reserved.</p>
           <div style={{ marginTop: '8px', display: 'flex', gap: '16px', justifyContent: 'center', flexWrap: 'wrap' }}>
             <Link 
-              href="/aboutus"
+              href="https://modevz.ca/#about"
               style={{ color: '#a0a0a0', textDecoration: 'none', transition: 'color 0.3s ease' }}
               onMouseEnter={(e) => e.currentTarget.style.color = '#ffffff'}
               onMouseLeave={(e) => e.currentTarget.style.color = '#a0a0a0'}

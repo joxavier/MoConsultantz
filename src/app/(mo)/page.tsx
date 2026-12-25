@@ -2,13 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import articlesData from "./feed/articles.json";
 import { BOOKING_URL, CONSULTING_SERVICES } from "@/lib/consulting";
+import { MO_BRANCHES, MO_MISSION, MO_PILLARS, MO_VISION } from "@/lib/moAbout";
 import { MO_APPS } from "@/lib/moosApps";
 import { pinnedPosts } from "@/lib/substack";
 import { MoCoinStats, MoIdCard } from "./_home/HomeClient";
 
 // modevz.ca: MoDevz consulting and the Mo ecosystem (formerly MoOS) on one
-// page. Light, editorial layout: a full-bleed hero, a featured story, what we
-// do, the Mo apps with Mo ID sign-in, live MoCoin figures, then a booking CTA.
+// page. Light, editorial layout: the Mo logo hero, a featured story, what we
+// do, About Mo with the ecosystem (formerly the About and MoOS pages) and Mo
+// ID sign-in, live MoCoin figures, then a booking CTA.
 // The site footer carries the newsletter signup. Served at "/" by src/middleware.ts.
 
 export const metadata: Metadata = {
@@ -82,30 +84,38 @@ export default function HomePage() {
       <link rel="stylesheet" href={FONTS} />
       <style
         dangerouslySetInnerHTML={{
-          __html: `.home{--h-ink:#1e1e1e;--h-muted:#5c5e73;--h-line:#d8dde8;--h-soft:#f4f6fa;--h-accent:#2563eb}.home .font-display{font-family:Outfit,Inter,ui-sans-serif,sans-serif;letter-spacing:-0.02em}`,
+          __html: `.home{--h-ink:#1e1e1e;--h-muted:#5c5e73;--h-line:#d8dde8;--h-soft:#f4f6fa;--h-accent:#7a2bed}.home .font-display{font-family:Outfit,Inter,ui-sans-serif,sans-serif;letter-spacing:-0.02em}`,
         }}
       />
 
-      {/* Hero */}
-      <section className="relative isolate flex min-h-[92vh] items-end overflow-hidden bg-[#0b0d12] px-4 pb-16 pt-36 text-white sm:px-6 sm:pb-24">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/hero.jpg" alt="" className="absolute inset-0 -z-20 h-full w-full object-cover opacity-60" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#0b0d12] via-[#0b0d12]/60 to-[#0b0d12]/20" />
-        <div className="mx-auto w-full max-w-6xl">
-          <Label light>Mo · Where small business happens</Label>
-          <h1 className="font-display mt-5 max-w-4xl text-5xl font-semibold leading-[1.02] sm:text-7xl">
-            Solve the technology bottlenecks slowing your business down.
-          </h1>
-          <p className="mt-6 max-w-2xl text-lg leading-relaxed text-white/80">
-            Mo is a team and an ecosystem for growing businesses: strategy, software and security from MoDevz, alongside MoCoin, the Strategic Reserve and Ank.
-          </p>
-          <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-            <Link href="/technical-consulting" className="rounded-full bg-white px-7 py-4 text-center font-semibold text-[var(--h-ink)] transition-opacity hover:opacity-85">
-              Work with us
-            </Link>
-            <a href="#mo" className="rounded-full border border-white/40 px-7 py-4 text-center font-semibold text-white hover:bg-white/10">
-              Explore the Mo ecosystem
-            </a>
+      {/* Hero: the Mo logo on Mo's blue and purple. */}
+      <section className="relative isolate overflow-hidden bg-[#06060c] px-4 pb-16 pt-32 text-white sm:px-6 sm:pb-24 sm:pt-40">
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_left,rgba(60,165,222,0.35),transparent_55%),radial-gradient(ellipse_at_bottom_right,rgba(135,67,247,0.4),transparent_55%)]" />
+        <div className="mx-auto grid w-full max-w-6xl items-center gap-10 lg:grid-cols-[1.25fr_1fr]">
+          <div className="order-2 lg:order-1">
+            <Label light>Mo · Where small business happens</Label>
+            <h1 className="font-display mt-5 max-w-4xl text-5xl font-semibold leading-[1.02] sm:text-7xl">
+              Solve the technology bottlenecks slowing your business down.
+            </h1>
+            <p className="mt-6 max-w-2xl text-lg leading-relaxed text-white/80">
+              Mo is a team and an ecosystem for growing businesses: strategy, software and security from MoDevz, alongside MoCoin, the Strategic Reserve and Ank.
+            </p>
+            <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+              <Link href="/technical-consulting" className="rounded-full bg-mo-gradient px-7 py-4 text-center font-semibold text-white shadow-lg shadow-purple-900/40 transition-opacity hover:opacity-90">
+                Work with us
+              </Link>
+              <a href="#mo" className="rounded-full border border-white/40 px-7 py-4 text-center font-semibold text-white hover:bg-white/10">
+                Explore the Mo ecosystem
+              </a>
+            </div>
+          </div>
+          <div className="order-1 flex justify-center lg:order-2">
+            <div className="relative flex aspect-square w-48 items-center justify-center rounded-[2.5rem] bg-mo-gradient p-[3px] shadow-2xl shadow-purple-900/50 sm:w-64 lg:w-80">
+              <div className="flex h-full w-full items-center justify-center rounded-[calc(2.5rem-3px)] bg-[#0b0b14]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/mo-dark.png" alt="Mo" className="w-3/5 drop-shadow-[0_0_30px_rgba(135,67,247,0.45)]" />
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -159,14 +169,14 @@ export default function HomePage() {
           <div className="mt-12 grid gap-4 md:grid-cols-3">
             {CONSULTING_SERVICES.map(([title, description], index) => (
               <div key={title} className="rounded-3xl border border-[var(--h-line)] bg-white p-7">
-                <p className="font-display text-sm font-semibold text-[var(--h-accent)]">0{index + 1}</p>
+                <p className="font-display bg-mo-gradient bg-clip-text text-sm font-semibold text-transparent">0{index + 1}</p>
                 <h3 className="font-display mt-6 text-2xl font-semibold">{title}</h3>
                 <p className="mt-3 leading-relaxed text-[var(--h-muted)]">{description}</p>
               </div>
             ))}
           </div>
           <div className="mt-10 flex flex-col gap-3 sm:flex-row">
-            <Link href="/technical-consulting" className="rounded-full bg-[var(--h-ink)] px-7 py-4 text-center font-semibold text-white hover:opacity-85">
+            <Link href="/technical-consulting" className="rounded-full bg-mo-gradient px-7 py-4 text-center font-semibold text-white hover:opacity-90">
               Work with us
             </Link>
             <Link href="/plans" className="rounded-full border border-[var(--h-ink)] px-7 py-4 text-center font-semibold hover:bg-white">
@@ -176,48 +186,103 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* The Mo ecosystem (formerly MoOS) */}
-      <section id="mo" className="mx-auto max-w-6xl scroll-mt-28 px-4 py-20 sm:px-6 sm:py-28">
-        <Label>The Mo ecosystem</Label>
-        <div className="mt-4 grid gap-10 lg:grid-cols-[1.3fr_1fr]">
-          <div>
-            <h2 className="font-display text-4xl font-semibold leading-tight sm:text-5xl">Everything we build, in one place.</h2>
-            <ul className="mt-10 divide-y divide-[var(--h-line)] border-y border-[var(--h-line)]">
-              {ecosystem.map((app) => (
-                <li key={app.name}>
-                  <a href={app.link} className="group flex items-center justify-between gap-6 py-5">
-                    <span>
-                      <span className="font-display block text-xl font-semibold group-hover:text-[var(--h-accent)]">{app.name}</span>
-                      <span className="mt-1 block text-sm leading-relaxed text-[var(--h-muted)]">{app.description}</span>
-                    </span>
-                    <span aria-hidden="true" className="shrink-0 text-xl text-[var(--h-muted)] transition-transform group-hover:translate-x-1 group-hover:text-[var(--h-accent)]">
-                      →
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-            {launchpad.length > 0 && (
-              <div className="mt-8">
-                <Label>On the launchpad</Label>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {launchpad.map((app) => (
-                    <a key={app.name} href={app.link} className="rounded-full border border-[var(--h-line)] px-4 py-2 text-sm font-semibold hover:border-[var(--h-ink)]">
-                      {app.name}
-                    </a>
-                  ))}
+      {/* About Mo and the ecosystem (formerly the About and MoOS pages) */}
+      <section id="about" className="scroll-mt-28 border-b border-[var(--h-line)]">
+        <div className="mx-auto max-w-6xl px-4 pt-20 sm:px-6 sm:pt-28">
+          <Label>About Mo</Label>
+          <div className="mt-4 grid gap-8 lg:grid-cols-[1.3fr_1fr] lg:items-end">
+            <h2 className="font-display text-4xl font-semibold leading-tight sm:text-5xl">
+              Built to help entrepreneurs compete at a global level.
+            </h2>
+            <p className="text-lg leading-relaxed text-[var(--h-muted)]">
+              The Mo Ecosystem gives growing businesses the tools, technology and financial infrastructure to scale sustainably. Our digital asset,{" "}
+              <a href="/vestmentz/mocoin" className="font-semibold text-[var(--h-accent)] underline-offset-4 hover:underline">
+                MoCoin
+              </a>
+              , fuels the mission, unlocking access, rewards and long-term value for members across the ecosystem.
+            </p>
+          </div>
+
+          <div className="mt-10 grid gap-4 md:grid-cols-2">
+            {[
+              ["Our mission", MO_MISSION],
+              ["Our vision", MO_VISION],
+            ].map(([title, text]) => (
+              <div key={title} className="rounded-3xl bg-mo-gradient p-[1.5px]">
+                <div className="h-full rounded-[calc(1.5rem-1.5px)] bg-white p-7">
+                  <p className="font-display bg-mo-gradient bg-clip-text text-sm font-semibold uppercase tracking-[0.14em] text-transparent">{title}</p>
+                  <p className="font-display mt-3 text-xl font-medium leading-snug">{text}</p>
                 </div>
               </div>
-            )}
+            ))}
           </div>
-          <div className="lg:pt-2">
-            <MoIdCard />
+
+          <h3 className="font-display mt-16 text-2xl font-semibold">Three branches, one ecosystem</h3>
+          <div className="mt-5 grid gap-4 md:grid-cols-3">
+            {MO_BRANCHES.map((branch) => (
+              <Link key={branch.title} href={branch.link} className="group rounded-3xl border border-[var(--h-line)] bg-[var(--h-soft)] p-7 transition-colors hover:border-purple-300">
+                <p className="font-display text-xl font-semibold group-hover:text-[var(--h-accent)]">{branch.title}</p>
+                <p className="mt-3 leading-relaxed text-[var(--h-muted)]">{branch.description}</p>
+                <p className="mt-5 text-sm font-semibold text-[var(--h-accent)]">Learn more →</p>
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        {/* The apps (formerly MoOS) and Mo ID */}
+        <div id="mo" className="mx-auto max-w-6xl scroll-mt-28 px-4 py-16 sm:px-6 sm:py-20">
+          <div className="grid gap-10 lg:grid-cols-[1.3fr_1fr]">
+            <div>
+              <h3 className="font-display text-2xl font-semibold">Everything we build, in one place</h3>
+              <ul className="mt-6 divide-y divide-[var(--h-line)] border-y border-[var(--h-line)]">
+                {ecosystem.map((app) => (
+                  <li key={app.name}>
+                    <a href={app.link} className="group flex items-center justify-between gap-6 py-5">
+                      <span>
+                        <span className="font-display block text-xl font-semibold group-hover:text-[var(--h-accent)]">{app.name}</span>
+                        <span className="mt-1 block text-sm leading-relaxed text-[var(--h-muted)]">{app.description}</span>
+                      </span>
+                      <span aria-hidden="true" className="shrink-0 text-xl text-[var(--h-muted)] transition-transform group-hover:translate-x-1 group-hover:text-[var(--h-accent)]">
+                        →
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+              {launchpad.length > 0 && (
+                <div className="mt-8">
+                  <Label>On the launchpad</Label>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {launchpad.map((app) => (
+                      <a key={app.name} href={app.link} className="rounded-full border border-[var(--h-line)] px-4 py-2 text-sm font-semibold hover:border-purple-400">
+                        {app.name}
+                      </a>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+            <div className="lg:pt-2">
+              <MoIdCard />
+            </div>
+          </div>
+
+          <h3 className="font-display mt-16 text-2xl font-semibold">Our pillars</h3>
+          <div className="mt-5 grid gap-4 md:grid-cols-3">
+            {MO_PILLARS.map((pillar, index) => (
+              <div key={pillar.title} className="rounded-3xl border border-[var(--h-line)] p-7">
+                <p className="font-display bg-mo-gradient bg-clip-text text-sm font-semibold text-transparent">0{index + 1}</p>
+                <p className="font-display mt-4 text-xl font-semibold">{pillar.title}</p>
+                <p className="mt-2 leading-relaxed text-[var(--h-muted)]">{pillar.description}</p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
       {/* MoCoin, live */}
-      <section className="bg-[#0b0d12] text-white">
+      <section className="relative isolate overflow-hidden bg-[#06060c] text-white">
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,rgba(135,67,247,0.3),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(60,165,222,0.22),transparent_50%)]" />
         <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-24">
           <Label light>MoCoin, live</Label>
           <h2 className="font-display mt-4 max-w-3xl text-4xl font-semibold leading-tight sm:text-5xl">A token backed by a transparent Strategic Reserve.</h2>
@@ -229,12 +294,12 @@ export default function HomePage() {
 
       {/* Booking CTA */}
       <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
-        <div className="rounded-3xl border border-[var(--h-line)] p-8 sm:p-14">
+        <div className="rounded-3xl border border-purple-200 bg-gradient-to-br from-blue-50 to-purple-50 p-8 sm:p-14">
           <h2 className="font-display max-w-3xl text-4xl font-semibold leading-tight sm:text-5xl">What is the most expensive bottleneck in your business?</h2>
           <p className="mt-5 max-w-2xl text-lg leading-relaxed text-[var(--h-muted)]">
             Bring the problem. We&apos;ll tell you whether there&apos;s a practical path forward and whether we&apos;re the right fit.
           </p>
-          <a href={BOOKING_URL} target="_blank" rel="noopener noreferrer" className="mt-8 inline-block rounded-full bg-[var(--h-ink)] px-7 py-4 font-semibold text-white hover:opacity-85">
+          <a href={BOOKING_URL} target="_blank" rel="noopener noreferrer" className="mt-8 inline-block rounded-full bg-mo-gradient px-7 py-4 font-semibold text-white hover:opacity-90">
             Book a free strategy call
           </a>
         </div>

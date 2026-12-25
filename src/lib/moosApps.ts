@@ -19,5 +19,6 @@ export const MO_APPS: MoApp[] = [
   },
   { name: "Ank", description: "The digital business account for Canadian small businesses, in early access.", link: "https://ank.modevz.ca", isActive: true, category: "ecosystem" },
   { name: "Metaparlour", description: "Wellness platform.", link: "https://metaparlour.io", isActive: true, category: "ecosystem" },
+  { name: "Blot", description: "Part of the Mo ecosystem.", link: "https://blot.modevz.ca", isActive: true, category: "ecosystem" },
   { name: "6Cylndr", description: "Coming soon to the ecosystem.", link: "https://6cylndr.com", isActive: true, category: "launchpad" },
 ];

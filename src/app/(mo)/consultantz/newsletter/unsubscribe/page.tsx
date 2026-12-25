@@ -338,7 +338,7 @@ export default function Unsubscribe() {
                   </button>
                 </Link>
 
-                <Link href="/about">
+                <Link href="https://modevz.ca/#about">
                   <button
                     style={{
                       padding: '14px 32px',

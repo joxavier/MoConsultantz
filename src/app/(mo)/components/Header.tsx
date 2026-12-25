@@ -518,7 +518,7 @@ const Header = () => {
                         >
                             <nav>
                                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                                    <MenuItem link="/about" text="About Us" onClick={toggleMenu} />
+                                    <MenuItem link="https://modevz.ca/#about" text="About Us" onClick={toggleMenu} />
                                     {renderMobileServices()}
                                 </div>
                             </nav>
@@ -529,7 +529,7 @@ const Header = () => {
                 <nav>
                     <ul style={{ listStyleType: 'none', margin: 0, padding: 0, display: 'flex' }}>
                         <li style={{ marginRight: '30px' }}>
-                            <a href="/about" style={{ textDecoration: 'none', color: '#fff' }}>About Us.</a>
+                            <a href="https://modevz.ca/#about" style={{ textDecoration: 'none', color: '#fff' }}>About Us.</a>
                         </li>
                         {renderServicesDropdown()}
                     </ul>
