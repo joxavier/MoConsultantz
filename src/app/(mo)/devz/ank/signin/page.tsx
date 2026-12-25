@@ -3,14 +3,19 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, CheckCircle2, Info, Lock, Mail, ShieldCheck } from 'lucide-react';
 import AnkLogo from '../AnkLogo';
-import { WalletSignInButton, signOutOfMo, useMoSession } from '../../../components/moId';
+import { WalletSignInButton, useMoSession, type WalletChain } from '../../../components/moId';
+import { safeNext } from '@/lib/ankLinks';
 
-// Passwordless sign-in. An account holder (the "Ank Accounts" sheet tab) gets
-// a one-time code by email; anyone else is added to the launch newsletter.
-// Web3 login: a wallet linked to an account signs in through Mo ID, the
-// sign-in shared with MoOS and the Strategic Reserve. See src/lib/ankAuth.ts,
-// src/lib/moAuth.ts and /api/ank/auth/*.
+// Sign-in for Ank and every Mo site (src/lib/ankLinks.ts). Email: an Ank
+// account holder (the "Ank Accounts" sheet tab) gets a one-time code; anyone
+// else is added to the launch newsletter. Wallet: any Solana, Sui or XRP
+// Ledger wallet signs in to Mo ID, shared across .modevz.ca; one linked to an
+// Ank account also opens that account. Afterwards the visitor goes back to
+// ?next= (a Mo page, checked by safeNext) or to their account page. See
+// src/lib/ankAuth.ts, src/lib/moAuth.ts and /api/ank/auth/*.
 type Step = "email" | "code" | "waitlist";
+
+const ALL_CHAINS: WalletChain[] = ["solana", "sui", "xrp"];
 
 const inputClass =
   "w-full bg-black/40 border border-white/10 rounded-lg px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/30 transition";
@@ -33,25 +38,23 @@ export default function AnkSignInPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const { session, refresh } = useMoSession();
-  const [walletNotice, setWalletNotice] = useState<string | null>(null);
+  const { session } = useMoSession();
+  // Where to go once signed in: the page that sent the visitor here, or
+  // their account (identity) page.
+  // null until read from the URL, so nothing redirects before it's known.
+  const [next, setNext] = useState<string | null>(null);
+  const destination = next ?? "/account";
 
-  // Already signed in to an Ank account through Mo ID (email or wallet).
   useEffect(() => {
-    if (session?.ankAccount) window.location.assign("/account");
-  }, [session?.ankAccount]);
+    setNext(safeNext(new URLSearchParams(window.location.search).get("next")) ?? "/account");
+  }, []);
 
-  const afterWalletSignIn = async () => {
-    const data = await fetch("/api/mo/session", { cache: "no-store" }).then((response) => response.json());
-    if (data.ankAccount) {
-      window.location.assign("/account");
-    } else {
-      setWalletNotice(
-        "That wallet isn't linked to an Ank account yet. Sign in with your email once and link it from your account page; after that the wallet signs you in.",
-      );
-      await refresh();
-    }
-  };
+  // Already signed in (email or wallet): carry on.
+  useEffect(() => {
+    if (session?.signedIn && next) window.location.assign(next);
+  }, [session?.signedIn, next]);
+
+  const afterWalletSignIn = () => window.location.assign(destination);
 
   const requestCode = async (event?: React.FormEvent) => {
     event?.preventDefault();
@@ -76,8 +79,8 @@ export default function AnkSignInPage() {
     setNotice(null);
     try {
       await post("/api/ank/auth/verify", { code });
-      // A full page load, so the account page is rendered with the new session.
-      window.location.assign("/account");
+      // A full page load, so the next page is rendered with the new session.
+      window.location.assign(destination);
     } catch (err: any) {
       setError(err.message);
       setBusy(false);
@@ -161,7 +164,7 @@ export default function AnkSignInPage() {
           ) : (
             <>
               <h1 className="text-2xl font-black tracking-tight text-white mb-1">Sign in</h1>
-              <p className="text-sm text-gray-400 mb-8">No password needed. We&apos;ll email you a one-time code.</p>
+              <p className="text-sm text-gray-400 mb-8">One sign-in for Ank and every Mo site. No password: we&apos;ll email you a one-time code, or use a wallet.</p>
 
               <form onSubmit={requestCode} className="space-y-5">
                 <div>
@@ -194,22 +197,13 @@ export default function AnkSignInPage() {
               </div>
 
               <WalletSignInButton
+                chains={ALL_CHAINS}
                 label="Continue with wallet"
                 onSignedIn={afterWalletSignIn}
                 className="w-full inline-flex items-center justify-center gap-2 border border-white/20 text-white font-semibold py-3 rounded-lg hover:bg-white/10 transition-colors disabled:opacity-60"
                 errorClassName="mt-3 text-sm text-red-300"
               />
-              {walletNotice && (
-                <div role="status" className="mt-3 text-sm text-gray-300">
-                  <p>{walletNotice}</p>
-                  {session?.wallet && (
-                    <button type="button" onClick={() => signOutOfMo().then(() => setWalletNotice(null))} className="mt-2 text-emerald-300 hover:text-emerald-200">
-                      Use a different wallet
-                    </button>
-                  )}
-                </div>
-              )}
-              <p className="mt-3 text-center text-xs text-gray-500">Phantom, Solflare or Backpack. Same sign-in as MoOS and the MoCoin Strategic Reserve.</p>
+              <p className="mt-3 text-center text-xs text-gray-500">Solana, Sui or XRP Ledger wallets. Signs you in across Mo, the MoCoin Strategic Reserve and Blot.</p>
 
               <div className="mt-8 pt-6 border-t border-white/10 flex items-start gap-3 text-sm text-gray-400">
                 <Info className="w-4 h-4 flex-shrink-0 mt-0.5" />

@@ -10,8 +10,6 @@ export const metadata: Metadata = {
     url: "https://ank.modevz.ca",
     siteName: "Ank",
   },
-  // Keep out of search results until launch.
-  robots: { index: false, follow: false },
 };
 
 export default function AnkLayout({ children }: { children: React.ReactNode }) {

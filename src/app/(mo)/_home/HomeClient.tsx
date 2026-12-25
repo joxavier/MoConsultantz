@@ -2,12 +2,15 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { CHAIN_LABELS, WalletSignInButton, isHolder, shortAddress, signOutOfMo, useMoSession, type WalletChain } from '../components/moId';
+import { CHAIN_LABELS, isHolder, shortAddress, signOutOfMo, useMoSession, type WalletChain } from '../components/moId';
+import AnkSignInLink from '../components/AnkSignInLink';
+import { ANK_ACCOUNT_URL } from '@/lib/ankLinks';
 
 const ALL_CHAINS: WalletChain[] = ['solana', 'sui', 'xrp'];
 
-// The interactive parts of the home page: Mo ID sign-in (formerly MoOS),
-// and live MoCoin figures.
+// The interactive parts of the home page: Mo ID status (signing in and
+// managing wallets happen on Ank, src/lib/ankLinks.ts), and live MoCoin
+// figures.
 
 export function MoIdCard() {
   const { session, loading } = useMoSession();
@@ -34,7 +37,9 @@ export function MoIdCard() {
             {session.ankAccount && <li>Ank: <span className="font-medium text-[var(--h-ink)]">{session.ankAccount}</span></li>}
           </ul>
           <div className="mt-5 flex flex-wrap items-center gap-4 text-sm font-semibold">
-            <WalletSignInButton chains={ALL_CHAINS} label="Link another wallet" className="text-[var(--h-accent)]" errorClassName="mt-2 text-sm text-red-600" />
+            <a href={ANK_ACCOUNT_URL} className="text-[var(--h-accent)]">
+              Manage your identity on Ank
+            </a>
             <button type="button" onClick={() => signOutOfMo()} className="text-[var(--h-muted)] hover:text-[var(--h-ink)]">
               Sign out everywhere
             </button>
@@ -44,19 +49,11 @@ export function MoIdCard() {
         <>
           <h3 className="font-display mt-2 text-2xl font-semibold">One sign-in for every Mo app</h3>
           <p className="mt-2 text-sm leading-relaxed text-[var(--h-muted)]">
-            Sign in with a Solana, Sui or XRP Ledger wallet. It&apos;s a signature, not a transaction, and it works across Mo and Blot.
+            Sign in on Ank with your email or a Solana, Sui or XRP Ledger wallet. A wallet sign-in is a signature, not a transaction, and it works across Mo and Blot.
           </p>
           <div className="mt-5">
-            <WalletSignInButton
-              chains={ALL_CHAINS}
-              label="Sign in with your wallet"
-              className="rounded-full bg-mo-gradient px-6 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
-              errorClassName="mt-2 text-sm text-red-600"
-            />
+            <AnkSignInLink className="inline-block rounded-full bg-mo-gradient px-6 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90" />
           </div>
-          <a href="https://ank.modevz.ca/signin" className="mt-4 inline-block text-sm text-[var(--h-muted)] underline underline-offset-4 hover:text-[var(--h-ink)]">
-            Have an Ank account? Sign in with email
-          </a>
         </>
       )}
     </div>

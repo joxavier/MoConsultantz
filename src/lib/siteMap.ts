@@ -33,8 +33,8 @@ export const SITE_PAGES: SitePage[] = [
 
   // MoDevz
   { route: "devz", name: "MoDevz", url: `${SITE_URL}/devz`, description: "Custom software, automation and cybersecurity", aliases: ["devz.modevz.ca"] },
-  { route: "devz/xavieracademy", name: "Xavier Academy", url: "https://xavieracademy.modevz.ca", description: "Hands-on tech training", ecosystem: true, indexed: false, aliases: ["academy.modevz.ca"] },
-  { route: "devz/ank", name: "Ank", url: "https://ank.modevz.ca", description: "Business account for Canadian small businesses", ecosystem: true, indexed: false },
+  { route: "devz/xavieracademy", name: "Xavier Academy", url: "https://xavieracademy.modevz.ca", description: "Hands-on tech training", ecosystem: true, aliases: ["academy.modevz.ca"] },
+  { route: "devz/ank", name: "Ank", url: "https://ank.modevz.ca", description: "Business account and Mo sign-in", ecosystem: true },
   { route: "devz/ank/signin", name: "Sign in", url: "https://ank.modevz.ca/signin", listed: false },
   { route: "devz/ank/account", name: "Account", url: "https://ank.modevz.ca/account", listed: false },
   { route: "devz/primaspaces", name: "Prima Spaces", url: "https://primaspaces.modevz.ca", listed: false },

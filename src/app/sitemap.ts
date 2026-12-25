@@ -11,6 +11,8 @@ const PRIORITY: Record<string, number> = {
   consultantz: 0.9,
   "vestmentz/mocoin": 0.85,
   "vestmentz/smart-contracts": 0.85,
+  "devz/xavieracademy": 0.8,
+  "devz/ank": 0.8,
 };
 
 const ARTICLES = ["/feed/3", "/feed/6", "/feed/11", "/feed/12", "/articles/tech-adoption-cycle"];
