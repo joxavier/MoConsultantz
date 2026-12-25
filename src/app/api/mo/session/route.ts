@@ -19,6 +19,7 @@ export async function GET() {
       configured: true,
       signedIn: true,
       wallet: session.w ?? null,
+      wallets: { solana: session.w ?? null, sui: session.sui ?? null, xrp: session.xrp ?? null },
       email: session.e ?? null,
       ankAccount: account ? account.name : null,
       holder: session.w ? await getHolderStatus(session.w) : null,

@@ -12,12 +12,13 @@ import {
   rateLimited,
   readSession,
   readWalletChallenge,
-  verifyWalletSignature,
   walletMessage,
 } from "@/lib/moAuth";
+import { verifyChainSignature } from "@/lib/moChains";
 
 // Step 2 of wallet sign-in: check the wallet's signature over the challenge
-// message, then link the wallet to the Mo ID session (keeping a linked email).
+// message (Solana, Sui or XRP), then add the wallet to the Mo ID session,
+// keeping any email or wallets on other chains already in it.
 export async function POST(req: Request) {
   const host = req.headers.get("host");
   if (rateLimited(`wallet-verify:${clientIp(req)}`, 20, 10 * 60)) {
@@ -30,7 +31,9 @@ export async function POST(req: Request) {
   }
 
   const body = await req.json().catch(() => null);
-  const signature = typeof body?.signature === "string" ? Buffer.from(body.signature.slice(0, 200), "base64") : Buffer.alloc(0);
+  const signature = typeof body?.signature === "string" ? body.signature.slice(0, 512) : "";
+  const publicKey = typeof body?.publicKey === "string" ? body.publicKey.slice(0, 140) : undefined;
+  const chain = challenge.c ?? "solana";
 
   // The challenge is single-use: cleared whether or not the signature checks out.
   const fail = (error: string) => {
@@ -38,18 +41,21 @@ export async function POST(req: Request) {
     response.cookies.set(WALLET_CHALLENGE_COOKIE, "", cookieOptions(0, host));
     return response;
   };
-  if (!verifyWalletSignature(challenge.w, walletMessage(challenge), signature)) {
+  if (!(await verifyChainSignature({ chain, address: challenge.w, message: walletMessage(challenge), signature, publicKey }))) {
     return fail("The wallet signature didn't match. Please try again.");
   }
 
   const current = readSession(cookies().get(SESSION_COOKIE)?.value);
   // Signed in by email too: save the wallet to that Ank account, so the
   // wallet alone signs in to it next time (web3 login).
-  if (current?.e) {
+  if (current?.e && chain === "solana") {
     await linkWalletToAccount(current.e, challenge.w).catch((error) => console.error("Linking wallet to Ank account failed:", error?.message || error));
   }
-  const response = NextResponse.json({ status: "signed-in", wallet: challenge.w, holder: await getHolderStatus(challenge.w) });
+  // MoCoin is on Solana, so only a Solana wallet can be a holder.
+  const holder = chain === "solana" ? await getHolderStatus(challenge.w) : null;
+  const added = chain === "solana" ? { wallet: challenge.w } : { [chain]: challenge.w };
+  const response = NextResponse.json({ status: "signed-in", chain, wallet: challenge.w, holder });
   response.cookies.set(WALLET_CHALLENGE_COOKIE, "", cookieOptions(0, host));
-  response.cookies.set(SESSION_COOKIE, createSession(current, { wallet: challenge.w }), cookieOptions(SESSION_TTL_SECONDS, host));
+  response.cookies.set(SESSION_COOKIE, createSession(current, added), cookieOptions(SESSION_TTL_SECONDS, host));
   return response;
 }
