@@ -4,6 +4,8 @@ import "../globals.css";
 import { Providers } from './providers'
 import Header from './components/Header';
 import Footer from "./components/Footer";
+import SiteBreadcrumbs from "./components/SiteBreadcrumbs";
+import MoNetwork from "./components/MoNetwork";
 
 const anton = "https://fonts.googleapis.com/css2?family=Anton&display=swap";
 
@@ -67,6 +69,8 @@ export default function RootLayout({
         <Providers>
           {children}
         </Providers>
+      <SiteBreadcrumbs />
+      <MoNetwork />
       <Footer />  
       </body>
     </html>

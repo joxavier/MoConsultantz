@@ -7,10 +7,7 @@ MoConsultantz provides business and technology strategy with hands-on implementa
 ## Primary pages
 
 - https://modevz.ca/technical-consulting — Technical consulting services, common use cases, and booking.
-- https://modevz.ca/plans — Fixed-scope technical consulting plans.
-- https://modevz.ca/plans/technical-clarity — 5,000 MoCoin Technical Clarity Sprint.
-- https://modevz.ca/plans/growth-systems — 10,000 MoCoin Growth Systems Build.
-- https://modevz.ca/plans/digital-transformation — 20,000 MoCoin Digital Transformation Partnership.
+- https://modevz.ca/plans — Fixed-scope technical consulting plans: the 5,000 MoCoin Technical Clarity Sprint, the 10,000 MoCoin Growth Systems Build and the 20,000 MoCoin Digital Transformation Partnership.
 - https://modevz.ca/consultantz — Business strategy and technical implementation services.
 - https://modevz.ca/devz — Software development, automation, cybersecurity, and digital solutions.
 - https://modevz.ca/vestmentz/smart-contracts — Smart contract development, token launch engineering, and Web3 integration on Solana and EVM chains.
@@ -20,6 +17,12 @@ MoConsultantz provides business and technology strategy with hands-on implementa
 - https://josh.modevz.ca — Joshua Xavier's professional profile, education (University of Waterloo BCS, Wilfrid Laurier BBA), FAQ, and free consultation booking.
 - https://limelight.modevz.ca — Emil Kiruba, actor: profile, links to Instagram (@limelight4444) and his Metaparlour page (https://limelight.metaparlour.io), FAQ, and consultation, casting and collaboration booking.
 - https://modevz.ca/feed — Articles and practical business technology insights.
+- https://modevz.ca/consultantz/team — The Mo team.
+- https://domin8ai.modevz.ca — Domin8 AI, AI security monitoring.
+- https://jyxdi.modevz.ca — Art by Jyxdi, a client storefront for digital art, canvas paintings and live event painting.
+- https://modevz.ca/book — Book a consultation.
+
+Every Mo page shows a breadcrumb trail back to modevz.ca and a "Mo network" list of all these sites; https://modevz.ca/sitemap.xml lists them all.
 
 ## Internal API
 
