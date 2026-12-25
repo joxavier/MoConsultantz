@@ -5,6 +5,8 @@ import { useTheme } from "next-themes";
 import Image from "next/image";
 import Link from "next/link";
 import Highlights from "./Highlights";
+import HighlightReel from "./HighlightReel";
+import type { HighlightReel as Reel } from "@/lib/socialReel";
 import { CredibilityBar } from "./CredibilityBar";
 import BookingModal from "../_shared/BookingModal";
 import FaqSection, { type Faq } from "../_shared/FaqSection";
@@ -26,10 +28,11 @@ import {
 interface PersonalPageClientProps {
   highlights: any; // Replace with your explicit type if available
   faqs: Faq[];
+  reel: Reel;
 }
 
 
-export default function PersonalPageClient({ highlights, faqs }: PersonalPageClientProps) {
+export default function PersonalPageClient({ highlights, faqs, reel }: PersonalPageClientProps) {
   const [showBookingForm, setShowBookingForm] = useState(false);
   const [showAllSocials, setShowAllSocials] = useState(false);
   const moreInfoRef = useRef<HTMLDivElement>(null);
@@ -182,6 +185,9 @@ html.dark .jx .jx-logo{filter:invert(1)}
       </section>
 
       <CredibilityBar />
+
+      {/* jmojx's top content, picked automatically (src/lib/socialReel.ts) */}
+      <HighlightReel reel={reel} />
 
       {/* About */}
       <section ref={moreInfoRef} className="scroll-mt-24 bg-[var(--jx-bg2)] px-5 py-16 sm:px-8 sm:py-20">
