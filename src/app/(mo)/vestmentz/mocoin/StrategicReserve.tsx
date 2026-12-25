@@ -5,9 +5,8 @@ import Link from 'next/link';
 import treasuryConfig from '@/data/treasuryConfig.json';
 import { localNews, newsByAsset, substackNews, type NewsItem } from '@/lib/assetNews';
 import { pinnedPosts, type SubstackPost } from '@/lib/substack';
-import { RAYDIUM_SWAP_URL, RESERVE_CRUMBS, RESERVE_FAQS, breadcrumbJsonLd, faqJsonLd, jsonLdScript } from '@/lib/mocoinSeo';
-import Breadcrumbs from '../../../components/Breadcrumbs';
-import { WalletSignInButton, isHolder, shortAddress, signOutOfMo, useMoSession, type MoSessionInfo } from '../../../components/moId';
+import { RAYDIUM_SWAP_URL, RESERVE_FAQS } from '@/lib/mocoinSeo';
+import { WalletSignInButton, isHolder, shortAddress, signOutOfMo, useMoSession, type MoSessionInfo } from '../../components/moId';
 import type {
   Asset,
   AssetConfig,
@@ -1103,26 +1102,18 @@ export default function StrategicReserve() {
   const chartColor = chartUp ? CMC.green : CMC.red;
 
   return (
-    <main data-theme={theme} className="sr-root min-h-screen bg-[var(--sr-bg)] pb-40 pt-28 text-[var(--sr-ink)] transition-colors sm:pb-16 sm:pt-32">
+    // A section of the MoVestmentz page (vestmentz/mocoin/page.tsx), which
+    // carries the page's breadcrumbs and FAQ structured data.
+    <section id="reserve" aria-labelledby="reserve-title" data-theme={theme} className="sr-root scroll-mt-24 bg-[var(--sr-bg)] py-16 text-[var(--sr-ink)] transition-colors">
       {/* Raw so React doesn't HTML-escape the quotes (a hydration mismatch). */}
       <style dangerouslySetInnerHTML={{ __html: THEME_CSS }} />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLdScript({ '@graph': [breadcrumbJsonLd(RESERVE_CRUMBS), faqJsonLd(RESERVE_FAQS)] }) }}
-      />
       <div className="mx-auto w-full max-w-3xl px-4 sm:px-6">
-        <Breadcrumbs
-          crumbs={RESERVE_CRUMBS}
-          className="mb-4 text-sm text-[var(--sr-muted)]"
-          linkClassName="hover:text-[var(--sr-ink)]"
-          currentClassName="font-semibold text-[var(--sr-ink)]"
-        />
         {/* Title row */}
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h1 className="sr-title text-3xl font-extrabold tracking-tight sm:text-4xl">Strategic Reserve</h1>
+            <h2 id="reserve-title" className="sr-title text-3xl font-extrabold tracking-tight sm:text-4xl">Strategic Reserve</h2>
             <p className="mt-1 text-sm text-[var(--sr-muted)]">
-              The assets backing <Link href="/vestmentz/mocoin" className="font-semibold text-[var(--sr-blue)]">MoCoin</Link>
+              The assets backing <a href="#mocoin" className="font-semibold text-[var(--sr-blue)]">MoCoin</a>
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -1177,7 +1168,7 @@ export default function StrategicReserve() {
           {[
             { href: mocoinMarket?.pairUrl || `https://dexscreener.com/solana/${treasuryConfig.mocoin.poolAddress}`, label: 'MoCoin chart', external: true },
             { href: RAYDIUM_SWAP_URL, label: 'Swap MoCoin', external: true },
-            { href: '/vestmentz/mocoin', label: 'About MoCoin', external: false },
+            { href: '#mocoin', label: 'About MoCoin', external: false },
             { href: '/feed', label: 'Vibes', external: false },
           ].map((chip) =>
             chip.external ? (
@@ -1654,14 +1645,11 @@ export default function StrategicReserve() {
         </section>
 
         <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 pt-8 text-center">
-          <Link href="/vestmentz/mocoin" className="text-sm font-semibold text-[var(--sr-blue)]">
-            ← About MoCoin
-          </Link>
-          <Link href="/vestmentz" className="text-sm font-semibold text-[var(--sr-blue)]">
-            MoVestmentz
-          </Link>
+          <a href="#mocoin" className="text-sm font-semibold text-[var(--sr-blue)]">
+            ↑ Back to MoCoin
+          </a>
         </div>
       </div>
-    </main>
+    </section>
   );
 }

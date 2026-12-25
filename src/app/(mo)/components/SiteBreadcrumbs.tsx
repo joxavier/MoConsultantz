@@ -3,19 +3,15 @@
 import { useSelectedLayoutSegments } from "next/navigation";
 import { breadcrumbJsonLd, breadcrumbsFor } from "@/lib/siteMap";
 
-// Pages that render their own breadcrumbs at the top (src/lib/mocoinSeo.ts).
-const OWN_BREADCRUMBS = new Set(["vestmentz/mocoin", "vestmentz/mocoin/strategicReserve"]);
-
 // The breadcrumb trail on every Mo page, shown above the footer and sent as
 // BreadcrumbList structured data. It reads the page's route rather than its
 // URL, so a subdomain page (e.g. xavieracademy.modevz.ca, route
 // devz/xavieracademy) gets the same trail as on modevz.ca, linking back up
-// to MoDevz and Home. Must stay in src/app/(mo)/layout.tsx: the segments are
+// to its section and Home. Must stay in src/app/(mo)/layout.tsx: the segments are
 // read relative to the layout that renders it.
 export default function SiteBreadcrumbs() {
   const segments = useSelectedLayoutSegments().filter((segment) => !segment.startsWith("(") && !segment.startsWith("__"));
-  const route = segments.join("/");
-  if (!segments.length || OWN_BREADCRUMBS.has(route)) return null;
+  if (!segments.length) return null;
 
   const crumbs = breadcrumbsFor(segments);
 

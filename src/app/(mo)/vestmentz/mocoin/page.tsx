@@ -1,9 +1,9 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
-import Breadcrumbs from "../../components/Breadcrumbs";
 import MoPassCheckout from "./MoPassCheckout";
-import { MOCOIN_CRUMBS, MOCOIN_FAQS, MOCOIN_MINT, MOCOIN_POOL, breadcrumbJsonLd, faqJsonLd, jsonLdScript } from "@/lib/mocoinSeo";
+import { MOCOIN_FAQS, MOCOIN_MINT, MOCOIN_POOL, RESERVE_FAQS, faqJsonLd, jsonLdScript } from "@/lib/mocoinSeo";
+import StrategicReserve from "./StrategicReserve";
 
 // Live MoCoin market data, from the same endpoint as the Strategic Reserve.
 type MoCoinMarket = {
@@ -323,15 +323,14 @@ export default function MoCoin() {
       {/* Hero Section */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLdScript({ "@graph": [breadcrumbJsonLd(MOCOIN_CRUMBS), faqJsonLd(MOCOIN_FAQS)] }) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdScript({ "@graph": [faqJsonLd([...MOCOIN_FAQS, ...RESERVE_FAQS])] }) }}
       />
-      <Breadcrumbs
-        crumbs={MOCOIN_CRUMBS}
-        className="relative z-20 mx-auto max-w-6xl px-6 pt-28 text-sm text-gray-400 sm:pt-32"
-        linkClassName="hover:text-white"
-        currentClassName="font-semibold text-white"
-      />
-      <section style={{ ...styles.heroSection, paddingTop: '2rem' }}>
+      {/* MoVestmentz is one page: MoCoin, then its Strategic Reserve. The
+          breadcrumb trail is the shared one above the footer. */}
+      <p className="relative z-20 mx-auto max-w-6xl px-6 pt-28 text-center text-sm font-semibold uppercase tracking-[0.3em] text-gray-400 sm:pt-32">
+        MoVestmentz
+      </p>
+      <section id="mocoin" style={{ ...styles.heroSection, paddingTop: '2rem', scrollMarginTop: '6rem' }}>
         <div style={styles.heroBg1}></div>
         <div style={styles.heroBg2}></div>
         
@@ -345,7 +344,7 @@ export default function MoCoin() {
           </h1>
           
           <h2 style={styles.h2}>
-            Backed by the <Link href="/vestmentz/mocoin/strategicReserve" style={styles.link} className="link">Strategic Reserve</Link>
+            Backed by the <a href="#reserve" style={styles.link} className="link">Strategic Reserve</a>
           </h2>
 
           <p style={styles.subtitle}>
@@ -559,8 +558,8 @@ export default function MoCoin() {
           )}
 
           {/* Strategic Reserve */}
-          <Link
-            href="/vestmentz/mocoin/strategicReserve"
+          <a
+            href="#reserve"
             className="hover-scale"
             style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', marginBottom: '3rem', padding: '1.5rem 2rem', borderRadius: '1rem', border: '2px solid rgba(60, 165, 222, 0.5)', background: 'linear-gradient(135deg, rgba(60, 165, 222, 0.15), rgba(135, 67, 247, 0.15))', color: '#fff', textDecoration: 'none', transition: 'all 0.3s' }}
           >
@@ -569,8 +568,8 @@ export default function MoCoin() {
               <div style={{ fontSize: 'clamp(1.5rem, 4vw, 2rem)', fontWeight: 'bold' }}>The Strategic Reserve</div>
               <div style={{ color: '#9ca3af', marginTop: '0.25rem' }}>Every stock, crypto and cash position behind MoCoin at live prices, with reserve backing and related news.</div>
             </div>
-            <span style={{ padding: '0.75rem 1.5rem', borderRadius: '9999px', background: 'linear-gradient(135deg, #3ca5de, #8743f7)', fontWeight: 'bold', whiteSpace: 'nowrap' }}>View reserve →</span>
-          </Link>
+            <span style={{ padding: '0.75rem 1.5rem', borderRadius: '9999px', background: 'linear-gradient(135deg, #3ca5de, #8743f7)', fontWeight: 'bold', whiteSpace: 'nowrap' }}>View reserve ↓</span>
+          </a>
 
           <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '2rem' }}>
             <button
@@ -593,6 +592,9 @@ export default function MoCoin() {
       </section>
 
             {/* MoPass DCA Section */}
+      {/* The Strategic Reserve backing MoCoin, live (formerly its own page). */}
+      <StrategicReserve />
+
       <section id="MoPass" style={{ padding: '5rem 1rem', background: '#000' }}>
         <div style={{ maxWidth: '72rem', margin: '0 auto' }}>
           <div style={{ 

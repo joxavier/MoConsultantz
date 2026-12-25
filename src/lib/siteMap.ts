@@ -3,9 +3,15 @@
 // "Mo network" links in the footer, and the sitemap, so they can't drift.
 //
 // `url` is where the page lives publicly (its canonical address): a subdomain
-// for the ones that have one, otherwise a path on modevz.ca. `listed: false`
-// keeps a page out of the footer and sitemap (drafts, private and hidden
-// pages); it still gets breadcrumbs on its own page.
+// for the ones that have one, otherwise a path on modevz.ca.
+//   listed: false  keeps a page out of the network list and sitemap (private
+//                  and utility pages); it still gets breadcrumbs.
+//   indexed: false listed in the network, but kept out of the sitemap while
+//                  the page asks search engines not to index it (drafts).
+//   hidden: true   no crumb and no listing; its children skip it (the Team
+//                  page, hidden for now: the middleware redirects it).
+//   ecosystem: true a Mo ecosystem product: its trail is Home › Mo ecosystem
+//                  › it, whatever folder its code lives in.
 
 export const SITE_URL = "https://modevz.ca";
 
@@ -15,6 +21,9 @@ export type SitePage = {
   url: string;
   description?: string;
   listed?: boolean;
+  indexed?: boolean;
+  hidden?: boolean;
+  ecosystem?: boolean;
   // Hostnames that also serve this page (shown in the domain list).
   aliases?: string[];
 };
@@ -24,8 +33,8 @@ export const SITE_PAGES: SitePage[] = [
 
   // MoDevz
   { route: "devz", name: "MoDevz", url: `${SITE_URL}/devz`, description: "Custom software, automation and cybersecurity", aliases: ["devz.modevz.ca"] },
-  { route: "devz/xavieracademy", name: "Xavier Academy", url: "https://xavieracademy.modevz.ca", listed: false, aliases: ["academy.modevz.ca"] },
-  { route: "devz/ank", name: "Ank", url: "https://ank.modevz.ca", listed: false },
+  { route: "devz/xavieracademy", name: "Xavier Academy", url: "https://xavieracademy.modevz.ca", description: "Hands-on tech training", ecosystem: true, indexed: false, aliases: ["academy.modevz.ca"] },
+  { route: "devz/ank", name: "Ank", url: "https://ank.modevz.ca", description: "Business account for Canadian small businesses", ecosystem: true, indexed: false },
   { route: "devz/ank/signin", name: "Sign in", url: "https://ank.modevz.ca/signin", listed: false },
   { route: "devz/ank/account", name: "Account", url: "https://ank.modevz.ca/account", listed: false },
   { route: "devz/primaspaces", name: "Prima Spaces", url: "https://primaspaces.modevz.ca", listed: false },
@@ -33,7 +42,7 @@ export const SITE_PAGES: SitePage[] = [
 
   // MoConsultantz
   { route: "consultantz", name: "MoConsultantz", url: `${SITE_URL}/consultantz`, description: "Business strategy with hands-on implementation", aliases: ["consultantz.modevz.ca"] },
-  { route: "consultantz/team", name: "Team", url: `${SITE_URL}/consultantz/team`, description: "The people behind Mo" },
+  { route: "consultantz/team", name: "Team", url: `${SITE_URL}/consultantz/team`, hidden: true },
   { route: "consultantz/team/joxavier", name: "Joshua Xavier", url: "https://josh.modevz.ca", description: "Founder, technical consultant and developer", aliases: ["joxavier.modevz.ca"] },
   { route: "consultantz/team/josh", name: "Joshua Xavier", url: "https://josh.modevz.ca", listed: false },
   { route: "consultantz/team/limelight", name: "Emil Kiruba", url: "https://limelight.modevz.ca", description: "Actor", aliases: ["emil.modevz.ca"] },
@@ -41,17 +50,17 @@ export const SITE_PAGES: SitePage[] = [
   { route: "consultantz/compugen", name: "Compugen", url: `${SITE_URL}/consultantz/compugen`, listed: false },
   { route: "consultantz/newsletter/unsubscribe", name: "Unsubscribe", url: `${SITE_URL}/consultantz/newsletter/unsubscribe`, listed: false },
 
-  // MoVestmentz and MoCoin
-  { route: "vestmentz", name: "MoVestmentz", url: `${SITE_URL}/vestmentz`, description: "Investments, MoCoin and smart contracts", aliases: ["vestmentz.modevz.ca"] },
-  { route: "vestmentz/mocoin", name: "MoCoin", url: `${SITE_URL}/vestmentz/mocoin`, description: "The Mo token on Solana", aliases: ["mocoin.modevz.ca", "hodl.modevz.ca", "whitepaper.modevz.ca"] },
-  { route: "vestmentz/mocoin/strategicReserve", name: "Strategic Reserve", url: `${SITE_URL}/vestmentz/mocoin/strategicReserve`, description: "The MoCoin treasury, live" },
+  // MoVestmentz: one page, MoCoin and its Strategic Reserve. /vestmentz and
+  // /vestmentz/mocoin/strategicReserve redirect to it (src/middleware.ts).
+  { route: "vestmentz", name: "MoVestmentz", url: `${SITE_URL}/vestmentz/mocoin`, listed: false },
+  { route: "vestmentz/mocoin", name: "MoVestmentz", url: `${SITE_URL}/vestmentz/mocoin`, description: "MoCoin and its live Strategic Reserve", aliases: ["mocoin.modevz.ca", "vestmentz.modevz.ca", "hodl.modevz.ca", "whitepaper.modevz.ca"] },
   { route: "vestmentz/mocoin/mopass", name: "MoPass", url: `${SITE_URL}/vestmentz/mocoin/mopass`, listed: false },
   { route: "vestmentz/mocoin/clients", name: "Client portfolio", url: "https://mocoin.modevz.ca/clients", listed: false },
   { route: "vestmentz/smart-contracts", name: "Smart Contracts", url: `${SITE_URL}/vestmentz/smart-contracts`, description: "Solana and EVM smart contract development" },
 
   // MoOS
   { route: "moos", name: "MoOS", url: `${SITE_URL}/#mo`, listed: false },
-  { route: "moos/domin8AI", name: "Domin8 AI", url: "https://domin8ai.modevz.ca", description: "AI security monitoring" },
+  { route: "moos/domin8AI", name: "Domin8 AI", url: "https://domin8ai.modevz.ca", description: "AI security monitoring", ecosystem: true },
   { route: "moos/domin8AI/demo", name: "Demo", url: "https://domin8ai.modevz.ca/demo", listed: false },
   { route: "moos/domin8AI/signin", name: "Sign in", url: "https://domin8ai.modevz.ca/signin", listed: false },
 
@@ -71,6 +80,9 @@ export const OTHER_SITES = [
 ];
 
 const byRoute = new Map(SITE_PAGES.map((page) => [page.route, page]));
+
+// The Mo ecosystem section of the home page.
+const ECOSYSTEM = { name: "Mo ecosystem", url: `${SITE_URL}/#mo` };
 
 export type Crumb = { name: string; url: string };
 
@@ -110,10 +122,13 @@ export function breadcrumbsFor(segments: string[]): Crumb[] {
     const route = segments.slice(0, index + 1).join("/");
     const known = byRoute.get(route);
     if (known) {
-      // Two routes can share a public address (e.g. josh and joxavier).
-      if (crumbs[crumbs.length - 1].url !== known.url) crumbs.push({ name: known.name, url: known.url });
       base = known;
       extra = [];
+      if (known.hidden) return;
+      // Ecosystem products hang off Home › Mo ecosystem, not their folder.
+      if (known.ecosystem) crumbs.splice(1, crumbs.length, { ...ECOSYSTEM });
+      // Two routes can share a public address (e.g. josh and joxavier).
+      if (crumbs[crumbs.length - 1].url !== known.url) crumbs.push({ name: known.name, url: known.url });
       return;
     }
     extra.push(segment);
@@ -143,5 +158,6 @@ export function breadcrumbJsonLd(crumbs: Crumb[]) {
   };
 }
 
-// Pages listed in the footer and sitemap, in order.
-export const LISTED_PAGES = SITE_PAGES.filter((page) => page.listed !== false && page.route !== "");
+// Pages in the network list, in order; the sitemap also drops unindexed ones.
+export const LISTED_PAGES = SITE_PAGES.filter((page) => page.listed !== false && !page.hidden && page.route !== "");
+export const SITEMAP_PAGES = LISTED_PAGES.filter((page) => page.indexed !== false);

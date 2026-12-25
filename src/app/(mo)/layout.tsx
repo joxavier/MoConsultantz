@@ -55,7 +55,7 @@ export default function RootLayout({
               {
                 "@type": "Organization", "@id": "https://modevz.ca/#organization",
                 name: "MoDevz", alternateName: "MoConsultantz", url: "https://modevz.ca",
-                logo: "https://modevz.ca/mo.svg", email: "josh@modevz.ca",
+                logo: "https://modevz.ca/mo.svg",
                 founder: { "@type": "Person", name: "Joshua Xavier", url: "https://josh.modevz.ca" },
                 sameAs: ["https://www.linkedin.com/company/75720064/", "https://github.com/joxavier", "https://www.youtube.com/channel/UCas-owpj6LrZcLNESKiPKLA"]
               },

@@ -6,7 +6,9 @@ import AnkLogo from './AnkLogo';
 
 // Pages on ank.modevz.ca are rewritten under /devz/ank by the middleware, so
 // "/signin" here resolves to /devz/ank/signin on the subdomain.
-const WAITLIST_MAILTO = "mailto:josh@modevz.ca?subject=Ank%20Early%20Access&body=Hi%2C%0A%0AI'd%20like%20early%20access%20to%20Ank.%0A%0ABusiness%20name%3A%20%0AProvince%3A%20%0AType%20of%20business%3A%20";
+// Early access: the sign-in page adds emails without an account to the
+// launch list.
+const WAITLIST_HREF = "/signin";
 
 const SectionHeading = ({ eyebrow, title, subtitle }: { eyebrow: string; title: string; subtitle?: string }) => (
   <div className="text-center mb-14">
@@ -103,7 +105,7 @@ export default function AnkPage() {
         <AnkLogo />
         <div className="flex items-center gap-3">
           <Link href="/signin" className="text-sm font-semibold text-gray-200 hover:text-white px-4 py-2">Sign in</Link>
-          <a href={WAITLIST_MAILTO} className="text-sm font-semibold bg-emerald-400 text-black px-4 py-2 rounded-lg hover:bg-emerald-300 transition-colors">Get early access</a>
+          <a href={WAITLIST_HREF} className="text-sm font-semibold bg-emerald-400 text-black px-4 py-2 rounded-lg hover:bg-emerald-300 transition-colors">Get early access</a>
         </div>
       </div>
 
@@ -127,7 +129,7 @@ export default function AnkPage() {
               your team, manage cards, and stay tax-ready without the paperwork or the lineup.
             </p>
             <div className="flex flex-col sm:flex-row gap-4">
-              <a href={WAITLIST_MAILTO} className="inline-flex items-center justify-center bg-emerald-400 text-black px-8 py-4 rounded-lg font-semibold text-lg hover:bg-emerald-300 hover:scale-105 transition-all duration-300 shadow-lg shadow-emerald-500/20">
+              <a href={WAITLIST_HREF} className="inline-flex items-center justify-center bg-emerald-400 text-black px-8 py-4 rounded-lg font-semibold text-lg hover:bg-emerald-300 hover:scale-105 transition-all duration-300 shadow-lg shadow-emerald-500/20">
                 Get early access
                 <ArrowRight className="w-5 h-5 ml-2" />
               </a>
@@ -222,7 +224,7 @@ export default function AnkPage() {
           <p className="text-lg text-gray-300 max-w-2xl mx-auto mb-10 leading-relaxed">
             Ank is launching soon. Request early access and we&apos;ll reach out when accounts open in your province.
           </p>
-          <a href={WAITLIST_MAILTO} className="inline-flex items-center justify-center bg-emerald-400 text-black px-8 py-4 rounded-lg font-semibold text-lg hover:bg-emerald-300 transition-all duration-300">
+          <a href={WAITLIST_HREF} className="inline-flex items-center justify-center bg-emerald-400 text-black px-8 py-4 rounded-lg font-semibold text-lg hover:bg-emerald-300 transition-all duration-300">
             Get early access
             <ArrowRight className="w-5 h-5 ml-2" />
           </a>
