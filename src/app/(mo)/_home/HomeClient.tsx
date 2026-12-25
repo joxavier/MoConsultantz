@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { WalletSignInButton, isHolder, shortAddress, signOutOfMo, useMoSession } from '../components/moId';
+import { CHAIN_LABELS, WalletSignInButton, isHolder, shortAddress, signOutOfMo, useMoSession, type WalletChain } from '../components/moId';
+
+const ALL_CHAINS: WalletChain[] = ['solana', 'sui', 'xrp'];
 
 // The interactive parts of the home page: Mo ID sign-in (formerly MoOS),
 // and live MoCoin figures.
@@ -19,16 +21,20 @@ export function MoIdCard() {
         <>
           <h3 className="font-display mt-2 text-2xl font-semibold">You&apos;re signed in</h3>
           <ul className="mt-4 space-y-1 text-sm text-[var(--h-muted)]">
-            {session.wallet && (
-              <li>
-                Wallet <span className="font-medium text-[var(--h-ink)]">{shortAddress(session.wallet)}</span>
-                {isHolder(session) ? ' · MoCoin holder' : ' · no MoCoin yet'}
-              </li>
-            )}
+            {ALL_CHAINS.map((chain) => {
+              const address = session.wallets?.[chain] ?? (chain === 'solana' ? session.wallet : null);
+              if (!address) return null;
+              return (
+                <li key={chain}>
+                  {CHAIN_LABELS[chain].name} <span className="font-medium text-[var(--h-ink)]">{shortAddress(address)}</span>
+                  {chain === 'solana' && (isHolder(session) ? ' · MoCoin holder' : ' · no MoCoin yet')}
+                </li>
+              );
+            })}
             {session.ankAccount && <li>Ank: <span className="font-medium text-[var(--h-ink)]">{session.ankAccount}</span></li>}
           </ul>
           <div className="mt-5 flex flex-wrap items-center gap-4 text-sm font-semibold">
-            {!session.wallet && <WalletSignInButton label="Link a wallet" className="text-[var(--h-accent)]" errorClassName="mt-2 text-sm text-red-600" />}
+            <WalletSignInButton chains={ALL_CHAINS} label="Link another wallet" className="text-[var(--h-accent)]" errorClassName="mt-2 text-sm text-red-600" />
             <button type="button" onClick={() => signOutOfMo()} className="text-[var(--h-muted)] hover:text-[var(--h-ink)]">
               Sign out everywhere
             </button>
@@ -38,10 +44,11 @@ export function MoIdCard() {
         <>
           <h3 className="font-display mt-2 text-2xl font-semibold">One sign-in for every Mo app</h3>
           <p className="mt-2 text-sm leading-relaxed text-[var(--h-muted)]">
-            Sign in with your Solana wallet. It&apos;s a signature, not a transaction, and it works across MoCoin, the Strategic Reserve and Ank.
+            Sign in with a Solana, Sui or XRP Ledger wallet. It&apos;s a signature, not a transaction, and it works across Mo and Blot.
           </p>
           <div className="mt-5">
             <WalletSignInButton
+              chains={ALL_CHAINS}
               label="Sign in with your wallet"
               className="rounded-full bg-mo-gradient px-6 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
               errorClassName="mt-2 text-sm text-red-600"
