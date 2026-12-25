@@ -36,6 +36,7 @@ export const SITE_PAGES: SitePage[] = [
   { route: "devz/xavieracademy", name: "Xavier Academy", url: "https://xavieracademy.modevz.ca", description: "Hands-on tech training", ecosystem: true, aliases: ["academy.modevz.ca"] },
   { route: "devz/ank", name: "Ank", url: "https://ank.modevz.ca", description: "Business account and Mo sign-in", ecosystem: true },
   { route: "devz/ank/signin", name: "Sign in", url: "https://ank.modevz.ca/signin", listed: false },
+  { route: "devz/ank/signin/google", name: "Google", url: "https://ank.modevz.ca/signin/google", listed: false },
   { route: "devz/ank/account", name: "Account", url: "https://ank.modevz.ca/account", listed: false },
   { route: "devz/primaspaces", name: "Prima Spaces", url: "https://primaspaces.modevz.ca", listed: false },
   { route: "devz/dashboard", name: "Dashboard", url: `${SITE_URL}/devz/dashboard`, listed: false },
