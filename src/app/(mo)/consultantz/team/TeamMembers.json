@@ -28,7 +28,6 @@
         "displayPicture": "/hero.jpg",
         "name": "Josh",
         "company": "MoDevz",
-        "email": "mo@modevz.ca",
         "phone": "+1-XXX-XXX-XXXX",
         "website": "https://josh.modevz.ca",
         "role": "Software Architect",
@@ -55,11 +54,6 @@
                 "name": "Instagram",
                 "url": "#",
                 "icon": "📸"
-            },
-            {
-                "name": "Email",
-                "url": "mailto:mo@modevz.ca",
-                "icon": "✉️"
             }
         ]
     },
@@ -68,7 +62,6 @@
         "displayPicture": "/kellmanHero.jpg",
         "name": "Kellman",
         "company": "MoDevz",
-        "email": "mo@modevz.ca",
         "phone": "+1-XXX-XXX-XXXX",
         "website": "https://josh.modevz.ca",
         "role": "Tech Sales Professionalt",
@@ -95,11 +88,6 @@
                 "name": "Instagram",
                 "url": "#",
                 "icon": "📸"
-            },
-            {
-                "name": "Email",
-                "url": "mailto:mo@modevz.ca",
-                "icon": "✉️"
             }
         ]
     }

@@ -1,7 +1,6 @@
 // SocialMediaLinks.js
 import React from 'react';
 import {
-  FaSquareEnvelope,
   FaCalendarDay,
   FaLinkedin,
   FaGithub,
@@ -19,7 +18,6 @@ import {
 } from 'react-icons/fa6';
 
 const contactLinks = [
-  { icon: <FaSquareEnvelope />, url: 'mailto:joshuax47@gmail.com' },
   { icon: <FaCalendarDay />, url: 'https://modevz.ca/book' },
   { icon: <FaLinkedin />, url: 'https://linkedin.com/in/joxavier-3299/' },
   { icon: <FaGithub />, url: 'https://github.com/joxavier' },

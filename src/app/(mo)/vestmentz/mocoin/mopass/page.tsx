@@ -58,7 +58,7 @@ export default async function MoPassReturnPage({ searchParams }: { searchParams:
           <Link href="/vestmentz/mocoin#MoPass" className="rounded-full bg-gradient-to-r from-[#3ca5de] to-[#8743f7] px-6 py-3 font-bold">
             {outcome.status === "complete" ? "Back to MoCoin" : "Set up MoPass"}
           </Link>
-          <Link href="/vestmentz/mocoin/strategicReserve" className="rounded-full border-2 border-white/40 px-6 py-3 font-bold">
+          <Link href="/vestmentz/mocoin#reserve" className="rounded-full border-2 border-white/40 px-6 py-3 font-bold">
             Strategic Reserve
           </Link>
         </div>

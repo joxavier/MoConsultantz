@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { LISTED_PAGES, OTHER_SITES, SITE_URL } from "@/lib/siteMap";
+import { OTHER_SITES, SITEMAP_PAGES, SITE_URL } from "@/lib/siteMap";
 
 // Every public Mo page, subdomains included (src/lib/siteMap.ts), plus the
 // articles. Listing subdomain URLs here is fine for Google when modevz.ca is
@@ -16,9 +16,9 @@ const PRIORITY: Record<string, number> = {
 const ARTICLES = ["/feed/3", "/feed/6", "/feed/11", "/feed/12", "/articles/tech-adoption-cycle"];
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const pages = LISTED_PAGES.filter((page) => !page.url.includes("#")).map((page) => ({
+  const pages = SITEMAP_PAGES.filter((page) => !page.url.includes("#")).map((page) => ({
     url: page.url,
-    changeFrequency: page.route === "vestmentz/mocoin/strategicReserve" ? ("daily" as const) : ("monthly" as const),
+    changeFrequency: page.route === "vestmentz/mocoin" ? ("daily" as const) : ("monthly" as const),
     priority: PRIORITY[page.route] ?? 0.7,
   }));
   return [

@@ -124,7 +124,7 @@ export function MoCoinStats() {
         <Link href="/vestmentz/mocoin" className="rounded-full bg-white px-6 py-3 text-sm font-semibold text-[var(--h-ink)] transition-opacity hover:opacity-85">
           About MoCoin
         </Link>
-        <Link href="/vestmentz/mocoin/strategicReserve" className="rounded-full border border-white/40 px-6 py-3 text-sm font-semibold text-white hover:bg-white/10">
+        <Link href="/vestmentz/mocoin#reserve" className="rounded-full border border-white/40 px-6 py-3 text-sm font-semibold text-white hover:bg-white/10">
           Strategic Reserve
         </Link>
         <Link href="/vestmentz/mocoin#MoPass" className="rounded-full border border-white/40 px-6 py-3 text-sm font-semibold text-white hover:bg-white/10">

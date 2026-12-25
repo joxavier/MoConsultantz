@@ -242,9 +242,9 @@ export default function Unsubscribe() {
                     lineHeight: '1.6'
                   }}
                 >
-                  We'd love to hear your feedback. Email us at{' '}
+                  We'd love to hear your feedback.{' '}
                   <a 
-                    href="mailto:contact@modevz.ca"
+                    href="https://modevz.ca/book"
                     style={{
                       color: '#4a9eff',
                       textDecoration: 'none',
@@ -253,7 +253,7 @@ export default function Unsubscribe() {
                     onMouseEnter={(e) => e.currentTarget.style.textDecoration = 'underline'}
                     onMouseLeave={(e) => e.currentTarget.style.textDecoration = 'none'}
                   >
-                    contact@modevz.ca
+                    Book a quick call
                   </a>
                   {' '}to let us know how we can improve.
                 </p>

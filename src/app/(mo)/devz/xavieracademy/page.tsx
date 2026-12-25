@@ -1,11 +1,10 @@
 "use client"
 import React, { useState, useEffect } from 'react';
-import { ArrowRight, BookOpen, Blocks, Briefcase, Calendar, Check, Code2, GraduationCap, Hammer, Mail, Rocket, ShieldCheck, Workflow } from 'lucide-react';
+import { ArrowRight, BookOpen, Blocks, Briefcase, Calendar, Check, Code2, GraduationCap, Hammer, Rocket, ShieldCheck, Workflow } from 'lucide-react';
 
 // Pages on xavieracademy.modevz.ca are rewritten under /devz/xavieracademy by the
 // middleware, so links to the rest of the site must be absolute.
 import { BOOKING_URL } from "@/lib/consulting";
-const WAITLIST_MAILTO = "mailto:josh@modevz.ca?subject=Xavier%20Academy%20Waitlist&body=Hi%20Josh%2C%0A%0AI'd%20like%20to%20join%20the%20Xavier%20Academy%20waitlist.%0A%0ATrack%20I'm%20interested%20in%3A%20%0AMy%20current%20experience%3A%20";
 
 const AcademyLogo = () => (
   <div className="flex flex-col items-center mb-10">
@@ -113,8 +112,8 @@ export default function XavierAcademyPage() {
               cybersecurity, and Web3, taught by the team behind MoDevz.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <a href={WAITLIST_MAILTO} className="bg-amber-400 text-black px-8 py-4 rounded-lg font-semibold text-lg hover:bg-amber-300 hover:scale-105 transition-all duration-300 shadow-lg shadow-amber-500/20">
-                Join the Waitlist
+              <a href={BOOKING_URL} target="_blank" rel="noopener noreferrer" className="bg-amber-400 text-black px-8 py-4 rounded-lg font-semibold text-lg hover:bg-amber-300 hover:scale-105 transition-all duration-300 shadow-lg shadow-amber-500/20">
+                Book a Call
                 <ArrowRight className="w-5 h-5 ml-2 inline" />
               </a>
               <a href="#tracks" className="border-2 border-amber-400/70 text-white px-8 py-4 rounded-lg font-semibold text-lg hover:bg-amber-400 hover:text-black transition-all duration-300">
@@ -216,15 +215,11 @@ export default function XavierAcademyPage() {
             Be First in the Door
           </h2>
           <p className="text-lg text-gray-300 max-w-2xl mx-auto mb-10 leading-relaxed">
-            Enrollment is opening soon. Join the waitlist to hear about the first cohort, or book a call
-            to talk through which track fits your goals.
+            Enrollment is opening soon. Book a call to hear about the first cohort and talk through
+            which track fits your goals.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <a href={WAITLIST_MAILTO} className="inline-flex items-center justify-center bg-amber-400 text-black px-8 py-4 rounded-lg font-semibold text-lg hover:bg-amber-300 transition-all duration-300">
-              <Mail className="w-5 h-5 mr-2" />
-              Join the Waitlist
-            </a>
-            <a href={BOOKING_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center border-2 border-white/70 text-white px-8 py-4 rounded-lg font-semibold text-lg hover:bg-white hover:text-black transition-all duration-300">
+            <a href={BOOKING_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center justify-center bg-amber-400 text-black px-8 py-4 rounded-lg font-semibold text-lg hover:bg-amber-300 transition-all duration-300">
               <Calendar className="w-5 h-5 mr-2" />
               Book a Call
             </a>
