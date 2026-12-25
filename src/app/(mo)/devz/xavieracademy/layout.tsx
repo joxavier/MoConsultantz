@@ -10,8 +10,6 @@ export const metadata: Metadata = {
     url: "https://xavieracademy.modevz.ca",
     siteName: "Xavier Academy",
   },
-  // Keep out of search results until the academy launches.
-  robots: { index: false, follow: false },
 };
 
 export default function XavierAcademyLayout({ children }: { children: React.ReactNode }) {

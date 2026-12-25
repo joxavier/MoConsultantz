@@ -51,6 +51,24 @@ export default async function middleware(req: NextRequest) {
     return NextResponse.next();
   }
 
+  // MoVestmentz is one page: MoCoin with its Strategic Reserve. The old
+  // MoVestmentz and Strategic Reserve pages redirect there for good.
+  const mocoinHost = ["vestmentz", "hodl", "whitepaper", "mocoin"].includes(currentHost);
+  const trimmed = path.length > 1 ? path.replace(/\/+$/, "") : path;
+  if (trimmed === "/vestmentz/mocoin/strategicReserve" || (mocoinHost && trimmed === "/strategicReserve")) {
+    return NextResponse.redirect(new URL(mocoinHost ? "/#reserve" : "/vestmentz/mocoin#reserve", req.url), 308);
+  }
+  if (trimmed === "/vestmentz") {
+    return NextResponse.redirect(new URL(mocoinHost ? "/" : "/vestmentz/mocoin", req.url), 308);
+  }
+
+  // The Team page is hidden for now (a temporary redirect, so it can return).
+  // On moconsultantz.com and consultantz.* the MoConsultantz page is "/".
+  const consultantzHost = currentHost === "consultantz" || hostname === "moconsultantz.com" || hostname === "www.moconsultantz.com";
+  if (trimmed === "/consultantz/team" || (consultantzHost && trimmed === "/team")) {
+    return NextResponse.redirect(new URL(consultantzHost ? "/" : "/consultantz", req.url), 307);
+  }
+
   // MoOS is now part of the home page.
   if (path === "/moos" || path === "/moos/") {
     return NextResponse.redirect(new URL("/#mo", req.url), 308);
@@ -79,10 +97,9 @@ export default async function middleware(req: NextRequest) {
   }
 
   if (currentHost == "vestmentz" || currentHost == "hodl" || currentHost == "whitepaper" || currentHost == "mocoin") {
-    // Full site paths (e.g. /vestmentz/mocoin/strategicReserve, or the
-    // breadcrumb link to /vestmentz) are served as they are; only short paths
-    // like /strategicReserve get the MoCoin prefix.
-    if (path === "/vestmentz" || path.startsWith("/vestmentz/")) return NextResponse.next();
+    // Full site paths (e.g. /vestmentz/mocoin/clients) are served as they
+    // are; only short paths like /clients get the MoCoin prefix.
+    if (path.startsWith("/vestmentz/")) return NextResponse.next();
     url.pathname = `/vestmentz/mocoin${url.pathname}`;
     return NextResponse.rewrite(url);
   }

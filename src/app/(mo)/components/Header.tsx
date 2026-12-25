@@ -185,7 +185,7 @@ const Header = () => {
                         {/* MoVestmentz Column */}
                         <div>
                             <Link 
-                                href="/vestmentz" 
+                                href="/vestmentz/mocoin" 
                                 onClick={closeDropdown}
                                 style={{ textDecoration: 'none' }}
                             >
@@ -388,7 +388,7 @@ const Header = () => {
 
                         {/* Mobile MoVestmentz */}
                         <div style={{ marginBottom: '25px' }}>
-                            <Link href="/vestmentz" onClick={toggleMenu} style={{ textDecoration: 'none' }}>
+                            <Link href="/vestmentz/mocoin" onClick={toggleMenu} style={{ textDecoration: 'none' }}>
                                 <h3 style={{
                                     fontSize: '1.3em',
                                     marginBottom: '15px',
