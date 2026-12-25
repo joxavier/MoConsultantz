@@ -56,6 +56,13 @@ export default async function middleware(req: NextRequest) {
     return NextResponse.redirect(new URL("/#mo", req.url), 308);
   }
 
+  // So is About Us. On other hosts (subdomains, moconsultantz.com) it goes to
+  // modevz.ca, since their "/" is a different page.
+  if (path === "/about" || path === "/about/" || path === "/consultantz/about") {
+    const onMain = hostname === "modevz.ca" || hostname === "modevz.com" || hostname.startsWith("localhost");
+    return NextResponse.redirect(new URL("/#about", onMain ? req.url : "https://modevz.ca"), 308);
+  }
+
   if (path.startsWith("/feed") || path.startsWith("/moos")) {
       return NextResponse.rewrite(new URL(`${path}${url.search}`, req.url));
     }

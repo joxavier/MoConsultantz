@@ -81,17 +81,13 @@ const ComingSoon: React.FC<{ article: Article; formatDate: (date: string) => str
         ← Back to Feed
       </Link>
       <article className="overflow-hidden rounded-2xl border border-white/20 bg-white/10 shadow-xl backdrop-blur-md">
-        {article.imageUrl && (
-          <div className="relative">
-            <img src={article.imageUrl} alt="" className="h-56 w-full object-cover opacity-60 md:h-72" />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
-            <span className="absolute left-6 top-6 rounded-full border border-amber-300/50 bg-amber-400/20 px-3 py-1 text-sm font-semibold text-amber-100 backdrop-blur">
-              Coming {formatDate(article.date)}
-            </span>
-          </div>
-        )}
+        {/* The cover in full, as on the published article. */}
+        {article.imageUrl && <img src={article.imageUrl} alt={article.title} className="block h-auto w-full" />}
         <div className="p-6 md:p-10">
-          <p className="text-sm font-semibold uppercase tracking-[0.18em] text-blue-200">Preview</p>
+          <span className="inline-block rounded-full border border-amber-300/50 bg-amber-400/20 px-3 py-1 text-sm font-semibold text-amber-100">
+            Coming {formatDate(article.date)}
+          </span>
+          <p className="mt-5 text-sm font-semibold uppercase tracking-[0.18em] text-blue-200">Preview</p>
           <h1 className="mt-3 text-3xl font-bold leading-tight text-white md:text-5xl">{article.title}</h1>
           <p className="mt-4 text-blue-200">
             By <AuthorByline author={article.author} /> · Publishing {formatDate(article.date)}
