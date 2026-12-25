@@ -43,7 +43,7 @@ export function MoIdCard() {
           <div className="mt-5">
             <WalletSignInButton
               label="Sign in with your wallet"
-              className="rounded-full bg-[var(--h-ink)] px-6 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-85 disabled:opacity-60"
+              className="rounded-full bg-mo-gradient px-6 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:opacity-60"
               errorClassName="mt-2 text-sm text-red-600"
             />
           </div>
