@@ -83,18 +83,26 @@ export const cookieOptions = (maxAge: number, host?: string | null) => ({
 
 // ---------- session ----------
 
-// e: email (verified by code), w: wallet address (verified by signature).
-export type MoSession = { e?: string; w?: string; x: number };
+// e: email (verified by code); w: Solana wallet; sui / xrp: Sui and XRP
+// Ledger wallets (each verified by signature). Also written by Blot
+// (blot.modevz.ca) with the same secret, so one sign-in covers both sites.
+export type MoSession = { e?: string; w?: string; sui?: string; xrp?: string; x: number };
+
+export type WalletChain = "solana" | "sui" | "xrp";
 
 export const readSession = (token: string | undefined) => verifyToken<MoSession>(token);
 
 // Adds identities to the current session (or starts one) and renews it.
-export function createSession(current: MoSession | null, add: { email?: string; wallet?: string }) {
+export function createSession(current: MoSession | null, add: { email?: string; wallet?: string; sui?: string; xrp?: string }) {
   const session: MoSession = { x: now() + SESSION_TTL_SECONDS };
   const email = add.email ?? current?.e;
   const wallet = add.wallet ?? current?.w;
+  const sui = add.sui ?? current?.sui;
+  const xrp = add.xrp ?? current?.xrp;
   if (email) session.e = email;
   if (wallet) session.w = wallet;
+  if (sui) session.sui = sui;
+  if (xrp) session.xrp = xrp;
   return signToken(session);
 }
 
@@ -109,7 +117,8 @@ export function isWalletAddress(value: unknown): value is string {
   }
 }
 
-type WalletChallenge = { w: string; n: string; d: string; i: number; x: number };
+// c: the chain (absent = Solana, as before).
+type WalletChallenge = { w: string; c?: WalletChain; n: string; d: string; i: number; x: number };
 
 // The exact text the wallet signs, in Sign-In With Solana format (EIP-4361
 // adapted for Solana). Phantom and other wallets parse a message that opens
@@ -118,6 +127,18 @@ type WalletChallenge = { w: string; n: string; d: string; i: number; x: number }
 // It is rebuilt from the signed challenge cookie when checking the signature,
 // so the browser can't swap in a different message.
 export function walletMessage(challenge: Omit<WalletChallenge, "x"> & { x: number }) {
+  // Sui and XRP wallets show a plain message (the format Blot uses).
+  if (challenge.c === "sui" || challenge.c === "xrp") {
+    return [
+      `Mo ID ${challenge.c === "sui" ? "Sui" : "XRP Ledger"} Sign-In`,
+      `Site: ${challenge.d}`,
+      `Address: ${challenge.w}`,
+      `Nonce: ${challenge.n}`,
+      `Issued At: ${new Date(challenge.i * 1000).toISOString()}`,
+      `Expiration Time: ${new Date(challenge.x * 1000).toISOString()}`,
+      "Sign in to Mo and Blot. This signature will not move funds.",
+    ].join("\n");
+  }
   return [
     `${challenge.d} wants you to sign in with your Solana account:`,
     challenge.w,
@@ -133,10 +154,11 @@ export function walletMessage(challenge: Omit<WalletChallenge, "x"> & { x: numbe
   ].join("\n");
 }
 
-export function createWalletChallenge(wallet: string, host: string | null | undefined) {
+export function createWalletChallenge(wallet: string, host: string | null | undefined, chain: WalletChain = "solana") {
   const issued = now();
   const challenge: WalletChallenge = {
     w: wallet,
+    ...(chain === "solana" ? {} : { c: chain }),
     n: randomBytes(16).toString("hex"), // letters and digits only, as SIWS requires
     d: hostOf(host) || "modevz.ca",
     i: issued,

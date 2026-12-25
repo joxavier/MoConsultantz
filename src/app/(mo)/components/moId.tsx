@@ -12,6 +12,7 @@ export type MoSessionInfo = {
   configured: boolean;
   signedIn: boolean;
   wallet?: string | null;
+  wallets?: { solana: string | null; sui: string | null; xrp: string | null };
   email?: string | null;
   ankAccount?: string | null;
   holder?: HolderStatus | null;
@@ -82,7 +83,26 @@ async function postJson(url: string, body?: object) {
   return data;
 }
 
-export async function signInWithWallet() {
+export type WalletChain = 'solana' | 'sui' | 'xrp';
+
+export const CHAIN_LABELS: Record<WalletChain, { name: string; wallets: string }> = {
+  solana: { name: 'Solana', wallets: 'Phantom, Solflare, Backpack' },
+  sui: { name: 'Sui', wallets: 'Slush, Suiet, OKX Wallet' },
+  xrp: { name: 'XRP Ledger', wallets: 'GemWallet' },
+};
+
+// Sui and XRP go through moIdChains.ts, loaded on first use.
+async function signInWithOtherChain(chain: 'sui' | 'xrp') {
+  const chains = await import('./moIdChains');
+  const challenge = async (wallet: string) => (await postJson('/api/mo/auth/wallet/challenge', { wallet, chain })).message as string;
+  const signed = chain === 'sui' ? await chains.signWithSui(challenge) : await chains.signWithXrp(challenge);
+  await postJson('/api/mo/auth/wallet/verify', { signature: signed.signature, publicKey: signed.publicKey });
+  announceChange();
+  return true;
+}
+
+export async function signInWithWallet(chain: WalletChain = 'solana') {
+  if (chain !== 'solana') return signInWithOtherChain(chain);
   const provider = findProvider();
   if (!provider) {
     if (/Android|iPhone|iPad/i.test(navigator.userAgent)) {
@@ -116,6 +136,7 @@ export function WalletSignInButton({
   errorClassName = 'mt-2 text-sm text-red-400',
   reloadOnSuccess = false,
   onSignedIn,
+  chains = ['solana'],
 }: {
   className?: string;
   label?: string;
@@ -123,15 +144,20 @@ export function WalletSignInButton({
   // For server-rendered pages that read the session themselves.
   reloadOnSuccess?: boolean;
   onSignedIn?: () => void | Promise<void>;
+  // More than one: the button first asks which chain (Blot's choice of
+  // Solana, Sui or XRP Ledger).
+  chains?: WalletChain[];
 }) {
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<WalletChain | null>(null);
+  const [choosing, setChoosing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const onClick = async () => {
-    setBusy(true);
+  const start = async (chain: WalletChain) => {
+    setBusy(chain);
     setError(null);
     try {
-      if (await signInWithWallet()) {
+      if (await signInWithWallet(chain)) {
+        setChoosing(false);
         if (onSignedIn) await onSignedIn();
         if (reloadOnSuccess) window.location.reload();
       }
@@ -139,15 +165,42 @@ export function WalletSignInButton({
       // A wallet's "user rejected" error isn't worth showing.
       if (err?.code !== 4001) setError(err?.message || 'Sign-in failed. Please try again.');
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
 
   return (
     <div>
-      <button type="button" onClick={onClick} disabled={busy} className={className}>
-        {busy ? 'Check your wallet…' : label}
+      <button
+        type="button"
+        onClick={() => (chains.length > 1 ? setChoosing((open) => !open) : start(chains[0]))}
+        disabled={busy !== null}
+        aria-expanded={chains.length > 1 ? choosing : undefined}
+        className={className}
+      >
+        {busy && chains.length === 1 ? 'Check your wallet…' : label}
       </button>
+      {choosing && (
+        <div role="group" aria-label="Choose a wallet" className="mt-3 grid gap-2">
+          {chains.map((chain) => (
+            <button
+              key={chain}
+              type="button"
+              onClick={() => start(chain)}
+              disabled={busy !== null}
+              data-chain={chain}
+              className="flex min-h-[52px] items-center justify-between gap-3 rounded-xl border border-current/20 px-4 py-2 text-left opacity-90 transition-opacity hover:opacity-100 disabled:opacity-50"
+              style={{ borderColor: 'color-mix(in srgb, currentColor 25%, transparent)' }}
+            >
+              <span>
+                <span className="block font-semibold">{CHAIN_LABELS[chain].name}</span>
+                <span className="block text-xs opacity-70">{CHAIN_LABELS[chain].wallets}</span>
+              </span>
+              <span className="shrink-0 text-sm">{busy === chain ? 'Check your wallet…' : '→'}</span>
+            </button>
+          ))}
+        </div>
+      )}
       {error && (
         <p role="alert" className={errorClassName}>
           {error}

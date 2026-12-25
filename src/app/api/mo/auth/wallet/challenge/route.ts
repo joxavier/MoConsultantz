@@ -6,9 +6,9 @@ import {
   cookieOptions,
   createWalletChallenge,
   isAuthConfigured,
-  isWalletAddress,
   rateLimited,
 } from "@/lib/moAuth";
+import { isChainAddress, normalizeAddress, normalizeChain } from "@/lib/moChains";
 
 // Step 1 of wallet sign-in: the message for the wallet to sign. The challenge
 // (wallet, nonce, domain, times) goes back in a signed cookie.
@@ -21,12 +21,14 @@ export async function POST(req: Request) {
   }
 
   const body = await req.json().catch(() => null);
-  if (!isWalletAddress(body?.wallet)) {
-    return NextResponse.json({ error: "That isn't a Solana wallet address." }, { status: 400 });
+  const chain = normalizeChain(body?.chain ?? "solana");
+  const wallet = chain ? normalizeAddress(chain, body?.wallet) : null;
+  if (!chain || !wallet || !isChainAddress(chain, wallet)) {
+    return NextResponse.json({ error: "That isn't a valid wallet address." }, { status: 400 });
   }
 
   const host = req.headers.get("host");
-  const { token, message } = createWalletChallenge(body.wallet, host);
+  const { token, message } = createWalletChallenge(wallet, host, chain);
   const response = NextResponse.json({ message });
   response.cookies.set(WALLET_CHALLENGE_COOKIE, token, cookieOptions(WALLET_CHALLENGE_TTL_SECONDS, host));
   return response;
