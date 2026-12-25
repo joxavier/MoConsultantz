@@ -24,7 +24,7 @@ export const MO_BRANCHES = [
     title: "MoVestmentz",
     description:
       "Next-gen finance for the modern entrepreneur, bridging traditional business and the future of money with blockchain, digital assets, and innovative financing tools that open opportunities once reserved for the few.",
-    link: "/vestmentz",
+    link: "/vestmentz/mocoin",
   },
 ];
 

@@ -3,14 +3,45 @@ import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, CheckCircle2, Info, Lock, Mail, ShieldCheck } from 'lucide-react';
 import AnkLogo from '../AnkLogo';
-import { WalletSignInButton, signOutOfMo, useMoSession } from '../../../components/moId';
+import { WalletSignInButton, useMoSession, type WalletChain } from '../../../components/moId';
+import { safeNext } from '@/lib/ankLinks';
 
-// Passwordless sign-in. An account holder (the "Ank Accounts" sheet tab) gets
-// a one-time code by email; anyone else is added to the launch newsletter.
-// Web3 login: a wallet linked to an account signs in through Mo ID, the
-// sign-in shared with MoOS and the Strategic Reserve. See src/lib/ankAuth.ts,
-// src/lib/moAuth.ts and /api/ank/auth/*.
+// Sign-in for Ank and every Mo site (src/lib/ankLinks.ts). Google: any
+// Google account signs in to Mo ID with its verified email (./google and
+// /api/mo/auth/google); one that is an Ank account's email opens it. Email: an Ank
+// account holder (the "Ank Accounts" sheet tab) gets a one-time code; anyone
+// else is added to the launch newsletter. Wallet: any Solana, Sui or XRP
+// Ledger wallet signs in to Mo ID, shared across .modevz.ca; one linked to an
+// Ank account also opens that account. Afterwards the visitor goes back to
+// ?next= (a Mo page, checked by safeNext) or to their account page. See
+// src/lib/ankAuth.ts, src/lib/moAuth.ts and /api/ank/auth/*.
 type Step = "email" | "code" | "waitlist";
+
+const ALL_CHAINS: WalletChain[] = ["solana", "sui", "xrp"];
+
+// Where the Google step runs. On *.modevz.ca it's modevz.ca, Google's
+// registered return address, and the cookie set there covers every
+// *.modevz.ca site; `next` must then be absolute. Elsewhere (local, previews)
+// it runs on this host.
+function googleSignInHref(destination: string) {
+  const { hostname, origin } = window.location;
+  if (hostname === "modevz.ca" || hostname.endsWith(".modevz.ca")) {
+    return `https://modevz.ca/devz/ank/signin/google?next=${encodeURIComponent(new URL(destination, origin).toString())}`;
+  }
+  const bridge = hostname.startsWith("ank.") ? "/signin/google" : "/devz/ank/signin/google";
+  return `${bridge}?next=${encodeURIComponent(destination)}`;
+}
+
+function GoogleIcon() {
+  return (
+    <svg viewBox="0 0 48 48" className="w-4 h-4" aria-hidden="true">
+      <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+      <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.9 1.2 8 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+      <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+    </svg>
+  );
+}
 
 const inputClass =
   "w-full bg-black/40 border border-white/10 rounded-lg px-4 py-3 text-white placeholder-gray-500 focus:outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/30 transition";
@@ -33,25 +64,32 @@ export default function AnkSignInPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const { session, refresh } = useMoSession();
-  const [walletNotice, setWalletNotice] = useState<string | null>(null);
+  const { session } = useMoSession();
+  // Where to go once signed in: the page that sent the visitor here, or
+  // their account (identity) page.
+  // null until read from the URL, so nothing redirects before it's known.
+  const [next, setNext] = useState<string | null>(null);
+  const destination = next ?? "/account";
+  const [googleHref, setGoogleHref] = useState<string | null>(null);
 
-  // Already signed in to an Ank account through Mo ID (email or wallet).
   useEffect(() => {
-    if (session?.ankAccount) window.location.assign("/account");
-  }, [session?.ankAccount]);
+    const params = new URLSearchParams(window.location.search);
+    // "/account" is the account page on ank.* (and locally); on modevz.ca,
+    // where Google errors land, it's Ank's absolute address.
+    const host = window.location.hostname;
+    const accountPage = host.startsWith("ank.") || !host.includes(".") ? "/account" : "https://ank.modevz.ca/account";
+    const target = safeNext(params.get("next")) ?? accountPage;
+    setNext(target);
+    setGoogleHref(googleSignInHref(target));
+    if (params.get("error")) setError("Google sign-in didn't complete. Please try again, or use your email or a wallet.");
+  }, []);
 
-  const afterWalletSignIn = async () => {
-    const data = await fetch("/api/mo/session", { cache: "no-store" }).then((response) => response.json());
-    if (data.ankAccount) {
-      window.location.assign("/account");
-    } else {
-      setWalletNotice(
-        "That wallet isn't linked to an Ank account yet. Sign in with your email once and link it from your account page; after that the wallet signs you in.",
-      );
-      await refresh();
-    }
-  };
+  // Already signed in (email or wallet): carry on.
+  useEffect(() => {
+    if (session?.signedIn && next) window.location.assign(next);
+  }, [session?.signedIn, next]);
+
+  const afterWalletSignIn = () => window.location.assign(destination);
 
   const requestCode = async (event?: React.FormEvent) => {
     event?.preventDefault();
@@ -76,8 +114,8 @@ export default function AnkSignInPage() {
     setNotice(null);
     try {
       await post("/api/ank/auth/verify", { code });
-      // A full page load, so the account page is rendered with the new session.
-      window.location.assign("/account");
+      // A full page load, so the next page is rendered with the new session.
+      window.location.assign(destination);
     } catch (err: any) {
       setError(err.message);
       setBusy(false);
@@ -161,8 +199,21 @@ export default function AnkSignInPage() {
           ) : (
             <>
               <h1 className="text-2xl font-black tracking-tight text-white mb-1">Sign in</h1>
-              <p className="text-sm text-gray-400 mb-8">No password needed. We&apos;ll email you a one-time code.</p>
+              <p className="text-sm text-gray-400 mb-8">One sign-in for Ank and every Mo site. No password: use Google, a one-time code by email, or a wallet.</p>
 
+              <a
+                href={googleHref ?? undefined}
+                aria-disabled={!googleHref}
+                className="w-full inline-flex items-center justify-center gap-3 bg-white text-slate-900 font-semibold py-3 rounded-lg hover:bg-gray-100 transition-colors"
+              >
+                <GoogleIcon />
+                Continue with Google
+              </a>
+              <div className="my-6 flex items-center gap-3 text-xs uppercase tracking-widest text-gray-500">
+                <span className="h-px flex-1 bg-white/10" />
+                or
+                <span className="h-px flex-1 bg-white/10" />
+              </div>
               <form onSubmit={requestCode} className="space-y-5">
                 <div>
                   <label htmlFor="email" className="block text-sm font-medium text-gray-200 mb-2">Business email</label>
@@ -194,22 +245,13 @@ export default function AnkSignInPage() {
               </div>
 
               <WalletSignInButton
+                chains={ALL_CHAINS}
                 label="Continue with wallet"
                 onSignedIn={afterWalletSignIn}
                 className="w-full inline-flex items-center justify-center gap-2 border border-white/20 text-white font-semibold py-3 rounded-lg hover:bg-white/10 transition-colors disabled:opacity-60"
                 errorClassName="mt-3 text-sm text-red-300"
               />
-              {walletNotice && (
-                <div role="status" className="mt-3 text-sm text-gray-300">
-                  <p>{walletNotice}</p>
-                  {session?.wallet && (
-                    <button type="button" onClick={() => signOutOfMo().then(() => setWalletNotice(null))} className="mt-2 text-emerald-300 hover:text-emerald-200">
-                      Use a different wallet
-                    </button>
-                  )}
-                </div>
-              )}
-              <p className="mt-3 text-center text-xs text-gray-500">Phantom, Solflare or Backpack. Same sign-in as MoOS and the MoCoin Strategic Reserve.</p>
+              <p className="mt-3 text-center text-xs text-gray-500">Solana, Sui or XRP Ledger wallets. Signs you in across Mo, the MoCoin Strategic Reserve and Blot.</p>
 
               <div className="mt-8 pt-6 border-t border-white/10 flex items-start gap-3 text-sm text-gray-400">
                 <Info className="w-4 h-4 flex-shrink-0 mt-0.5" />
@@ -223,7 +265,7 @@ export default function AnkSignInPage() {
 
         <div className="mt-8 flex items-center justify-center gap-6 text-xs text-gray-500">
           <span className="flex items-center gap-1.5"><Lock className="w-3.5 h-3.5" />Encrypted connection</span>
-          <span className="flex items-center gap-1.5"><ShieldCheck className="w-3.5 h-3.5" />Email or wallet verification</span>
+          <span className="flex items-center gap-1.5"><ShieldCheck className="w-3.5 h-3.5" />Google, email or wallet verification</span>
         </div>
       </div>
     </div>

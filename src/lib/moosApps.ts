@@ -13,7 +13,7 @@ export const MO_APPS: MoApp[] = [
   {
     name: "Strategic Reserve",
     description: "The assets backing MoCoin, at live prices. Holders sign in for the Watchlist and Overview.",
-    link: "https://mocoin.modevz.ca/strategicReserve",
+    link: "https://mocoin.modevz.ca/#reserve",
     isActive: true,
     category: "ecosystem",
   },

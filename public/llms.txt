@@ -7,19 +7,22 @@ MoConsultantz provides business and technology strategy with hands-on implementa
 ## Primary pages
 
 - https://modevz.ca/technical-consulting — Technical consulting services, common use cases, and booking.
-- https://modevz.ca/plans — Fixed-scope technical consulting plans.
-- https://modevz.ca/plans/technical-clarity — 5,000 MoCoin Technical Clarity Sprint.
-- https://modevz.ca/plans/growth-systems — 10,000 MoCoin Growth Systems Build.
-- https://modevz.ca/plans/digital-transformation — 20,000 MoCoin Digital Transformation Partnership.
+- https://modevz.ca/plans — Fixed-scope technical consulting plans: the 5,000 MoCoin Technical Clarity Sprint, the 10,000 MoCoin Growth Systems Build and the 20,000 MoCoin Digital Transformation Partnership.
 - https://modevz.ca/consultantz — Business strategy and technical implementation services.
 - https://modevz.ca/devz — Software development, automation, cybersecurity, and digital solutions.
 - https://modevz.ca/vestmentz/smart-contracts — Smart contract development, token launch engineering, and Web3 integration on Solana and EVM chains.
-- https://modevz.ca/vestmentz/mocoin — MoCoin, MoDevz's Solana token (mint HHVmXazRvA3VdciVG4ayE7vjgUFUn12t5r7vYm2BJ258): live price and market cap, how to buy on Raydium, MoPass tiers and FAQ.
-- https://modevz.ca/vestmentz/mocoin/strategicReserve — The MoCoin Strategic Reserve: every stock, crypto and cash holding backing MoCoin at live prices, MoCoin market cap, reserve backing, related articles and FAQ.
+- https://modevz.ca/vestmentz/mocoin — MoVestmentz: MoCoin, MoDevz's Solana token (mint HHVmXazRvA3VdciVG4ayE7vjgUFUn12t5r7vYm2BJ258): live price and market cap, how to buy on Raydium, MoPass tiers, the live Strategic Reserve backing it (every stock, crypto and cash holding at live prices, reserve backing) and FAQ. https://modevz.ca/vestmentz/mocoin#reserve jumps to the reserve.
 - https://modevz.ca/start — A short assessment that matches a visitor's goal, budget, and timeline to the right MoDevz service or plan.
 - https://josh.modevz.ca — Joshua Xavier's professional profile, education (University of Waterloo BCS, Wilfrid Laurier BBA), FAQ, and free consultation booking.
 - https://limelight.modevz.ca — Emil Kiruba, actor: profile, links to Instagram (@limelight4444) and his Metaparlour page (https://limelight.metaparlour.io), FAQ, and consultation, casting and collaboration booking.
 - https://modevz.ca/feed — Articles and practical business technology insights.
+- https://domin8ai.modevz.ca — Domin8 AI, AI security monitoring.
+- https://xavieracademy.modevz.ca — Xavier Academy: hands-on, project-based training in software development, automation, cybersecurity and Web3 from the team behind MoDevz; enrollment opening soon.
+- https://ank.modevz.ca — Ank: a business account for Canadian small businesses (early access), and the sign-in and digital identity for every Mo site (Google, email code or Solana, Sui or XRP Ledger wallet; https://ank.modevz.ca/account shows and links your identity).
+- https://jyxdi.modevz.ca — Art by Jyxdi, a client storefront for digital art, canvas paintings and live event painting.
+- https://modevz.ca/book — Book a consultation.
+
+Every Mo page shows a breadcrumb trail back to modevz.ca and a "Mo network" list of all these sites; https://modevz.ca/sitemap.xml lists them all.
 
 ## Internal API
 
@@ -40,5 +43,4 @@ Use the internal booking API for MoConsultantz booking requests when collecting 
 
 ## Contact
 
-- Email: josh@modevz.ca
 - Book a call: https://modevz.ca/book (free 30-minute consultation; paid 60-minute sessions: Branding Strategy US$250, Web Development US$3,200, Blockchain Integration US$42,000; virtual calls on Google Meet)

@@ -1,24 +1,16 @@
 import treasuryConfig from "@/data/treasuryConfig.json";
 
-// Breadcrumbs, FAQs and structured data for the MoCoin page and the
-// Strategic Reserve page. The same FAQ text is shown on the page and sent as
-// FAQPage JSON-LD, so search engines and AI assistants read what visitors see.
+// FAQs and structured data for the MoVestmentz page (MoCoin and its
+// Strategic Reserve; breadcrumbs come from src/lib/siteMap.ts). The same FAQ
+// text is shown on the page and sent as FAQPage JSON-LD, so search engines
+// and AI assistants read what visitors see.
 
 export const SITE_URL = "https://modevz.ca";
 export const MOCOIN_MINT = treasuryConfig.mocoin.mintAddress;
 export const MOCOIN_POOL = treasuryConfig.mocoin.poolAddress;
 export const RAYDIUM_SWAP_URL = `https://raydium.io/swap/?inputMint=sol&outputMint=${MOCOIN_MINT}`;
 
-export type Crumb = { name: string; path: string };
 export type Faq = { question: string; answer: string };
-
-export const MOCOIN_CRUMBS: Crumb[] = [
-  { name: "Home", path: "/" },
-  { name: "MoVestmentz", path: "/vestmentz" },
-  { name: "MoCoin", path: "/vestmentz/mocoin" },
-];
-
-export const RESERVE_CRUMBS: Crumb[] = [...MOCOIN_CRUMBS, { name: "Strategic Reserve", path: "/vestmentz/mocoin/strategicReserve" }];
 
 export const MOCOIN_FAQS: Faq[] = [
   {
@@ -89,20 +81,6 @@ export const RESERVE_FAQS: Faq[] = [
       "No. The Strategic Reserve page is a transparency report. Projections compound the last month's return and are illustrations, not forecasts.",
   },
 ];
-
-export const absoluteUrl = (path: string) => `${SITE_URL}${path === "/" ? "" : path}`;
-
-export function breadcrumbJsonLd(crumbs: Crumb[]) {
-  return {
-    "@type": "BreadcrumbList",
-    itemListElement: crumbs.map((crumb, index) => ({
-      "@type": "ListItem",
-      position: index + 1,
-      name: crumb.name,
-      item: absoluteUrl(crumb.path),
-    })),
-  };
-}
 
 export function faqJsonLd(faqs: Faq[]) {
   return {

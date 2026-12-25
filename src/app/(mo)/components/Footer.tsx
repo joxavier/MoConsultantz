@@ -336,7 +336,7 @@ const handleSubscribe = async (e: React.FormEvent) => {
               Devz
             </Link>
             <Link 
-              href="/vestmentz"
+              href="/vestmentz/mocoin"
               style={{ color: '#a0a0a0', textDecoration: 'none', transition: 'color 0.3s ease' }}
               onMouseEnter={(e) => e.currentTarget.style.color = '#ffffff'}
               onMouseLeave={(e) => e.currentTarget.style.color = '#a0a0a0'}

@@ -23,7 +23,6 @@ export default function PersonalPage() {
     const contact = {
       name: "Kellman Gnanapragasam",
       company: "Mo - Where Small Business Happens",
-      email: "kellman@modevz.ca",
       phone: "+1-647-525-3344",
       website: "https://kellman.modevz.ca",
     };
@@ -32,7 +31,6 @@ export default function PersonalPage() {
 VERSION:3.0
 FN:${contact.name}
 ORG:${contact.company}
-EMAIL:${contact.email}
 TEL:${contact.phone}
 URL:${contact.website}
 END:VCARD`;
@@ -71,7 +69,6 @@ END:VCARD`;
       url: "https://www.instagram.com/kmang1998/",
       icon: "📸",
     },
-    { name: "Email", url: "mailto:kellman@modevz.ca", icon: "✉️" },
   ];
 
   let darkModeActive = useTheme().systemTheme === "dark"; //false;

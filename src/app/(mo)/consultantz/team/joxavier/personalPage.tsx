@@ -45,7 +45,6 @@ export default function PersonalPageClient({ highlights, faqs, reel }: PersonalP
     const contact = {
       name: "Joshua Xavier",
       company: "MoDevz",
-      email: "josh@modevz.ca",
       phone: "+1-647-687-1183",
       website: "https://josh.modevz.ca",
     };
@@ -54,7 +53,6 @@ export default function PersonalPageClient({ highlights, faqs, reel }: PersonalP
 VERSION:3.0
 FN:${contact.name}
 ORG:${contact.company}
-EMAIL:${contact.email}
 TEL:${contact.phone}
 URL:${contact.website}
 END:VCARD`;
