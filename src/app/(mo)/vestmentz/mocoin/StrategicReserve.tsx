@@ -8,6 +8,7 @@ import { pinnedPosts, type SubstackPost } from '@/lib/substack';
 import { RAYDIUM_SWAP_URL, RESERVE_FAQS } from '@/lib/mocoinSeo';
 import { isHolder, shortAddress, signOutOfMo, useMoSession, type MoSessionInfo } from '../../components/moId';
 import AnkSignInLink from '../../components/AnkSignInLink';
+import ReservePerps from './ReservePerps';
 import type {
   Asset,
   AssetConfig,
@@ -678,7 +679,7 @@ function NewsLink({ item, className = '' }: { item: NewsItem; className?: string
   );
 }
 
-type Tab = 'holdings' | 'markets' | 'news' | 'watchlist' | 'overview';
+type Tab = 'holdings' | 'perps' | 'markets' | 'news' | 'watchlist' | 'overview';
 
 // Shown in place of a holder-only tab until a MoCoin wallet is signed in.
 function HolderGate({ session, loading }: { session: MoSessionInfo | null; loading: boolean }) {
@@ -734,6 +735,7 @@ const HOLDER_TABS: Tab[] = ['watchlist', 'overview'];
 
 const TABS: { key: Tab; label: string }[] = [
   { key: 'holdings', label: 'Holdings' },
+  { key: 'perps', label: 'Perps' },
   { key: 'markets', label: 'Markets' },
   { key: 'news', label: 'News' },
   { key: 'watchlist', label: 'Watchlist' },
@@ -1398,6 +1400,8 @@ export default function StrategicReserve() {
               )}
             </section>
           )}
+
+          {tab === 'perps' && <ReservePerps />}
 
           {tab === 'news' && (
             <section className="space-y-3">

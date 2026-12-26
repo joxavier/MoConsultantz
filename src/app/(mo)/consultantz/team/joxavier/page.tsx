@@ -2,6 +2,11 @@ import type { Metadata } from "next";
 import personalPageData from "@/data/personalPage.json";
 import PersonalPageClient from "./personalPage";
 import { faqJsonLd, type Faq } from "../_shared/FaqSection";
+import { getHighlightReel } from "@/lib/socialReel";
+
+// Rebuilt in the background every hour, so the highlight reel follows jmojx's
+// latest views and uploads without a redeploy.
+export const revalidate = 3600;
 
 // Shown on the page and published as FAQPage structured data, so search
 // engines and AI assistants get the same answers visitors see.
@@ -58,8 +63,9 @@ export const metadata: Metadata = {
   },
 };
 
-export default function PersonalPage() {
+export default async function PersonalPage() {
   const { highlights } = personalPageData;
+  const reel = await getHighlightReel();
 
   // Structured Data Schema for Person/Professional (GEO & SEO Optimization)
   const schemaData = {
@@ -128,7 +134,7 @@ export default function PersonalPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd(FAQS)).replace(/</g, "\\u003c") }}
       />
-      <PersonalPageClient highlights={highlights} faqs={FAQS} />
+      <PersonalPageClient highlights={highlights} faqs={FAQS} reel={reel} />
     </>
   );
 }

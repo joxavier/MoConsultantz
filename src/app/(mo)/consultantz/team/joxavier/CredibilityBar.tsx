@@ -50,7 +50,9 @@ const logos: Logo[] = [
 const BASE_REPEAT = 3;
 const baseSet = Array.from({ length: BASE_REPEAT }, () => logos).flat();
 
-export function CredibilityBar() {
+// `embedded`: shown inside another section (the highlight reel), without a
+// band of its own.
+export function CredibilityBar({ embedded = false }: { embedded?: boolean } = {}) {
   const trackRef = useRef<HTMLDivElement>(null);
   const [duration, setDuration] = useState(40);
   const [imgError, setImgError] = useState(false);
@@ -67,7 +69,10 @@ export function CredibilityBar() {
   }, []);
 
   return (
-    <section className="w-full border-y border-[var(--jx-line,#e5e7eb)] bg-[var(--jx-bg,#fff)] py-10">
+    <section
+      aria-label="Previously worked with"
+      className={embedded ? "w-full" : "w-full border-y border-[var(--jx-line,#e5e7eb)] bg-[var(--jx-bg,#fff)] py-10"}
+    >
       <style jsx global>{`
         @keyframes horizontal-scroll {
           from {
