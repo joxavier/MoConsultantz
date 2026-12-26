@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { FaPlay, FaSnapchat, FaTiktok, FaYoutube } from "react-icons/fa6";
+import { FaPlay, FaSnapchat } from "react-icons/fa6";
+import { CredibilityBar } from "./CredibilityBar";
 import type { HighlightReel as Reel } from "@/lib/socialReel";
 
 const compact = new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 });
@@ -15,7 +16,8 @@ function ago(iso: string, now: string) {
   return rtf.format(-Math.round(days / 365), "year");
 }
 
-// jmojx's highlight reel (src/lib/socialReel.ts): 3 cards, hand-picked
+// The highlight reel section: the "previously worked with" logos, then
+// jmojx's reel (src/lib/socialReel.ts): 3 cards, hand-picked
 // Snapchat Spotlights first, then his most popular / trending YouTube videos,
 // picked automatically. Each card plays in place when tapped.
 // A swipeable row on phones, three across from tablet size up.
@@ -58,31 +60,23 @@ export default function HighlightReel({ reel }: { reel: Reel }) {
   const [playing, setPlaying] = useState<string | null>(null);
   const pinned = reel.featuredSpotlights.slice(0, 3);
   const picks = reel.items.slice(0, Math.max(0, 3 - pinned.length));
-  if (!pinned.length && !picks.length && !reel.tiktok) return null;
 
   return (
     <section aria-labelledby="reel-title" className="px-5 pb-16 sm:px-8">
       <div className="mx-auto max-w-5xl">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2
-              id="reel-title"
-              className="bg-gradient-to-r from-[#8a2be2] to-[#4169e1] bg-clip-text text-3xl font-bold text-transparent sm:text-4xl dark:from-[#b58cff] dark:to-[#7b93ff]"
-            >
-              Highlight reel
-            </h2>
-            <p className="mt-1 text-sm text-[var(--jx-muted,#6b7280)]">
-              jmojx&apos;s most popular and trending content across YouTube and Snapchat, updated automatically.
-            </p>
-          </div>
-          <a
-            href="https://www.youtube.com/@realJMOJX"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-full border border-[var(--jx-line)] px-4 py-2 text-sm font-semibold hover:bg-[var(--jx-card)]"
-          >
-            <FaYoutube className="text-[#ff0033]" /> @realJMOJX
-          </a>
+        <h2
+          id="reel-title"
+          className="mb-6 bg-gradient-to-r from-[#8a2be2] to-[#4169e1] bg-clip-text text-3xl font-bold text-transparent sm:text-4xl dark:from-[#b58cff] dark:to-[#7b93ff]"
+        >
+          Highlight reel
+        </h2>
+
+        {/* Previously worked with, on top of the media */}
+        <div className="mb-8">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-[0.15em] text-[var(--jx-muted,#6b7280)]">
+            Previously worked with
+          </p>
+          <CredibilityBar embedded />
         </div>
 
         {pinned.length + picks.length > 0 && (
@@ -145,22 +139,6 @@ export default function HighlightReel({ reel }: { reel: Reel }) {
           </ol>
         )}
 
-        {reel.tiktok && (
-          <a
-            href={reel.tiktok.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl border border-[var(--jx-line)] bg-[var(--jx-card)] px-5 py-3 text-sm hover:opacity-90"
-          >
-            <span className="inline-flex items-center gap-2 font-semibold">
-              <FaTiktok /> @{reel.tiktok.handle} on TikTok
-            </span>
-            <span className="text-[var(--jx-muted,#6b7280)]">
-              {compact.format(reel.tiktok.videos)} videos · {compact.format(reel.tiktok.likes)} likes ·{" "}
-              {compact.format(reel.tiktok.followers)} followers
-            </span>
-          </a>
-        )}
       </div>
     </section>
   );

@@ -5,9 +5,6 @@
 //   view count and publish date, no API key needed. The channel's uploads
 //   feed (latest 15), its "popular uploads" playlist and its Shorts playlist
 //   are merged so older hits and new Shorts are both in the running.
-// - TikTok (@jmojx): TikTok doesn't let a server list a profile's videos, so
-//   only the account's totals (followers, likes, videos) are shown, read from
-//   the public profile page.
 // - Snapchat: Spotlights are picked by hand (JMOJX.featuredSpotlights) and played
 //   with Snapchat's own embed, which allows any site to show it.
 // - Instagram and X have no public way to read posts or views without the
@@ -20,7 +17,6 @@
 export const JMOJX = {
   youtubeHandle: "@realJMOJX",
   youtubeChannelId: "UC6hJutD2Xj7V86jLlBUDxCw",
-  tiktok: "jmojx",
   // Hand-picked Snapchat Spotlights (Snapchat won't let a server list them)
   // that lead the 3-card reel; the automatic YouTube picks fill the rest.
   // Same pick as his BLOT streamer page.
@@ -52,11 +48,9 @@ export type ReelItem = {
   score: number;
 };
 
-export type TikTokStats = { handle: string; url: string; followers: number; likes: number; videos: number };
 
 export type HighlightReel = {
   items: ReelItem[];
-  tiktok: TikTokStats | null;
   featuredSpotlights: string[]; // Spotlight IDs
   updatedAt: string;
 };
@@ -115,18 +109,6 @@ export function pickHighlights(feeds: Omit<ReelItem, "score">[][], now = Date.no
     .slice(0, count);
 }
 
-// TikTok account totals from the profile page's embedded data.
-export function parseTikTokStats(html: string, handle: string): TikTokStats | null {
-  const stats = html.match(/"stats":\{[^}]*\}/)?.[0];
-  if (!stats) return null;
-  const num = (key: string) => Number(stats.match(new RegExp(`"${key}":(\\d+)`))?.[1] ?? NaN);
-  const followers = num("followerCount");
-  const likes = num("heartCount");
-  const videos = num("videoCount");
-  if (![followers, likes, videos].every(Number.isFinite)) return null;
-  return { handle, url: `https://www.tiktok.com/@${handle}`, followers, likes, videos };
-}
-
 async function fetchText(url: string, init: RequestInit = {}) {
   try {
     const response = await fetch(url, {
@@ -141,25 +123,17 @@ async function fetchText(url: string, init: RequestInit = {}) {
   }
 }
 
-const BROWSER = {
-  "user-agent":
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
-  "accept-language": "en-US,en;q=0.9",
-};
-
 // The reel. Never throws: a source that can't be read is just left out.
 export async function getHighlightReel(now = Date.now()): Promise<HighlightReel> {
   const channel = JMOJX.youtubeChannelId;
   const playlist = (prefix: string) => `${prefix}${channel.slice(2)}`;
-  const [uploads, popular, shorts, tiktokPage] = await Promise.all([
+  const [uploads, popular, shorts] = await Promise.all([
     fetchText(`https://www.youtube.com/feeds/videos.xml?channel_id=${channel}`),
     fetchText(`https://www.youtube.com/feeds/videos.xml?playlist_id=${playlist("UULP")}`),
     fetchText(`https://www.youtube.com/feeds/videos.xml?playlist_id=${playlist("UUSH")}`),
-    fetchText(`https://www.tiktok.com/@${JMOJX.tiktok}`, { headers: BROWSER }),
   ]);
   return {
     items: pickHighlights([uploads, popular, shorts].map(parseYouTubeFeed), now),
-    tiktok: parseTikTokStats(tiktokPage, JMOJX.tiktok),
     featuredSpotlights: ids(JMOJX.featuredSpotlights),
     updatedAt: new Date(now).toISOString(),
   };
