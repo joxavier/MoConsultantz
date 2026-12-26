@@ -8,7 +8,7 @@
 // - TikTok (@jmojx): TikTok doesn't let a server list a profile's videos, so
 //   only the account's totals (followers, likes, videos) are shown, read from
 //   the public profile page.
-// - Snapchat: Spotlights are picked by hand (JMOJX.spotlights) and played
+// - Snapchat: Spotlights are picked by hand (JMOJX.featuredSpotlights) and played
 //   with Snapchat's own embed, which allows any site to show it.
 // - Instagram and X have no public way to read posts or views without the
 //   account owner's login or paid API access.
@@ -21,16 +21,9 @@ export const JMOJX = {
   youtubeHandle: "@realJMOJX",
   youtubeChannelId: "UC6hJutD2Xj7V86jLlBUDxCw",
   tiktok: "jmojx",
-  // Hand-picked Snapchat Spotlights (Snapchat won't let a server list them):
-  // all play in a row under the reel; `featuredSpotlights` also lead the
-  // reel, with the automatic YouTube picks filling the rest. Same picks as
-  // his BLOT streamer page.
-  spotlights: [
-    "https://www.snapchat.com/spotlight/W7_EDlXWTBiXAEEniNoMPwAAYeWpuYW1qdHp6AZ5NmepDAZ5NmenzAAAAAQ",
-    "https://www.snapchat.com/spotlight/W7_EDlXWTBiXAEEniNoMPwAAYa3Ntc3lrcWFxAZ9rafqcAZ9rafp7AAAAAQ",
-    "https://www.snapchat.com/spotlight/W7_EDlXWTBiXAEEniNoMPwAAYeGFkZGRzd2xsAZ86WoBEAZ86WoArAAAAAQ",
-    "https://www.snapchat.com/spotlight/W7_EDlXWTBiXAEEniNoMPwAAYcmZteGd6aWhsAaJ-VbdQAaJ-Vbc7AAAAAA",
-  ],
+  // Hand-picked Snapchat Spotlights (Snapchat won't let a server list them)
+  // that lead the 3-card reel; the automatic YouTube picks fill the rest.
+  // Same pick as his BLOT streamer page.
   featuredSpotlights: [
     "https://www.snapchat.com/spotlight/W7_EDlXWTBiXAEEniNoMPwAAYeWpuYW1qdHp6AZ5NmepDAZ5NmenzAAAAAQ",
   ],
@@ -64,8 +57,7 @@ export type TikTokStats = { handle: string; url: string; followers: number; like
 export type HighlightReel = {
   items: ReelItem[];
   tiktok: TikTokStats | null;
-  spotlights: string[]; // Spotlight IDs
-  featuredSpotlights: string[];
+  featuredSpotlights: string[]; // Spotlight IDs
   updatedAt: string;
 };
 
@@ -168,7 +160,6 @@ export async function getHighlightReel(now = Date.now()): Promise<HighlightReel>
   return {
     items: pickHighlights([uploads, popular, shorts].map(parseYouTubeFeed), now),
     tiktok: parseTikTokStats(tiktokPage, JMOJX.tiktok),
-    spotlights: ids(JMOJX.spotlights),
     featuredSpotlights: ids(JMOJX.featuredSpotlights),
     updatedAt: new Date(now).toISOString(),
   };

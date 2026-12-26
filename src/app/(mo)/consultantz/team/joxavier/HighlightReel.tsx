@@ -15,9 +15,9 @@ function ago(iso: string, now: string) {
   return rtf.format(-Math.round(days / 365), "year");
 }
 
-// jmojx's highlight reel (src/lib/socialReel.ts): hand-picked Snapchat
-// Spotlights first, then his most popular / trending YouTube videos, picked
-// automatically; all his Spotlights in a row below. Each card plays in place when tapped.
+// jmojx's highlight reel (src/lib/socialReel.ts): 3 cards, hand-picked
+// Snapchat Spotlights first, then his most popular / trending YouTube videos,
+// picked automatically. Each card plays in place when tapped.
 // A swipeable row on phones, three across from tablet size up.
 // A Snapchat Spotlight played with Snapchat's own embed, linking to Snapchat.
 function Spotlight({ id, rank, aspect }: { id: string; rank?: number; aspect: string }) {
@@ -58,7 +58,7 @@ export default function HighlightReel({ reel }: { reel: Reel }) {
   const [playing, setPlaying] = useState<string | null>(null);
   const pinned = reel.featuredSpotlights.slice(0, 3);
   const picks = reel.items.slice(0, Math.max(0, 3 - pinned.length));
-  if (!pinned.length && !picks.length && !reel.tiktok && !reel.spotlights.length) return null;
+  if (!pinned.length && !picks.length && !reel.tiktok) return null;
 
   return (
     <section aria-labelledby="reel-title" className="px-5 pb-16 sm:px-8">
@@ -143,19 +143,6 @@ export default function HighlightReel({ reel }: { reel: Reel }) {
               </li>
             ))}
           </ol>
-        )}
-
-        {reel.spotlights.length > 0 && (
-          <div className="mt-8">
-            <h3 className="mb-3 text-lg font-semibold">Snapchat Spotlights</h3>
-            <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
-              {reel.spotlights.map((id) => (
-                <li key={id}>
-                  <Spotlight id={id} aspect="aspect-[9/16]" />
-                </li>
-              ))}
-            </ul>
-          </div>
         )}
 
         {reel.tiktok && (
