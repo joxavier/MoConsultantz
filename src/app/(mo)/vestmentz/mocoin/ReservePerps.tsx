@@ -62,11 +62,14 @@ function Side({ side, leverage, mode }: { side: 'long' | 'short'; leverage: numb
 
 const TRADES_PREVIEW = 8;
 
-function AccountView({ account }: { account: PerpAccount }) {
+export type PerpPart = 'summary' | 'positions' | 'trades';
+
+function AccountView({ account, parts }: { account: PerpAccount; parts: PerpPart[] }) {
   const [allTrades, setAllTrades] = useState(false);
   const trades = allTrades ? account.recentFills : account.recentFills.slice(0, TRADES_PREVIEW);
   return (
     <div className="space-y-4">
+      {parts.includes('summary') && (
       <section className="rounded-2xl border border-[var(--sr-line)] bg-[var(--sr-card)] p-4 shadow-sm sm:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h3 className="text-lg font-bold">{account.label}</h3>
@@ -85,9 +88,14 @@ function AccountView({ account }: { account: PerpAccount }) {
           </Stat>
         </div>
       </section>
+      )}
 
+      {parts.includes('positions') && (
       <section className="overflow-hidden rounded-2xl border border-[var(--sr-line)] bg-[var(--sr-card)] shadow-sm">
-        <h3 className="border-b border-[var(--sr-line)] px-4 py-3 text-sm font-bold sm:px-6">Positions</h3>
+        <h3 className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[var(--sr-line)] px-4 py-3 text-sm font-bold sm:px-6">
+          Perp positions
+          <span className="text-xs font-normal text-[var(--sr-muted)]">{account.label}</span>
+        </h3>
         {account.positions.length === 0 ? (
           <p className="px-4 py-8 text-center text-sm text-[var(--sr-muted)]">No open positions right now.</p>
         ) : (
@@ -153,7 +161,9 @@ function AccountView({ account }: { account: PerpAccount }) {
           </>
         )}
       </section>
+      )}
 
+      {parts.includes('trades') && (
       <section className="overflow-hidden rounded-2xl border border-[var(--sr-line)] bg-[var(--sr-card)] shadow-sm">
         <h3 className="border-b border-[var(--sr-line)] px-4 py-3 text-sm font-bold sm:px-6">Recent trades</h3>
         {account.recentFills.length === 0 ? (
@@ -186,11 +196,14 @@ function AccountView({ account }: { account: PerpAccount }) {
           </button>
         )}
       </section>
+      )}
     </div>
   );
 }
 
-export default function ReservePerps() {
+// parts: which pieces to show; the reserve puts positions under Holdings and
+// the account summary and recent trades under Overview.
+export default function ReservePerps({ parts = ['summary', 'positions', 'trades'] }: { parts?: PerpPart[] }) {
   const [data, setData] = useState<PerpsResponse | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -237,7 +250,7 @@ export default function ReservePerps() {
           No perp accounts are being tracked.
         </section>
       ) : (
-        data.accounts.map((account) => <AccountView key={account.address} account={account} />)
+        data.accounts.map((account) => <AccountView key={account.address} account={account} parts={parts} />)
       )}
       <p className="text-xs leading-relaxed text-[var(--sr-muted)]">
         Perpetual futures traded through Phantom, which settles them on Hyperliquid. Realized P&amp;L and fees cover the most recent trades Hyperliquid reports. Leveraged positions can be liquidated; this is not investment advice.

@@ -679,7 +679,7 @@ function NewsLink({ item, className = '' }: { item: NewsItem; className?: string
   );
 }
 
-type Tab = 'holdings' | 'perps' | 'markets' | 'news' | 'watchlist' | 'overview';
+type Tab = 'holdings' | 'markets' | 'news' | 'watchlist' | 'overview';
 
 // Shown in place of a holder-only tab until a MoCoin wallet is signed in.
 function HolderGate({ session, loading }: { session: MoSessionInfo | null; loading: boolean }) {
@@ -735,7 +735,6 @@ const HOLDER_TABS: Tab[] = ['watchlist', 'overview'];
 
 const TABS: { key: Tab; label: string }[] = [
   { key: 'holdings', label: 'Holdings' },
-  { key: 'perps', label: 'Perps' },
   { key: 'markets', label: 'Markets' },
   { key: 'news', label: 'News' },
   { key: 'watchlist', label: 'Watchlist' },
@@ -1317,6 +1316,12 @@ export default function StrategicReserve() {
             </section>
           )}
 
+          {tab === 'holdings' && (
+            <div className="mt-4">
+              <ReservePerps parts={['positions']} />
+            </div>
+          )}
+
           {HOLDER_TABS.includes(tab) && !holderAccess && <HolderGate session={moSession} loading={moLoading} />}
 
           {HOLDER_TABS.includes(tab) && holderAccess && moSession?.wallet && (
@@ -1400,8 +1405,6 @@ export default function StrategicReserve() {
               )}
             </section>
           )}
-
-          {tab === 'perps' && <ReservePerps />}
 
           {tab === 'news' && (
             <section className="space-y-3">
@@ -1625,6 +1628,13 @@ export default function StrategicReserve() {
                   Compounds each mix&apos;s trailing 1-month return. Ignores volatility, fees and changing markets. An illustration, not a forecast or investment advice.
                 </p>
               </Card>
+            </div>
+          )}
+
+          {/* The perps account and its recent trades (positions are under Holdings). */}
+          {tab === 'overview' && holderAccess && (
+            <div className="mt-4">
+              <ReservePerps parts={['summary', 'trades']} />
             </div>
           )}
         </div>
