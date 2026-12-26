@@ -81,6 +81,17 @@ export default async function middleware(req: NextRequest) {
     return NextResponse.redirect(new URL("/#about", onMain ? req.url : "https://modevz.ca"), 308);
   }
 
+  // Services are one page now (/plans: services & plans) plus each branch's
+  // service areas in the home page's ecosystem section.
+  {
+    const onMain = hostname === "modevz.ca" || hostname === "modevz.com" || hostname.startsWith("localhost");
+    const base = onMain ? req.url : "https://modevz.ca";
+    if (trimmed === "/technical-consulting") return NextResponse.redirect(new URL("/plans", base), 308);
+    if (trimmed === "/services" || path.startsWith("/services/")) return NextResponse.redirect(new URL("/#services", base), 308);
+    const plan = trimmed.match(/^\/plans\/([a-z0-9-]+)$/);
+    if (plan) return NextResponse.redirect(new URL(`/plans#${plan[1]}`, base), 308);
+  }
+
   if (path.startsWith("/feed") || path.startsWith("/moos")) {
       return NextResponse.rewrite(new URL(`${path}${url.search}`, req.url));
     }
