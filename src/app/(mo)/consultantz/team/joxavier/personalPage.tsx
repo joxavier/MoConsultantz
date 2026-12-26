@@ -7,7 +7,6 @@ import Link from "next/link";
 import Highlights from "./Highlights";
 import HighlightReel from "./HighlightReel";
 import type { HighlightReel as Reel } from "@/lib/socialReel";
-import { CredibilityBar } from "./CredibilityBar";
 import BookingModal from "../_shared/BookingModal";
 import FaqSection, { type Faq } from "../_shared/FaqSection";
 import {
@@ -182,9 +181,7 @@ html.dark .jx .jx-logo{filter:invert(1)}
         </div>
       </section>
 
-      <CredibilityBar />
-
-      {/* jmojx's top content, picked automatically (src/lib/socialReel.ts) */}
+      {/* Previously worked with + jmojx's top content (src/lib/socialReel.ts) */}
       <HighlightReel reel={reel} />
 
       {/* About */}
