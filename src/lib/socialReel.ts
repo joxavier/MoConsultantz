@@ -8,8 +8,10 @@
 // - TikTok (@jmojx): TikTok doesn't let a server list a profile's videos, so
 //   only the account's totals (followers, likes, videos) are shown, read from
 //   the public profile page.
-// - Instagram, X and Snapchat have no public way to read posts or views
-//   without the account owner's login or paid API access.
+// - Snapchat: Spotlights are picked by hand (JMOJX.spotlights) and played
+//   with Snapchat's own embed, which allows any site to show it.
+// - Instagram and X have no public way to read posts or views without the
+//   account owner's login or paid API access.
 //
 // Ranking: views / sqrt(days since posted + 1). A recent video picking up
 // views ranks high ("trending"); a big older one still holds its place
@@ -19,7 +21,27 @@ export const JMOJX = {
   youtubeHandle: "@realJMOJX",
   youtubeChannelId: "UC6hJutD2Xj7V86jLlBUDxCw",
   tiktok: "jmojx",
+  // Hand-picked Snapchat Spotlights (Snapchat won't let a server list them):
+  // all play in a row under the reel; `featuredSpotlights` also lead the
+  // reel, with the automatic YouTube picks filling the rest. Same picks as
+  // his BLOT streamer page.
+  spotlights: [
+    "https://www.snapchat.com/spotlight/W7_EDlXWTBiXAEEniNoMPwAAYeWpuYW1qdHp6AZ5NmepDAZ5NmenzAAAAAQ",
+    "https://www.snapchat.com/spotlight/W7_EDlXWTBiXAEEniNoMPwAAYa3Ntc3lrcWFxAZ9rafqcAZ9rafp7AAAAAQ",
+    "https://www.snapchat.com/spotlight/W7_EDlXWTBiXAEEniNoMPwAAYeGFkZGRzd2xsAZ86WoBEAZ86WoArAAAAAQ",
+    "https://www.snapchat.com/spotlight/W7_EDlXWTBiXAEEniNoMPwAAYcmZteGd6aWhsAaJ-VbdQAaJ-Vbc7AAAAAA",
+  ],
+  featuredSpotlights: [
+    "https://www.snapchat.com/spotlight/W7_EDlXWTBiXAEEniNoMPwAAYeWpuYW1qdHp6AZ5NmepDAZ5NmenzAAAAAQ",
+  ],
 };
+
+// The ID of a Snapchat Spotlight link (share links included), or null.
+export function spotlightId(link: string) {
+  return /snapchat\.com\/spotlight\/([\w-]+)/.exec(link)?.[1] ?? null;
+}
+
+const ids = (links: string[]) => links.map(spotlightId).filter((id): id is string => !!id);
 
 export const REEL_REFRESH_SECONDS = 60 * 60;
 const FETCH_TIMEOUT_MS = 8000;
@@ -39,7 +61,13 @@ export type ReelItem = {
 
 export type TikTokStats = { handle: string; url: string; followers: number; likes: number; videos: number };
 
-export type HighlightReel = { items: ReelItem[]; tiktok: TikTokStats | null; updatedAt: string };
+export type HighlightReel = {
+  items: ReelItem[];
+  tiktok: TikTokStats | null;
+  spotlights: string[]; // Spotlight IDs
+  featuredSpotlights: string[];
+  updatedAt: string;
+};
 
 const decodeXml = (text: string) =>
   text
@@ -140,6 +168,8 @@ export async function getHighlightReel(now = Date.now()): Promise<HighlightReel>
   return {
     items: pickHighlights([uploads, popular, shorts].map(parseYouTubeFeed), now),
     tiktok: parseTikTokStats(tiktokPage, JMOJX.tiktok),
+    spotlights: ids(JMOJX.spotlights),
+    featuredSpotlights: ids(JMOJX.featuredSpotlights),
     updatedAt: new Date(now).toISOString(),
   };
 }
