@@ -12,5 +12,12 @@
     ],
     "extraTokenMints": []
   },
-  "treasuryWalletAddress": null
+  "treasuryWalletAddress": null,
+  "perpAccounts": [
+    {
+      "address": "0xAA68FE0a013ccaC4AB7d0B722812526a8BC004B8",
+      "label": "Reserve perps (Phantom)",
+      "venue": "hyperliquid"
+    }
+  ]
 }
