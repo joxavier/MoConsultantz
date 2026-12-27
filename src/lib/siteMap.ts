@@ -66,8 +66,7 @@ export const SITE_PAGES: SitePage[] = [
   { route: "moos/domin8AI/signin", name: "Sign in", url: "https://domin8ai.modevz.ca/signin", listed: false },
 
   // Consulting pages on modevz.ca
-  { route: "technical-consulting", name: "Technical Consulting", url: `${SITE_URL}/technical-consulting`, description: "Technical consulting services and booking" },
-  { route: "plans", name: "Plans", url: `${SITE_URL}/plans`, description: "Fixed-scope consulting plans" },
+  { route: "plans", name: "Services & plans", url: `${SITE_URL}/plans`, description: "What we do, fixed-scope plans and single sessions" },
   { route: "services", name: "Services", url: `${SITE_URL}/#services`, listed: false },
   { route: "start", name: "Get started", url: `${SITE_URL}/start`, listed: false },
   { route: "book", name: "Book a call", url: `${SITE_URL}/book`, description: "Book a consultation" },

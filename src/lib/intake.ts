@@ -44,25 +44,25 @@ type Recommendation = {
 const RECOMMENDATIONS: Record<Goal, Recommendation> = {
   clarity: {
     title: "Technical Clarity Sprint",
-    href: "/plans/technical-clarity",
+    href: "/plans#technical-clarity",
     blurb: "A 2-week diagnostic that turns your bottleneck into a decision-ready plan, with one quick win delivered along the way.",
     minBudget: 5000,
   },
   build: {
     title: "Growth Systems Build",
-    href: "/plans/growth-systems",
+    href: "/plans#growth-systems",
     blurb: "A 4-6 week build for a priority website, workflow automation, or internal tool, with SEO and analytics included.",
     minBudget: 10000,
   },
   transformation: {
     title: "Digital Transformation Partnership",
-    href: "/plans/digital-transformation",
+    href: "/plans#digital-transformation",
     blurb: "An 8-12 week partnership covering strategy, build, launch, and team adoption for a multi-system transformation.",
     minBudget: 20000,
   },
   marketing: {
     title: "Digital Marketing",
-    href: "/technical-consulting",
+    href: "/plans#what-we-do",
     blurb: "SEO, generative-search visibility, and conversion tracking, scoped to what your current site and traffic actually need.",
     minBudget: 5000,
   },
@@ -74,7 +74,7 @@ const RECOMMENDATIONS: Record<Goal, Recommendation> = {
   },
   unsure: {
     title: "Technical Clarity Sprint",
-    href: "/plans/technical-clarity",
+    href: "/plans#technical-clarity",
     blurb: "Start with a short diagnostic. It's the lowest-commitment way to get an expert opinion before deciding on anything bigger.",
     minBudget: 5000,
   },

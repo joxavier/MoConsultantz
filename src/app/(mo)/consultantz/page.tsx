@@ -26,7 +26,7 @@ export default function ConsultantzPage() {
         <p className="mt-7 max-w-3xl font-mono text-lg leading-8 text-zinc-300 md:text-xl">MoConsultantz helps small and growing businesses clarify what to fix, choose the right systems, and implement solutions that improve revenue, efficiency, and resilience.</p>
         <div className="mt-10 flex flex-col gap-4 sm:flex-row">
           <a href={bookingUrl} target="_blank" rel="noopener noreferrer" className="rounded-full bg-blue-500 px-7 py-4 text-center font-bold transition hover:bg-blue-400">Book a free strategy call</a>
-          <Link href="/technical-consulting" className="rounded-full border border-zinc-600 px-7 py-4 text-center font-bold transition hover:border-white hover:bg-white hover:text-black">Explore technical consulting</Link>
+          <Link href="/plans" className="rounded-full border border-zinc-600 px-7 py-4 text-center font-bold transition hover:border-white hover:bg-white hover:text-black">Services &amp; plans</Link>
         </div>
         <p className="mt-4 font-mono text-sm text-zinc-500">A practical 30-minute conversation. No obligation and no generic sales presentation.</p>
       </section>

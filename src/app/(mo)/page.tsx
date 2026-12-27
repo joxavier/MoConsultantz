@@ -3,6 +3,7 @@ import Link from "next/link";
 import articlesData from "./feed/articles.json";
 import { BOOKING_URL, CONSULTING_SERVICES } from "@/lib/consulting";
 import { MO_BRANCHES, MO_MISSION, MO_PILLARS, MO_VISION } from "@/lib/moAbout";
+import { BRANCH_SERVICE_AREAS } from "@/lib/services";
 import { MO_APPS } from "@/lib/moosApps";
 import { pinnedPosts } from "@/lib/substack";
 import { MoCoinStats, MoIdCard } from "./_home/HomeClient";
@@ -101,7 +102,7 @@ export default function HomePage() {
               Mo is a team and an ecosystem for growing businesses: strategy, software and security from MoDevz, alongside MoCoin, the Strategic Reserve and Ank.
             </p>
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-              <Link href="/technical-consulting" className="rounded-full bg-mo-gradient px-7 py-4 text-center font-semibold text-white shadow-lg shadow-purple-900/40 transition-opacity hover:opacity-90">
+              <Link href="/plans" className="rounded-full bg-mo-gradient px-7 py-4 text-center font-semibold text-white shadow-lg shadow-purple-900/40 transition-opacity hover:opacity-90">
                 Work with us
               </Link>
               <a href="#mo" className="rounded-full border border-white/40 px-7 py-4 text-center font-semibold text-white hover:bg-white/10">
@@ -176,11 +177,11 @@ export default function HomePage() {
             ))}
           </div>
           <div className="mt-10 flex flex-col gap-3 sm:flex-row">
-            <Link href="/technical-consulting" className="rounded-full bg-mo-gradient px-7 py-4 text-center font-semibold text-white hover:opacity-90">
-              Work with us
+            <Link href="/plans" className="rounded-full bg-mo-gradient px-7 py-4 text-center font-semibold text-white hover:opacity-90">
+              Services &amp; plans
             </Link>
-            <Link href="/plans" className="rounded-full border border-[var(--h-ink)] px-7 py-4 text-center font-semibold hover:bg-white">
-              See plans
+            <Link href="/book" className="rounded-full border border-[var(--h-ink)] px-7 py-4 text-center font-semibold hover:bg-white">
+              Book a free call
             </Link>
           </div>
         </div>
@@ -217,14 +218,36 @@ export default function HomePage() {
             ))}
           </div>
 
-          <h3 className="font-display mt-16 text-2xl font-semibold">Three branches, one ecosystem</h3>
+          <div id="services" className="mt-16 flex scroll-mt-28 flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <h3 className="font-display text-2xl font-semibold">Three branches, one ecosystem</h3>
+            <Link href="/plans" className="text-sm font-semibold text-[var(--h-accent)]">
+              Services &amp; plans →
+            </Link>
+          </div>
           <div className="mt-5 grid gap-4 md:grid-cols-3">
             {MO_BRANCHES.map((branch) => (
-              <Link key={branch.title} href={branch.link} className="group rounded-3xl border border-[var(--h-line)] bg-[var(--h-soft)] p-7 transition-colors hover:border-purple-300">
-                <p className="font-display text-xl font-semibold group-hover:text-[var(--h-accent)]">{branch.title}</p>
+              <div key={branch.title} data-branch={branch.title} className="flex flex-col rounded-3xl border border-[var(--h-line)] bg-[var(--h-soft)] p-7">
+                <Link href={branch.link} className="font-display text-xl font-semibold hover:text-[var(--h-accent)]">
+                  {branch.title}
+                </Link>
                 <p className="mt-3 leading-relaxed text-[var(--h-muted)]">{branch.description}</p>
-                <p className="mt-5 text-sm font-semibold text-[var(--h-accent)]">Learn more →</p>
-              </Link>
+                {BRANCH_SERVICE_AREAS[branch.title]?.length > 0 && (
+                  <>
+                    <p className="mt-6 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--h-muted)]">Service areas</p>
+                    <ul className="mt-2 flex-1 divide-y divide-[var(--h-line)] border-t border-[var(--h-line)]">
+                      {BRANCH_SERVICE_AREAS[branch.title].map(({ area, features }) => (
+                        <li key={area} className="py-3">
+                          <p className="font-semibold">{area}</p>
+                          <p className="mt-0.5 text-sm leading-relaxed text-[var(--h-muted)]">{features.join(" · ")}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                <Link href={branch.link} className="mt-5 text-sm font-semibold text-[var(--h-accent)]">
+                  Explore {branch.title} →
+                </Link>
+              </div>
             ))}
           </div>
         </div>
