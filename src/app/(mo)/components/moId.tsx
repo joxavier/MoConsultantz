@@ -12,7 +12,10 @@ export type MoSessionInfo = {
   configured: boolean;
   signedIn: boolean;
   wallet?: string | null;
-  wallets?: { solana: string | null; sui: string | null; xrp: string | null };
+  wallets?: { solana: string | null; sui: string | null; xrp: string | null; btc?: string | null };
+  // Mo ID email-code sign-in is switched on (ClickHouse set up).
+  emailSignIn?: boolean;
+  account?: string | null;
   email?: string | null;
   ankAccount?: string | null;
   holder?: HolderStatus | null;
@@ -83,19 +86,21 @@ async function postJson(url: string, body?: object) {
   return data;
 }
 
-export type WalletChain = 'solana' | 'sui' | 'xrp';
+export type WalletChain = 'solana' | 'sui' | 'xrp' | 'btc';
 
 export const CHAIN_LABELS: Record<WalletChain, { name: string; wallets: string }> = {
   solana: { name: 'Solana', wallets: 'Phantom, Solflare, Backpack' },
   sui: { name: 'Sui', wallets: 'Slush, Suiet, OKX Wallet' },
   xrp: { name: 'XRP Ledger', wallets: 'GemWallet' },
+  btc: { name: 'Bitcoin', wallets: 'UniSat, OKX Wallet, Bitget' },
 };
 
-// Sui and XRP go through moIdChains.ts, loaded on first use.
-async function signInWithOtherChain(chain: 'sui' | 'xrp') {
+// Sui, XRP and Bitcoin go through moIdChains.ts, loaded on first use.
+async function signInWithOtherChain(chain: 'sui' | 'xrp' | 'btc') {
   const chains = await import('./moIdChains');
   const challenge = async (wallet: string) => (await postJson('/api/mo/auth/wallet/challenge', { wallet, chain })).message as string;
-  const signed = chain === 'sui' ? await chains.signWithSui(challenge) : await chains.signWithXrp(challenge);
+  const signed =
+    chain === 'sui' ? await chains.signWithSui(challenge) : chain === 'xrp' ? await chains.signWithXrp(challenge) : await chains.signWithBtc(challenge);
   await postJson('/api/mo/auth/wallet/verify', { signature: signed.signature, publicKey: signed.publicKey });
   announceChange();
   return true;
@@ -145,7 +150,7 @@ export function WalletSignInButton({
   reloadOnSuccess?: boolean;
   onSignedIn?: () => void | Promise<void>;
   // More than one: the button first asks which chain (Blot's choice of
-  // Solana, Sui or XRP Ledger).
+  // Solana, Sui, XRP Ledger or Bitcoin).
   chains?: WalletChain[];
 }) {
   const [busy, setBusy] = useState<WalletChain | null>(null);
@@ -209,3 +214,4 @@ export function WalletSignInButton({
     </div>
   );
 }
+

@@ -13,11 +13,14 @@ import {
   rateLimited,
 } from "@/lib/ankAuth";
 import { addToNewsletter } from "@/lib/newsletter";
+import { isEmailSignInAvailable, sendSignInCode } from "@/lib/platform/emailCode";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-// Step 1 of Ank sign-in. An account email (the "Ank Accounts" sheet tab or ANK_ACCOUNTS) is sent a one-time
-// code; any other email joins the launch newsletter.
+// Step 1 of Ank sign-in. An account email (Ank account holders, or ANK_ACCOUNTS) is sent a one-time
+// code; any other email joins the launch newsletter and, once Mo ID email
+// sign-in is on (ClickHouse set up), also gets a code to sign in to Mo ID
+// without an Ank account.
 export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
   const email = typeof body?.email === "string" ? normalizeEmail(body.email) : "";
@@ -38,6 +41,13 @@ export async function POST(req: Request) {
     } catch (error: any) {
       console.error("Ank waitlist signup failed:", error.message);
       return NextResponse.json({ error: "We couldn't add you to the list right now. Please try again later." }, { status: 502 });
+    }
+    if (isEmailSignInAvailable()) {
+      const sent = await sendSignInCode(email, "ank");
+      if ("error" in sent) return NextResponse.json({ error: sent.error }, { status: 502 });
+      const response = NextResponse.json({ status: "code", waitlisted: true });
+      response.cookies.set(CHALLENGE_COOKIE, sent.token, cookieOptions(CODE_TTL_SECONDS, req.headers.get("host")));
+      return response;
     }
     return NextResponse.json({ status: "waitlist" });
   }
