@@ -77,6 +77,7 @@ export const SITE_PAGES: SitePage[] = [
 // Other storefronts this deployment serves on their own domains.
 export const OTHER_SITES = [
   { name: "Art by Jyxdi", url: "https://jyxdi.modevz.ca", aliases: ["jyxdi.com", "www.jyxdi.com"] },
+  { name: "Blot", url: "https://blot.modevz.ca" },
 ];
 
 const byRoute = new Map(SITE_PAGES.map((page) => [page.route, page]));
