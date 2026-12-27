@@ -1,12 +1,16 @@
 import { createHmac, randomBytes, randomInt, timingSafeEqual } from "crypto";
 import { getSheets, readTab } from "@/lib/googleSheets";
+import { isClickHouseConfigured } from "@/lib/clickhouse";
+import { findAccount as findMoAccount, linkIdentity, projectMembers } from "@/lib/platform/identity";
 import { SESSION_COOKIE as MO_SESSION_COOKIE, createSession as createMoSession, isWalletAddress, readSession as readMoSession, signToken, verifyToken, type MoSession } from "@/lib/moAuth";
 
 // Passwordless sign-in for Ank (ank.modevz.ca). An account holder enters
 // their email, gets a one-time code by email, and enters it to sign in.
 //
-// Accounts are the rows of the "Ank Accounts" tab (Name, Email, Wallet) of the site's
-// Google Sheet (GOOGLE_SHEET_ID), plus any in ANK_ACCOUNTS, a comma-separated
+// Accounts are Mo ID accounts with an Ank membership in ClickHouse when
+// CLICKHOUSE_URL is set (POST /api/platform/admin/import moves them there);
+// otherwise the rows of the "Ank Accounts" tab (Name, Email, Wallet) of the site's
+// Google Sheet (GOOGLE_SHEET_ID). Either way, plus any in ANK_ACCOUNTS, a comma-separated
 // list such as
 //   ANK_ACCOUNTS="Joshua <josh@modevz.ca>, Tactical Grapes <hello@example.com>"
 // The sheet is re-read at most once a minute, so adding or removing a row
@@ -37,6 +41,8 @@ const CODE_LENGTH = 8;
 export type AnkAccount = { name: string; email: string; wallet?: string };
 
 export const ACCOUNTS_TAB = "Ank Accounts";
+// The membership role that makes a Mo ID account an Ank account holder.
+export const ANK_ACCOUNT_ROLE = "account";
 const ACCOUNTS_HEADERS = ["Name", "Email", "Wallet"];
 // Written to a new, empty tab so the owner's account works straight away.
 const DEFAULT_ACCOUNTS: AnkAccount[] = [{ name: "Joshua", email: "josh@modevz.ca" }];
@@ -86,6 +92,14 @@ async function sheetAccounts(spreadsheetId: string): Promise<AnkAccount[]> {
 // Saves a wallet (already proven by signature) to an account that has none,
 // unless another account uses it. Returns true when it was saved.
 export async function linkWalletToAccount(email: string, wallet: string) {
+  if (isClickHouseConfigured()) {
+    const account = await findMoAccount({ kind: "email", value: email });
+    if (!account) return false;
+    const linked = await linkIdentity(account.id, { kind: "solana", value: wallet });
+    accountsCache = null;
+    return linked.ok;
+  }
+
   const spreadsheetId = process.env.GOOGLE_SHEET_ID;
   if (!spreadsheetId || !process.env.GOOGLE_CLIENT_EMAIL || !process.env.GOOGLE_PRIVATE_KEY) return false;
 
@@ -126,7 +140,17 @@ export async function getAccounts(): Promise<AnkAccount[]> {
   let fromSheet = lastSheetAccounts;
   let ok = true;
   const spreadsheetId = process.env.GOOGLE_SHEET_ID;
-  if (spreadsheetId && process.env.GOOGLE_CLIENT_EMAIL && process.env.GOOGLE_PRIVATE_KEY) {
+  if (isClickHouseConfigured()) {
+    try {
+      fromSheet = lastSheetAccounts = (await projectMembers("ank", ANK_ACCOUNT_ROLE)).map((account) => {
+        const wallet = account.identities.find((identity) => identity.kind === "solana")?.value;
+        return { name: account.name || account.email, email: account.email, ...(wallet ? { wallet } : {}) };
+      }).filter((account) => isEmail(account.email));
+    } catch (error: any) {
+      ok = false;
+      console.error("Ank accounts: couldn't read ClickHouse:", error?.message || error);
+    }
+  } else if (spreadsheetId && process.env.GOOGLE_CLIENT_EMAIL && process.env.GOOGLE_PRIVATE_KEY) {
     try {
       fromSheet = lastSheetAccounts = await sheetAccounts(spreadsheetId);
     } catch (error: any) {
@@ -165,8 +189,9 @@ function getSecret() {
 
 export const isAuthConfigured = () => Boolean(getSecret());
 
-const sign = (payload: { x: number } & Record<string, unknown>) => signToken(payload);
-const verify = <T extends { x: number }>(token: string | undefined) => verifyToken<T>(token);
+// Email-code challenges have their own signing key, so one can't be used as a session.
+const sign = (payload: { x: number } & Record<string, unknown>) => signToken(payload, "email-challenge");
+const verify = <T extends { x: number }>(token: string | undefined) => verifyToken<T>(token, "email-challenge");
 
 const now = () => Math.floor(Date.now() / 1000);
 
@@ -203,8 +228,8 @@ export function checkCode(challenge: Challenge, code: string) {
 }
 
 // Adds the email to the Mo ID session, keeping a linked wallet.
-export function createSession(email: string, current: MoSession | null) {
-  return createMoSession(current, { email });
+export function createSession(email: string, current: MoSession | null, account?: string) {
+  return createMoSession(current, { email, ...(account ? { account } : {}) });
 }
 
 // The signed-in Ank account, or null. Also re-checks the account list, so removing

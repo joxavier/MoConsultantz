@@ -33,22 +33,34 @@ const now = () => Math.floor(Date.now() / 1000);
 
 // ---------- signed tokens ----------
 
-export function signToken(payload: { x: number } & Record<string, unknown>) {
+// Each kind of token has its own signing key, derived from the secret, so one
+// kind can never be passed off as another: a sign-in challenge (which names
+// the email or wallet being proven) must never work as a session. Sessions
+// and Bitcoin confirm links use the secret itself, as Blot does for sessions.
+export type TokenPurpose = "default" | "email-challenge" | "wallet-challenge";
+
+function keyFor(purpose: TokenPurpose) {
   const secret = getSecret();
-  if (!secret) throw new Error("MO_AUTH_SECRET is not set");
+  if (!secret) return null;
+  return purpose === "default" ? secret : createHmac("sha256", secret).update(`mo-token:${purpose}`).digest();
+}
+
+export function signToken(payload: { x: number } & Record<string, unknown>, purpose: TokenPurpose = "default") {
+  const key = keyFor(purpose);
+  if (!key) throw new Error("MO_AUTH_SECRET is not set");
   const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
-  const signature = createHmac("sha256", secret).update(body).digest("base64url");
+  const signature = createHmac("sha256", key).update(body).digest("base64url");
   return `${body}.${signature}`;
 }
 
 // The payload when the signature is valid and it hasn't expired, else null.
-export function verifyToken<T extends { x: number }>(token: string | undefined): T | null {
-  const secret = getSecret();
-  if (!secret || !token) return null;
+export function verifyToken<T extends { x: number }>(token: string | undefined, purpose: TokenPurpose = "default"): T | null {
+  const key = keyFor(purpose);
+  if (!key || !token) return null;
   const [body, signature] = token.split(".");
   if (!body || !signature) return null;
 
-  const expected = createHmac("sha256", secret).update(body).digest();
+  const expected = createHmac("sha256", key).update(body).digest();
   const given = Buffer.from(signature, "base64url");
   if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
 
@@ -83,26 +95,43 @@ export const cookieOptions = (maxAge: number, host?: string | null) => ({
 
 // ---------- session ----------
 
-// e: email (verified by code); w: Solana wallet; sui / xrp: Sui and XRP
-// Ledger wallets (each verified by signature). Also written by Blot
-// (blot.modevz.ca) with the same secret, so one sign-in covers both sites.
-export type MoSession = { e?: string; w?: string; sui?: string; xrp?: string; x: number };
+// e: email (verified by code); w: Solana wallet; sui / xrp / btc: Sui, XRP
+// Ledger and Bitcoin wallets (each verified by signature); a: the Mo ID
+// account in ClickHouse (src/lib/platform/identity.ts), once it's set up.
+// Also written by Blot (blot.modevz.ca) with the same secret, so one sign-in
+// covers both sites.
+export type MoSession = { e?: string; w?: string; sui?: string; xrp?: string; btc?: string; a?: string; x: number };
 
-export type WalletChain = "solana" | "sui" | "xrp";
+export type WalletChain = "solana" | "sui" | "xrp" | "btc";
 
-export const readSession = (token: string | undefined) => verifyToken<MoSession>(token);
+const SESSION_FIELDS = new Set(["e", "w", "sui", "xrp", "btc", "a", "x"]);
+
+// Only a real session: any other signed payload (a Bitcoin confirm link, or a
+// challenge from before challenges had their own key) is refused.
+export function readSession(token: string | undefined): MoSession | null {
+  const payload = verifyToken<MoSession>(token);
+  if (!payload) return null;
+  for (const [key, value] of Object.entries(payload)) {
+    if (!SESSION_FIELDS.has(key) || (key !== "x" && typeof value !== "string")) return null;
+  }
+  return payload;
+}
 
 // Adds identities to the current session (or starts one) and renews it.
-export function createSession(current: MoSession | null, add: { email?: string; wallet?: string; sui?: string; xrp?: string }) {
+export function createSession(current: MoSession | null, add: { email?: string; wallet?: string; sui?: string; xrp?: string; btc?: string; account?: string }) {
   const session: MoSession = { x: now() + SESSION_TTL_SECONDS };
   const email = add.email ?? current?.e;
   const wallet = add.wallet ?? current?.w;
   const sui = add.sui ?? current?.sui;
   const xrp = add.xrp ?? current?.xrp;
+  const btc = add.btc ?? current?.btc;
+  const account = add.account ?? current?.a;
   if (email) session.e = email;
   if (wallet) session.w = wallet;
   if (sui) session.sui = sui;
   if (xrp) session.xrp = xrp;
+  if (btc) session.btc = btc;
+  if (account) session.a = account;
   return signToken(session);
 }
 
@@ -127,10 +156,10 @@ type WalletChallenge = { w: string; c?: WalletChain; n: string; d: string; i: nu
 // It is rebuilt from the signed challenge cookie when checking the signature,
 // so the browser can't swap in a different message.
 export function walletMessage(challenge: Omit<WalletChallenge, "x"> & { x: number }) {
-  // Sui and XRP wallets show a plain message (the format Blot uses).
-  if (challenge.c === "sui" || challenge.c === "xrp") {
+  // Sui, XRP and Bitcoin wallets show a plain message (the format Blot uses).
+  if (challenge.c === "sui" || challenge.c === "xrp" || challenge.c === "btc") {
     return [
-      `Mo ID ${challenge.c === "sui" ? "Sui" : "XRP Ledger"} Sign-In`,
+      `Mo ID ${{ sui: "Sui", xrp: "XRP Ledger", btc: "Bitcoin" }[challenge.c]} Sign-In`,
       `Site: ${challenge.d}`,
       `Address: ${challenge.w}`,
       `Nonce: ${challenge.n}`,
@@ -164,10 +193,10 @@ export function createWalletChallenge(wallet: string, host: string | null | unde
     i: issued,
     x: issued + WALLET_CHALLENGE_TTL_SECONDS,
   };
-  return { token: signToken(challenge), message: walletMessage(challenge) };
+  return { token: signToken(challenge, "wallet-challenge"), message: walletMessage(challenge) };
 }
 
-export const readWalletChallenge = (token: string | undefined) => verifyToken<WalletChallenge>(token);
+export const readWalletChallenge = (token: string | undefined) => verifyToken<WalletChallenge>(token, "wallet-challenge");
 
 // Ed25519 check of a wallet's signature over the message, using Node's crypto
 // (a Solana address is the raw 32-byte Ed25519 public key).

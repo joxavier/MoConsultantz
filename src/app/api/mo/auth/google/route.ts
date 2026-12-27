@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { LEGACY_SESSION_COOKIE, SESSION_COOKIE, SESSION_TTL_SECONDS, cookieOptions, createSession, findAccount, linkWalletToAccount } from "@/lib/ankAuth";
-import { isAuthConfigured, readSession as readMoSession } from "@/lib/moAuth";
+import { clientIp, isAuthConfigured, readSession as readMoSession } from "@/lib/moAuth";
 import { ANK_ACCOUNT_URL, safeNext } from "@/lib/ankLinks";
+import { accountForSignIn } from "@/lib/platform/signin";
 
 export const dynamic = "force-dynamic";
 
@@ -36,7 +37,9 @@ export async function GET(req: NextRequest) {
   }
 
   const response = NextResponse.redirect(destination);
-  response.cookies.set(SESSION_COOKIE, createSession(email, current), cookieOptions(SESSION_TTL_SECONDS, host));
+  // Google verified the email, so it counts as an email sign-in for Mo ID.
+  const account = await accountForSignIn(current, { kind: "email", value: email }, "ank", { event: "email_verified", ip: clientIp(req) });
+  response.cookies.set(SESSION_COOKIE, createSession(email, current, account), cookieOptions(SESSION_TTL_SECONDS, host));
   response.cookies.set(LEGACY_SESSION_COOKIE, "", cookieOptions(0));
   for (const cookie of req.cookies.getAll()) {
     if (/^(__Secure-)?next-auth\.session-token(\.\d+)?$/.test(cookie.name)) {

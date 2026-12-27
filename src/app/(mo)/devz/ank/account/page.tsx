@@ -15,10 +15,10 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-const ALL_CHAINS: WalletChain[] = ["solana", "sui", "xrp"];
+const ALL_CHAINS: WalletChain[] = ["solana", "sui", "xrp", "btc"];
 // moId's CHAIN_LABELS can't be read here: it's a client module and this page
 // renders on the server.
-const CHAIN_NAMES: Record<WalletChain, string> = { solana: "Solana", sui: "Sui", xrp: "XRP Ledger" };
+const CHAIN_NAMES: Record<WalletChain, string> = { solana: "Solana", sui: "Sui", xrp: "XRP Ledger", btc: "Bitcoin" };
 
 // Your Mo identity, managed on Ank (src/lib/ankLinks.ts): the email and
 // wallets signed in to Mo ID across every Mo site, plus your Ank business
@@ -37,6 +37,7 @@ export default async function AnkAccountPage() {
     { chain: "solana" as const, address: mo.w },
     { chain: "sui" as const, address: mo.sui },
     { chain: "xrp" as const, address: mo.xrp },
+    { chain: "btc" as const, address: mo.btc },
   ].filter((entry): entry is { chain: WalletChain; address: string } => Boolean(entry.address));
   const email = account?.email ?? mo.e;
 
