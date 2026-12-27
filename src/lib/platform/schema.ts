@@ -1,0 +1,66 @@
+// Mo's ClickHouse schema, applied in order by POST /api/platform/admin/migrate.
+// Every statement is idempotent (IF NOT EXISTS), so running it again is safe.
+//
+// Tables that change (accounts, identities, memberships, newsletter) are
+// ReplacingMergeTree: an update is a new row with a later updated_at, and
+// reads use FINAL to see the latest version. Events are plain append-only
+// MergeTree with a retention TTL.
+
+export const SCHEMA: string[] = [
+  `CREATE TABLE IF NOT EXISTS accounts (
+    account_id UUID,
+    name String,
+    email String,
+    status LowCardinality(String) DEFAULT 'active',
+    created_at DateTime64(3, 'UTC'),
+    updated_at DateTime64(3, 'UTC')
+  ) ENGINE = ReplacingMergeTree(updated_at)
+  ORDER BY account_id`,
+
+  // One row per sign-in method: an email or a wallet on a chain. A wallet or
+  // email belongs to one account at a time.
+  `CREATE TABLE IF NOT EXISTS identities (
+    kind LowCardinality(String),
+    value String,
+    account_id UUID,
+    removed UInt8 DEFAULT 0,
+    verified_at DateTime64(3, 'UTC'),
+    updated_at DateTime64(3, 'UTC')
+  ) ENGINE = ReplacingMergeTree(updated_at)
+  ORDER BY (kind, value)`,
+
+  // Which projects (mo, ank, blot, metaparlour…) an account uses.
+  `CREATE TABLE IF NOT EXISTS memberships (
+    project LowCardinality(String),
+    account_id UUID,
+    role LowCardinality(String) DEFAULT 'member',
+    removed UInt8 DEFAULT 0,
+    joined_at DateTime64(3, 'UTC'),
+    updated_at DateTime64(3, 'UTC')
+  ) ENGINE = ReplacingMergeTree(updated_at)
+  ORDER BY (project, account_id)`,
+
+  // Sign-in activity. Emails and IPs are stored only as keyed hashes.
+  `CREATE TABLE IF NOT EXISTS auth_events (
+    ts DateTime64(3, 'UTC'),
+    project LowCardinality(String),
+    event LowCardinality(String),
+    kind LowCardinality(String),
+    identity_hash String,
+    account_id Nullable(UUID),
+    ip_hash String,
+    ok UInt8
+  ) ENGINE = MergeTree
+  ORDER BY (project, ts)
+  TTL toDateTime(ts) + INTERVAL 1 YEAR`,
+
+  `CREATE TABLE IF NOT EXISTS newsletter (
+    project LowCardinality(String),
+    email String,
+    source String,
+    subscribed UInt8 DEFAULT 1,
+    created_at DateTime64(3, 'UTC'),
+    updated_at DateTime64(3, 'UTC')
+  ) ENGINE = ReplacingMergeTree(updated_at)
+  ORDER BY (project, email)`,
+];

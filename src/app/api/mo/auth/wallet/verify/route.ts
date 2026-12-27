@@ -15,6 +15,8 @@ import {
   walletMessage,
 } from "@/lib/moAuth";
 import { verifyChainSignature } from "@/lib/moChains";
+import { projectForHost } from "@/lib/platform/projects";
+import { accountForSignIn } from "@/lib/platform/signin";
 
 // Step 2 of wallet sign-in: check the wallet's signature over the challenge
 // message (Solana, Sui or XRP), then add the wallet to the Mo ID session,
@@ -51,9 +53,11 @@ export async function POST(req: Request) {
   if (current?.e && chain === "solana") {
     await linkWalletToAccount(current.e, challenge.w).catch((error) => console.error("Linking wallet to Ank account failed:", error?.message || error));
   }
+  // The Mo ID account (ClickHouse), found, created or extended with this wallet.
+  const account = await accountForSignIn(current, { kind: chain, value: challenge.w }, projectForHost(host), { event: "wallet_verified", ip: clientIp(req) });
   // MoCoin is on Solana, so only a Solana wallet can be a holder.
   const holder = chain === "solana" ? await getHolderStatus(challenge.w) : null;
-  const added = chain === "solana" ? { wallet: challenge.w } : { [chain]: challenge.w };
+  const added = { ...(chain === "solana" ? { wallet: challenge.w } : { [chain]: challenge.w }), ...(account ? { account } : {}) };
   const response = NextResponse.json({ status: "signed-in", chain, wallet: challenge.w, holder });
   response.cookies.set(WALLET_CHALLENGE_COOKIE, "", cookieOptions(0, host));
   response.cookies.set(SESSION_COOKIE, createSession(current, added), cookieOptions(SESSION_TTL_SECONDS, host));

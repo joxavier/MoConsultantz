@@ -6,7 +6,7 @@ import { CHAIN_LABELS, isHolder, shortAddress, signOutOfMo, useMoSession, type W
 import AnkSignInLink from '../components/AnkSignInLink';
 import { ANK_ACCOUNT_URL } from '@/lib/ankLinks';
 
-const ALL_CHAINS: WalletChain[] = ['solana', 'sui', 'xrp'];
+const ALL_CHAINS: WalletChain[] = ['solana', 'sui', 'xrp', 'btc'];
 
 // The interactive parts of the home page: Mo ID status (signing in and
 // managing wallets happen on Ank, src/lib/ankLinks.ts), and live MoCoin
@@ -49,7 +49,7 @@ export function MoIdCard() {
         <>
           <h3 className="font-display mt-2 text-2xl font-semibold">One sign-in for every Mo app</h3>
           <p className="mt-2 text-sm leading-relaxed text-[var(--h-muted)]">
-            Sign in on Ank with Google, your email or a Solana, Sui or XRP Ledger wallet. A wallet sign-in is a signature, not a transaction, and it works across Mo and Blot.
+            Sign in on Ank with Google, your email or a Solana, Sui, XRP Ledger or Bitcoin wallet. A wallet sign-in is a signature, not a transaction, and it works across Mo and Blot.
           </p>
           <div className="mt-5">
             <AnkSignInLink className="inline-block rounded-full bg-mo-gradient px-6 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90" />

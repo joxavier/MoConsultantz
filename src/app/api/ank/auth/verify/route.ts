@@ -13,7 +13,9 @@ import {
   rateLimited,
   readChallenge,
 } from "@/lib/ankAuth";
-import { readSession as readMoSession } from "@/lib/moAuth";
+import { clientIp, readSession as readMoSession } from "@/lib/moAuth";
+import { accountForSignIn } from "@/lib/platform/signin";
+import { isEmailSignInAvailable } from "@/lib/platform/emailCode";
 
 // Step 2 of Ank sign-in: check the emailed code and add the email to the
 // shared Mo ID session (keeping a wallet already linked to it).
@@ -34,7 +36,9 @@ export async function POST(req: Request) {
     return response;
   }
 
-  if (!checkCode(challenge, code) || !(await findAccount(challenge.e))) {
+  // Without an Ank account the code signs in to Mo ID only (when it's on).
+  const ankAccount = await findAccount(challenge.e);
+  if (!checkCode(challenge, code) || (!ankAccount && !isEmailSignInAvailable())) {
     return NextResponse.json({ error: "That code isn't right. Check the email and try again." }, { status: 400 });
   }
 
@@ -43,9 +47,10 @@ export async function POST(req: Request) {
   response.cookies.set(LEGACY_SESSION_COOKIE, "", cookieOptions(0));
   const current = readMoSession(cookies().get(SESSION_COOKIE)?.value);
   // A wallet already signed in to Mo ID gets saved to this account.
-  if (current?.w) {
+  if (current?.w && ankAccount) {
     await linkWalletToAccount(challenge.e, current.w).catch((error) => console.error("Linking wallet to Ank account failed:", error?.message || error));
   }
-  response.cookies.set(SESSION_COOKIE, createSession(challenge.e, current), cookieOptions(SESSION_TTL_SECONDS, host));
+  const account = await accountForSignIn(current, { kind: "email", value: challenge.e }, "ank", { event: "email_verified", ip: clientIp(req) });
+  response.cookies.set(SESSION_COOKIE, createSession(challenge.e, current, account), cookieOptions(SESSION_TTL_SECONDS, host));
   return response;
 }

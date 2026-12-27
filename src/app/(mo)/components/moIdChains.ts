@@ -55,3 +55,27 @@ export async function signWithXrp(challenge: Challenge): Promise<Signed> {
   if (signed.type !== 'response' || !signed.result?.signedMessage) throw new Error('XRP wallet signing was cancelled.');
   return { wallet: address, signature: signed.result.signedMessage, publicKey: key.result.publicKey };
 }
+
+// Bitcoin: UniSat's injected API, which OKX Wallet and Bitget also provide.
+// Signs a BIP-322 message (checked on the server with bip322-js).
+type BtcProvider = {
+  requestAccounts?: () => Promise<string[]>;
+  connect?: () => Promise<{ address: string }>;
+  signMessage: (message: string, type?: string) => Promise<string>;
+};
+
+function findBtcProvider(): BtcProvider | null {
+  const w = window as any;
+  return w.unisat ?? w.okxwallet?.bitcoin ?? w.bitkeep?.unisat ?? null;
+}
+
+export async function signWithBtc(challenge: Challenge): Promise<Signed> {
+  const provider = findBtcProvider();
+  if (!provider) throw new Error('No Bitcoin wallet found. Install UniSat, OKX Wallet or Bitget, then try again.');
+  const address = provider.requestAccounts ? (await provider.requestAccounts())[0] : (await provider.connect?.())?.address;
+  if (!address) throw new Error("The Bitcoin wallet didn't share an address.");
+  const message = await challenge(address);
+  const signature = await provider.signMessage(message, 'bip322-simple');
+  if (!signature) throw new Error('Bitcoin wallet signing was cancelled.');
+  return { wallet: address, signature };
+}

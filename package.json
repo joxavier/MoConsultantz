@@ -16,6 +16,7 @@
     "@solana/web3.js": "^1.99.0",
     "@stripe/stripe-js": "^5.10.0",
     "@wallet-standard/app": "^1.1.1",
+    "bip322-js": "^4.0.1",
     "chart.js": "^4.5.0",
     "framer-motion": "^10.16.16",
     "googleapis": "^166.0.0",

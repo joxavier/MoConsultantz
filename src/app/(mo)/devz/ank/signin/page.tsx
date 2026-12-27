@@ -9,15 +9,15 @@ import { safeNext } from '@/lib/ankLinks';
 // Sign-in for Ank and every Mo site (src/lib/ankLinks.ts). Google: any
 // Google account signs in to Mo ID with its verified email (./google and
 // /api/mo/auth/google); one that is an Ank account's email opens it. Email: an Ank
-// account holder (the "Ank Accounts" sheet tab) gets a one-time code; anyone
-// else is added to the launch newsletter. Wallet: any Solana, Sui or XRP
-// Ledger wallet signs in to Mo ID, shared across .modevz.ca; one linked to an
+// account holder gets a one-time code; anyone else is added to the launch
+// newsletter (and, once Mo ID email sign-in is on, also gets a code that signs
+// in to Mo ID). Wallet: any Solana, Sui, XRP Ledger or Bitcoin wallet signs in to Mo ID, shared across .modevz.ca; one linked to an
 // Ank account also opens that account. Afterwards the visitor goes back to
 // ?next= (a Mo page, checked by safeNext) or to their account page. See
 // src/lib/ankAuth.ts, src/lib/moAuth.ts and /api/ank/auth/*.
 type Step = "email" | "code" | "waitlist";
 
-const ALL_CHAINS: WalletChain[] = ["solana", "sui", "xrp"];
+const ALL_CHAINS: WalletChain[] = ["solana", "sui", "xrp", "btc"];
 
 // Where the Google step runs. On *.modevz.ca it's modevz.ca, Google's
 // registered return address, and the cookie set there covers every
@@ -251,7 +251,7 @@ export default function AnkSignInPage() {
                 className="w-full inline-flex items-center justify-center gap-2 border border-white/20 text-white font-semibold py-3 rounded-lg hover:bg-white/10 transition-colors disabled:opacity-60"
                 errorClassName="mt-3 text-sm text-red-300"
               />
-              <p className="mt-3 text-center text-xs text-gray-500">Solana, Sui or XRP Ledger wallets. Signs you in across Mo, the MoCoin Strategic Reserve and Blot.</p>
+              <p className="mt-3 text-center text-xs text-gray-500">Solana, Sui, XRP Ledger or Bitcoin wallets. Signs you in across Mo, the MoCoin Strategic Reserve and Blot.</p>
 
               <div className="mt-8 pt-6 border-t border-white/10 flex items-start gap-3 text-sm text-gray-400">
                 <Info className="w-4 h-4 flex-shrink-0 mt-0.5" />
