@@ -1,0 +1,4 @@
+{
+  "_comment": "squadsMultisig: the Squads v4 multisig (not the vault) shown on Ank and MoVestmentz. null until set; the page then asks for an address.",
+  "squadsMultisig": null
+}
