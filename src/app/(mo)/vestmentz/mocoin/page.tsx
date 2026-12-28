@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import MoPassCheckout from "./MoPassCheckout";
 import { MOCOIN_FAQS, MOCOIN_MINT, MOCOIN_POOL, RAYDIUM_SWAP_URL, RESERVE_FAQS, faqJsonLd, jsonLdScript } from "@/lib/mocoinSeo";
 import StrategicReserve from "./StrategicReserve";
+import AnkVault from "../../devz/ank/AnkVault";
 
 // MoVestmentz is this one page, kept short: MoCoin with its live numbers,
 // the Strategic Reserve behind it, MoPass, and one FAQ for both.
@@ -163,6 +164,21 @@ export default function MoCoin() {
       {/* The Strategic Reserve backing MoCoin, live. */}
       <StrategicReserve />
 
+      {/* Ank: the multisig team vault, the same view as on Ank. */}
+      <section id="ank" className="scroll-mt-24 px-4 pt-14 sm:px-6">
+        <div className="mx-auto max-w-5xl">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.25em] text-emerald-300">Ank by Mo</p>
+              <h2 className="text-2xl font-bold sm:text-3xl">Multisig vault</h2>
+              <p className="mt-1 max-w-2xl text-sm text-gray-300">Squads-style vaults on Solana: funds move only with enough member approvals. Staking for MoCoin holders is coming to Ank.</p>
+            </div>
+            <a href="https://ank.modevz.ca" className="text-sm font-semibold text-emerald-300 hover:text-emerald-200">Ank ↗</a>
+          </div>
+          <AnkVault />
+        </div>
+      </section>
+
       {/* MoPass: the tiers and recurring buys, in one place. */}
       <section id="MoPass" className="scroll-mt-24 px-4 py-14 sm:px-6">
         <div className="mx-auto max-w-5xl rounded-2xl border-2 border-[#3ca5de]/70 bg-gradient-to-br from-[#3ca5de]/15 to-[#8743f7]/15 p-5 sm:p-8">
@@ -182,8 +198,7 @@ export default function MoCoin() {
               </div>
             ))}
           </div>
-          <p className="mt-3 text-center text-xs text-gray-400">Staking for holders is coming soon through Ank.</p>
-          <div className="mt-6">
+                    <div className="mt-6">
             <MoPassCheckout />
           </div>
         </div>

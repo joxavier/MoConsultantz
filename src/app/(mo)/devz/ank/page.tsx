@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { ArrowRight, ArrowDownLeft, ArrowUpRight, BarChart3, Check, CreditCard, FileText, Lock, Receipt, Send, ShieldCheck, Smartphone, Users } from 'lucide-react';
 import AnkLogo from './AnkLogo';
+import AnkVault from './AnkVault';
 
 // Pages on ank.modevz.ca are rewritten under /devz/ank by the middleware, so
 // "/signin" here resolves to /devz/ank/signin on the subdomain.
@@ -155,6 +156,16 @@ export default function AnkPage() {
             </div>
           ))}
         </div>
+      </section>
+
+      {/* Team vault: Squads-style multisig, view only for now */}
+      <section id="vault" className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 scroll-mt-24">
+        <SectionHeading eyebrow="On-chain team vault" title="Every payment, approved by your team." />
+        <p className="-mt-3 mb-4 max-w-3xl text-sm text-gray-300 leading-relaxed">
+          Ank vaults are Squads-style multisig accounts on Solana: funds move only when enough members approve. See any
+          vault&apos;s members, approval rule, balances and latest proposals, live from the chain.
+        </p>
+        <AnkVault />
       </section>
 
       {/* Made for Canada, how to open, and security, side by side */}
