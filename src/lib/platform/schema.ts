@@ -89,6 +89,7 @@ export const SCHEMA: string[] = [
     success_url String,
     cancel_url String,
     metadata String,
+    quote String DEFAULT '',
     created_at DateTime64(3, 'UTC'),
     updated_at DateTime64(3, 'UTC')
   ) ENGINE = ReplacingMergeTree(updated_at)
@@ -96,6 +97,8 @@ export const SCHEMA: string[] = [
 
   // Added with e-Transfer, bank deposit and ACH (for tables made before).
   `ALTER TABLE payments ADD COLUMN IF NOT EXISTS method LowCardinality(String) DEFAULT '' AFTER provider`,
+  // Added with crypto payments: the quote the customer pays.
+  `ALTER TABLE payments ADD COLUMN IF NOT EXISTS quote String DEFAULT '' AFTER metadata`,
 
   // What happened to each payment, in order (webhooks, captures, callbacks).
   `CREATE TABLE IF NOT EXISTS payment_events (

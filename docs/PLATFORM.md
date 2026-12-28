@@ -9,7 +9,8 @@ chains themselves.
 Phase 1 moved sign-in, accounts, Ank's account list and the newsletter off
 Google Sheets. Phase 2 (payments) adds one payment service for every
 project, with its ledger in ClickHouse: Stripe (card or ACH), PayPal,
-Interac e-Transfer and bank deposit. Bookings, clients and the
+Interac e-Transfer, bank deposit, and crypto on Solana, Sui, the XRP Ledger
+and Bitcoin. Bookings, clients and the
 reserve sheets stay where they are for now.
 
 Until `CLICKHOUSE_URL` is set, everything works as before: the newsletter and
@@ -45,6 +46,12 @@ an Ank account stays off.
    | `ETRANSFER_EMAIL` | optional: the address customers send Interac e-Transfers to (turns e-Transfer on) |
    | `BANK_DEPOSIT_DETAILS` | optional: account details shown for bank deposits, `\n` between lines (turns bank deposit on) |
    | `PAYMENTS_INBOX` | optional: where e-Transfer and deposit confirmations go (default josh@modevz.ca) |
+   | `SOLANA_PAY_ADDRESS` | optional: your Solana wallet for SOL and USDC payments (turns Solana on) |
+   | `SUI_PAY_ADDRESS` | optional: your Sui wallet (turns Sui on) |
+   | `XRP_PAY_ADDRESS` | optional: your XRP Ledger account (turns XRP on) |
+   | `BITCOIN_ADDRESS` | already used by bookings; also turns on Bitcoin for the payments API |
+   | `SOLANA_RPC_URL`, `SUI_RPC_URL`, `XRPL_RPC_URL`, `BITCOIN_API_URL` | optional: your own nodes or a paid RPC instead of the public ones |
+   | `CRON_SECRET` | optional: lets Vercel Cron run the crypto sweep |
 
 3. **Create the tables**. You can run this again safely:
 
@@ -173,6 +180,10 @@ You need ClickHouse plus at least one way to pay:
 | `paypal` | | USD, CAD | `PAYPAL_CLIENT_SECRET` |
 | `etransfer` | Interac e-Transfer | CAD | `ETRANSFER_EMAIL`, `RESEND_API_KEY` |
 | `bank` | bank deposit or wire | USD, CAD | `BANK_DEPOSIT_DETAILS`, `RESEND_API_KEY` |
+| `solana` | `usdc` (default) or `sol` | USD, CAD (quoted) | `SOLANA_PAY_ADDRESS` |
+| `sui` | `sui` | USD, CAD (quoted) | `SUI_PAY_ADDRESS` |
+| `xrp` | `xrp` | USD, CAD (quoted) | `XRP_PAY_ADDRESS` |
+| `btc` | `btc` | USD, CAD (quoted) | `BITCOIN_ADDRESS` |
 
 `GET /payments/methods` lists what's switched on, with the currencies each
 takes.
@@ -180,8 +191,8 @@ takes.
 ```http
 POST /payments
 {
-  "provider": "stripe" | "paypal" | "etransfer" | "bank",
-  "method": "card" | "ach",         // Stripe only; default card
+  "provider": "stripe" | "paypal" | "etransfer" | "bank" | "solana" | "sui" | "xrp" | "btc",
+  "method": "card" | "ach" | "usdc" | "sol",   // Stripe: card (default) or ach; Solana: usdc (default) or sol
   "amountCents": 2500,              // 50 to 5,000,000
   "currency": "usd" | "cad",        // default: the method's first currency
   "description": "Limelight ticket",
@@ -215,9 +226,39 @@ it from the emailed link (money received → `paid`, not received →
 `pending` while the debit settles. It becomes `paid` (or `failed` if the bank
 returns it) a few days later, through Stripe's webhook and your callback.
 
+**Crypto.** `url` is `https://modevz.ca/pay/<id>`. That page shows the exact
+amount at the live price (Coinbase, with Kraken as a fallback), the address,
+a QR code and, for Solana and Bitcoin, an "Open in wallet" button. The price
+holds for 30 minutes. Mo finds the payment on-chain by itself and the page
+updates the moment it lands, so there's nothing for anyone to confirm. Each
+chain's payment is matched to its order like this:
+
+| Chain | Matched by | Counts once |
+| --- | --- | --- |
+| Solana | a Solana Pay reference key in the transfer | confirmed |
+| XRP Ledger | a unique destination tag (the page says it's required) | validated (uses the delivered amount, so partial payments can't pass) |
+| Sui | a unique amount (the last digits) | successful |
+| Bitcoin | a unique amount in satoshis | 1 confirmation |
+
+Underpaying (Solana, XRP) marks the payment `failed` so it can be sorted out.
+One transaction never pays two payments. A payment with nothing received
+after 24 hours becomes `canceled`. `payment.crypto` has the chain, coin,
+amount, address, destination tag, quote expiry and transaction id.
+
+Payments are checked whenever they're read (your `GET /payments/<id>`, or
+the open pay page). To catch payments whose page was closed, run the sweep
+every few minutes from any scheduler:
+
+```sh
+curl -X POST https://modevz.ca/api/platform/admin/payments/sweep \
+  -H "Authorization: Bearer $MO_PLATFORM_ADMIN_KEY"
+```
+
+(or a Vercel Cron job on that path, with `CRON_SECRET` set).
+
 ```http
 GET /payments/<id>
-→ { "payment": { "id", "status", "provider", "method", "referenceCode", "amount", "amountCents", "refundedCents",
+→ { "payment": { "id", "status", "provider", "method", "referenceCode", "crypto", "amount", "amountCents", "refundedCents",
                  "currency", "description", "reference", "accountId", "email",
                  "metadata", "createdAt", "updatedAt" } }
 

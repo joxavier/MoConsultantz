@@ -1,5 +1,6 @@
 import { apiOk, authorize } from "@/lib/platform/api";
 import { currenciesFor, providersAvailable, type PaymentProvider } from "@/lib/platform/payments";
+import { assetsFor, isChain } from "@/lib/platform/chainPay";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,9 @@ export async function GET(req: Request) {
           { provider, method: "card", currencies: currenciesFor(provider, "card") },
           { provider, method: "ach", currencies: currenciesFor(provider, "ach") },
         ]
-      : [{ provider, method: null, currencies: currenciesFor(provider, "") }],
+      : isChain(provider)
+        ? assetsFor(provider).map((asset) => ({ provider, method: asset, currencies: currenciesFor(provider, asset) }))
+        : [{ provider, method: null, currencies: currenciesFor(provider, "") }],
   );
   return apiOk({ methods });
 }
