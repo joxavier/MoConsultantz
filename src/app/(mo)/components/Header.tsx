@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import Hamburger from 'hamburger-react';
 import Link from 'next/link';
+import { LogoGhost } from './moConstellation';
 // Work With Us: services and plans on one page, branch service areas in the
 // home page's ecosystem section.
 const WORK_LINKS = [
@@ -223,14 +224,16 @@ const Header = () => {
         }}>
             <div style={{ display: 'flex', alignItems: 'center', marginLeft: '20px' }}>
                 <div style={{ backgroundColor: '#fff', borderRadius: '32%', padding: '5px' }}>
-                    <Link href="/" aria-label="MoDevz home">
+                    <Link href="/" aria-label="MoDevz home" style={{ position: 'relative', display: 'block' }}>
                         <Image
                             src="/mo.svg"
                             alt="MO Logo"
+                            data-mo-dock="header"
                             width={40}
                             height={40}
                             style={{ width: '40px', height: '40px' }}
                         />
+                        <LogoGhost style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', color: '#8743f7', opacity: 0.45 }} />
                     </Link>
                 </div>
             </div>

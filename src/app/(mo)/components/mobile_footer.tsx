@@ -2,6 +2,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
+import { LogoGhost } from './moConstellation';
 import { FaInstagram, FaTiktok, FaTwitter, FaLinkedin, FaYoutube } from 'react-icons/fa';
 
 interface MobileFooterProps {
@@ -219,8 +220,10 @@ const MobileFooter: React.FC<MobileFooterProps> = ({ className = "" }) => {
                 <img
                   src="/mo.svg"
                   alt="Mo Logo"
+                  data-mo-dock="footer"
                   className="mt-5 w-16 h-16 object-contain"
                 />
+                <LogoGhost className="absolute left-8 top-5 h-16 w-16 text-purple-500 opacity-40" />
               </div>
             </Link>
           </div>

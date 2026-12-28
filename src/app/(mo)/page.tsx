@@ -7,6 +7,9 @@ import { BRANCH_SERVICE_AREAS } from "@/lib/services";
 import { MO_APPS } from "@/lib/moosApps";
 import { pinnedPosts } from "@/lib/substack";
 import { MoCoinStats, MoIdCard } from "./_home/HomeClient";
+import LogoJourney from "./_home/LogoJourney";
+import { LogoGhost } from "./components/moConstellation";
+import { NightSky } from "./feed/[id]/NightSky";
 
 // modevz.ca: MoDevz consulting and the Mo ecosystem (formerly MoOS) on one
 // page. Light, editorial layout: the Mo logo hero, a featured story, what we
@@ -98,9 +101,15 @@ export default function HomePage() {
         }}
       />
 
-      {/* Hero: the Mo logo on Mo's blue and purple. */}
+      {/* The one Mo logo, travelling between the hero, the top left corner and the phone bottom bar. */}
+      <LogoJourney />
+
+      {/* Hero: the Mo logo on Mo's blue and purple, under the 2027 Outlook's night sky. */}
       <section className="relative isolate overflow-hidden bg-[#06060c] px-4 pb-16 pt-32 text-white sm:px-6 sm:pb-24 sm:pt-40">
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_left,rgba(60,165,222,0.35),transparent_55%),radial-gradient(ellipse_at_bottom_right,rgba(135,67,247,0.4),transparent_55%)]" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+          <NightSky />
+        </div>
         <div className="mx-auto grid w-full max-w-6xl items-center gap-10 lg:grid-cols-[1.25fr_1fr]">
           <div className="order-2 lg:order-1">
             <Label light>Mo · Where small business happens</Label>
@@ -121,9 +130,10 @@ export default function HomePage() {
           </div>
           <div className="order-1 flex justify-center lg:order-2">
             <div className="relative flex aspect-square w-48 items-center justify-center rounded-[2.5rem] bg-mo-gradient p-[3px] shadow-2xl shadow-purple-900/50 sm:w-64 lg:w-80">
-              <div className="flex h-full w-full items-center justify-center rounded-[calc(2.5rem-3px)] bg-[#0b0b14]">
+              <div className="relative flex h-full w-full items-center justify-center rounded-[calc(2.5rem-3px)] bg-[#0b0b14]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/mo-dark.png" alt="Mo" className="w-3/5 drop-shadow-[0_0_30px_rgba(135,67,247,0.45)]" />
+                <img src="/mo-dark.png" alt="Mo" data-mo-dock="hero" width={837} height={768} className="h-auto w-3/5 drop-shadow-[0_0_30px_rgba(135,67,247,0.45)]" />
+                <LogoGhost className="absolute w-3/5 text-white opacity-30" />
               </div>
             </div>
           </div>
