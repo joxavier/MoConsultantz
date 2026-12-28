@@ -8,9 +8,27 @@
       "tags": ["Venture Capital", "Technology", "Innovation"],
       "limit": 10,
       "pinnedOnly": true
+    },
+    {
+      "id": "buildfromhere",
+      "name": "Build from Here",
+      "handle": "",
+      "feedUrl": "https://buildfromhere.substack.com/feed",
+      "tags": ["Startups", "Canada", "Waterloo"],
+      "limit": 20,
+      "pinnedOnly": true
     }
   ],
   "pinned": [
+    {
+      "publication": "buildfromhere",
+      "url": "https://buildfromhere.substack.com/p/day-1-the-waterloo-thesis",
+      "title": "Day 1: The Waterloo Thesis",
+      "excerpt": "Why Waterloo is the engine of global tech talent and why that matters for Canada’s future.",
+      "date": "2025-09-27",
+      "tags": ["Startups", "Canada", "Waterloo", "Technology"],
+      "imageUrl": "https://substackcdn.com/image/fetch/$s_!klCz!,w_1200,h_675,c_fill,f_jpg,q_auto:good,fl_progressive:steep,g_auto/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F4d378bd5-4280-46bb-9c6d-d4ada35fecd8_1024x1536.png"
+    },
     {
       "publication": "amiralventures",
       "url": "https://www.amiral.info/p/i-was-there-at-the-spark-the-sophie",
