@@ -103,6 +103,7 @@ export default function HomePage() {
 
       {/* The one Mo logo, travelling between the hero, the top left corner and the phone bottom bar. */}
       <LogoJourney />
+      <link rel="preconnect" href="https://metaparlour.io" />
 
       {/* Hero: the Mo logo on Mo's blue and purple, under the visitor's own night sky, live. */}
       <section className="relative isolate overflow-hidden bg-[#06060c] px-4 pb-16 pt-32 text-white sm:px-6 sm:pb-24 sm:pt-40">
