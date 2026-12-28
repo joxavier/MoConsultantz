@@ -29,20 +29,26 @@ const shortDate = (date: string) => new Date(date).toLocaleDateString("en-US", {
 
 type Story = { key: string; label: string; title: string; excerpt?: string; href: string; external: boolean; image?: string; byline: string };
 
+// The stories highlighted on the home page, in order: the first is the large
+// lead. Keys are "feed-<article id>" for Vibes articles and the post's id
+// (substack-<publication>:<slug>) for Substack posts. If one is missing, the
+// newest articles fill in.
+const HIGHLIGHTS = ["feed-12", "substack-buildfromhere:day-1-the-waterloo-thesis", "substack-amiralventures:the-founder-wears-prada"];
+
 function featuredStories(): Story[] {
-  const pinned = pinnedPosts().map((post) => ({
+  const pinned: Story[] = pinnedPosts().map((post) => ({
     key: post.id,
     label: post.tags[0] || "Vibes",
     title: post.title,
     excerpt: post.excerpt,
     href: post.externalLink,
     external: true,
+    image: post.imageUrl,
     byline: post.author,
   }));
-  const local = (articlesData as Article[])
+  const local: Story[] = (articlesData as Article[])
     .slice()
     .sort((a, b) => Date.parse(b.date) - Date.parse(a.date))
-    .slice(0, 3)
     .map((article) => ({
       key: `feed-${article.id}`,
       label: article.comingSoon ? `Coming ${shortDate(article.date)}` : article.tags[0] || "Vibes",
@@ -53,7 +59,10 @@ function featuredStories(): Story[] {
       image: article.imageUrl,
       byline: article.author,
     }));
-  return [...pinned, ...local].slice(0, 4);
+  const all = [...pinned, ...local];
+  const chosen = HIGHLIGHTS.flatMap((key) => all.filter((story) => story.key === key));
+  const fill = all.filter((story) => !chosen.includes(story));
+  return [...chosen, ...fill].slice(0, 3);
 }
 
 function StoryLink({ story, className, children }: { story: Story; className?: string; children: React.ReactNode }) {
@@ -137,9 +146,16 @@ export default function HomePage() {
               {lead.excerpt && <p className="mt-4 line-clamp-4 leading-relaxed text-[var(--h-muted)]">{lead.excerpt}</p>}
               <p className="mt-6 text-sm font-semibold">{lead.byline} · Read →</p>
             </div>
-            <div className="hidden aspect-[4/3] rounded-2xl bg-gradient-to-br from-[#3ca5de] to-[#8743f7] md:block" aria-hidden="true" />
+            {lead.image ? (
+              <div className="aspect-[2/1] overflow-hidden rounded-2xl bg-[#0b0b14]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={lead.image} alt="" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+              </div>
+            ) : (
+              <div className="hidden aspect-[4/3] rounded-2xl bg-gradient-to-br from-[#3ca5de] to-[#8743f7] md:block" aria-hidden="true" />
+            )}
           </StoryLink>
-          <div className="mt-6 grid gap-6 md:grid-cols-3">
+          <div className="mt-6 grid gap-6 md:grid-cols-2">
             {stories.map((story) => (
               <StoryLink key={story.key} story={story} className="group block">
                 <div className="aspect-[16/10] overflow-hidden rounded-2xl bg-[var(--h-soft)]">

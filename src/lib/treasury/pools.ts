@@ -165,7 +165,8 @@ function toPool(pair: DexScreenerPair, hop: 0 | 1): DiscoveredPool {
 export async function discoverPools(): Promise<DiscoveredPool[]> {
   const moCoinMint = treasuryConfig.mocoin.mintAddress;
   const extraMints: string[] = treasuryConfig.poolScan.extraTokenMints;
-  const tracked = await getTrackedPools();
+  // Pre-seed pools are always tracked, whatever the live list says.
+  const tracked = Array.from(new Set([...(await getTrackedPools()), ...treasuryConfig.preSeedPools.pools]));
 
   // DexScreener's token search is the main source; if it fails, the others
   // still run, and it only fails the whole scan when nothing else answered.
