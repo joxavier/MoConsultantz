@@ -2,6 +2,7 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import CanadaEconomicOutlook from './canada_economic_outlook';
+import { SkyCover, SkyPage } from './NightSky';
 
 interface Article {
   id: string;
@@ -18,6 +19,8 @@ interface Article {
   outline?: string[];
   // The earlier article to read first, linked from a preview.
   previous?: { title: string; href: string };
+  // A live night sky behind the page, with the cover as its hero (see NightSky.tsx).
+  nightSky?: boolean;
 }
 
 const AUTHOR_LINKS: Record<string, string> = {
@@ -74,15 +77,20 @@ const NotifyForm = () => {
 };
 
 // Its own dark background, so it reads the same in the site's light and dark modes.
-const ComingSoon: React.FC<{ article: Article; formatDate: (date: string) => string }> = ({ article, formatDate }) => (
-  <div className="min-h-screen bg-gradient-to-b from-[#0b0d12] via-[#111827] to-[#0b0d12] pb-32 pt-28">
-    <div className="container mx-auto max-w-3xl px-4 py-8">
+const ComingSoon: React.FC<{ article: Article; formatDate: (date: string) => string }> = ({ article, formatDate }) => {
+  const sky = Boolean(article.nightSky && article.imageUrl);
+  const body = (
+    <div className={sky ? 'pb-32 pt-24 sm:pt-28' : 'min-h-screen bg-gradient-to-b from-[#0b0d12] via-[#111827] to-[#0b0d12] pb-32 pt-28'}>
+    <div className={`container mx-auto max-w-3xl px-4 ${sky ? 'pt-4' : 'py-8'}`}>
       <Link href="/feed" className="mb-8 inline-flex items-center gap-2 text-blue-200 transition-colors duration-200 hover:text-white">
         ← Back to Feed
       </Link>
-      <article className="overflow-hidden rounded-2xl border border-white/20 bg-white/10 shadow-xl backdrop-blur-md">
-        {/* The cover in full, as on the published article. */}
-        {article.imageUrl && <img src={article.imageUrl} alt={article.title} className="block h-auto w-full" />}
+    </div>
+    {/* The cover in full, as on the published article: in the sky as the page's hero, or at the top of the card. */}
+    {sky && <SkyCover src={article.imageUrl!} alt={article.title} />}
+    <div className={`container mx-auto max-w-3xl px-4 ${sky ? 'relative -mt-2 sm:-mt-8' : ''}`}>
+      <article className={`overflow-hidden rounded-2xl border border-white/20 shadow-xl backdrop-blur-md ${sky ? 'bg-[#0a1340]/45' : 'bg-white/10'}`}>
+        {!sky && article.imageUrl && <img src={article.imageUrl} alt={article.title} className="block h-auto w-full" />}
         <div className="p-6 md:p-10">
           <span className="inline-block rounded-full border border-amber-300/50 bg-amber-400/20 px-3 py-1 text-sm font-semibold text-amber-100">
             Coming {formatDate(article.date)}
@@ -125,8 +133,10 @@ const ComingSoon: React.FC<{ article: Article; formatDate: (date: string) => str
         </div>
       </article>
     </div>
-  </div>
-);
+    </div>
+  );
+  return sky ? <SkyPage>{body}</SkyPage> : body;
+};
 
 const ArticleContent: React.FC<{ article: Article }> = ({ article }) => {
   if (article.id === "6") {
@@ -149,9 +159,10 @@ const ArticleContent: React.FC<{ article: Article }> = ({ article }) => {
 
   if (article.comingSoon) return <ComingSoon article={article} formatDate={formatDate} />;
 
-  return (
-    <div className="min-h-screen mt-12">
-      <div className="container mx-auto px-4 py-8 max-w-4xl">
+  const sky = Boolean(article.nightSky && article.imageUrl);
+  const page = (
+    <div className={sky ? 'pb-16 pt-24 sm:pt-28' : 'min-h-screen mt-12'}>
+      <div className={`container mx-auto px-4 max-w-4xl ${sky ? 'pt-4' : 'py-8'}`}>
         {/* Back Button */}
         <div className="mb-8">
           <Link
@@ -164,9 +175,14 @@ const ArticleContent: React.FC<{ article: Article }> = ({ article }) => {
             Back to Feed
           </Link>
         </div>
+      </div>
 
+      {/* With the night sky, the cover is the page's hero instead of a cropped image in the card. */}
+      {sky && <SkyCover src={article.imageUrl!} alt={article.title} />}
+
+      <div className={`container mx-auto px-4 max-w-4xl ${sky ? 'relative -mt-2 sm:-mt-8' : 'pb-8'}`}>
         {/* Article Header */}
-        <article className="bg-white/10 backdrop-blur-md rounded-2xl p-6 md:p-8 shadow-xl border border-white/20">
+        <article className={`backdrop-blur-md rounded-2xl p-6 md:p-8 shadow-xl border border-white/20 ${sky ? 'bg-[#0a1340]/45' : 'bg-white/10'}`}>
           {/* Tags */}
           <div className="flex flex-wrap gap-2 mb-6">
             {article.tags.map((tag) => (
@@ -194,7 +210,7 @@ const ArticleContent: React.FC<{ article: Article }> = ({ article }) => {
           </div>
 
           {/* Featured Image */}
-          {article.imageUrl && (
+          {!sky && article.imageUrl && (
             <div className="mb-8">
               <img
                 src={article.imageUrl}
@@ -251,6 +267,7 @@ const ArticleContent: React.FC<{ article: Article }> = ({ article }) => {
       </div>
     </div>
   );
+  return sky ? <SkyPage>{page}</SkyPage> : page;
 };
 
 export default ArticleContent;
