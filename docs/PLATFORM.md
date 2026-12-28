@@ -369,6 +369,31 @@ curl -X POST -H "$A" https://modevz.ca/api/platform/admin/reserve/pools -d '{"ad
 curl -X DELETE -H "$A" https://modevz.ca/api/platform/admin/reserve/pools -d '{"address":"<pool address>"}'
 ```
 
+### Year-end audit and the trade ledger
+
+Every buy, sell, deposit and withdrawal of a reserve asset is kept in ClickHouse (`reserve_trades`), each with its broker/exchange reference and a link to the evidence (confirmation, statement or transaction). The audit reconciles each holding against those trades as of a date and lists what's missing.
+
+The easy way is the admin page **modevz.ca/vestmentz/mocoin/audit** (enter `MO_PLATFORM_ADMIN_KEY`; it stays in that browser tab). It can add trades, import a CSV statement, sync every Hyperliquid fill, download everything as CSV, and save the audit as a permanent record (`reserve_audits`).
+
+CSV columns (header row, any order): `date, symbol, side (buy/sell/deposit/withdraw), quantity, price, currency, fees, venue, reference, evidence_url, note`. Re-importing the same file never duplicates trades.
+
+```bash
+# Audit as of Dec 31 (add &format=csv to download)
+curl -H "Authorization: Bearer $MO_PLATFORM_ADMIN_KEY" "https://modevz.ca/api/platform/admin/reserve/audit?asOf=2026-12-31"
+# Save it as the year-end record
+curl -X POST -H "Authorization: Bearer $MO_PLATFORM_ADMIN_KEY" -H "Content-Type: application/json" \
+  -d '{"asOf":"2026-12-31"}' https://modevz.ca/api/platform/admin/reserve/audit
+# Add a trade
+curl -X POST -H "Authorization: Bearer $MO_PLATFORM_ADMIN_KEY" -H "Content-Type: application/json" \
+  -d '{"trade":{"date":"2026-11-02","symbol":"SQQQ","side":"buy","quantity":4,"price":12.5,"venue":"Wealthsimple","reference":"WS-1001","evidenceUrl":"https://…"}}' \
+  https://modevz.ca/api/platform/admin/reserve/trades
+# Store every Hyperliquid fill
+curl -X POST -H "Authorization: Bearer $MO_PLATFORM_ADMIN_KEY" -H "Content-Type: application/json" \
+  -d '{"sync":"hyperliquid"}' https://modevz.ca/api/platform/admin/reserve/trades
+```
+
+An asset is **reconciled** when its trades add up to the holding, **no record** when it's held with no trades, **mismatch** when they differ, and **needs valuation** when it can't be valued (MoCoin and the LP until `TREASURY_WALLET_ADDRESS` is set; a manual asset with no dated value). The audit is **ready** when nothing is open and every trade has a reference or evidence link. Run `POST /api/platform/admin/migrate` once to create the two new tables.
+
 ## Security notes
 
 - Sign-in challenges are signed with keys derived from `MO_AUTH_SECRET`, one

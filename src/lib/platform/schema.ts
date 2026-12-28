@@ -185,6 +185,39 @@ export const SCHEMA: string[] = [
   ) ENGINE = ReplacingMergeTree(updated_at)
   ORDER BY key`,
 
+  // Every buy and sell (and deposit or withdrawal) of a reserve asset: the
+  // digital record the year-end audit reconciles holdings against
+  // (src/lib/reserveTrades.ts). Hyperliquid fills are captured automatically.
+  `CREATE TABLE IF NOT EXISTS reserve_trades (
+    trade_id String,
+    trade_date Date,
+    symbol String,
+    side LowCardinality(String),
+    quantity Float64,
+    price Float64,
+    currency LowCardinality(String),
+    fees Float64,
+    venue String,
+    reference String,
+    evidence_url String,
+    note String,
+    source LowCardinality(String),
+    deleted UInt8 DEFAULT 0,
+    created_at DateTime64(3, 'UTC'),
+    updated_at DateTime64(3, 'UTC')
+  ) ENGINE = ReplacingMergeTree(updated_at)
+  ORDER BY trade_id`,
+
+  // Saved audits of the reserve (e.g. the Dec 31 year-end audit): the whole
+  // report as JSON, kept as a permanent record.
+  `CREATE TABLE IF NOT EXISTS reserve_audits (
+    audit_id String,
+    as_of Date,
+    report String,
+    created_at DateTime64(3, 'UTC')
+  ) ENGINE = ReplacingMergeTree(created_at)
+  ORDER BY audit_id`,
+
   // Pools the reserve always tracks (src/lib/trackedPools.ts).
   `CREATE TABLE IF NOT EXISTS reserve_pools (
     address String,
