@@ -75,6 +75,7 @@ export const SCHEMA: string[] = [
     project LowCardinality(String),
     kind LowCardinality(String),
     provider LowCardinality(String),
+    method LowCardinality(String) DEFAULT '',
     provider_ref String,
     provider_payment String,
     status LowCardinality(String),
@@ -92,6 +93,9 @@ export const SCHEMA: string[] = [
     updated_at DateTime64(3, 'UTC')
   ) ENGINE = ReplacingMergeTree(updated_at)
   ORDER BY payment_id`,
+
+  // Added with e-Transfer, bank deposit and ACH (for tables made before).
+  `ALTER TABLE payments ADD COLUMN IF NOT EXISTS method LowCardinality(String) DEFAULT '' AFTER provider`,
 
   // What happened to each payment, in order (webhooks, captures, callbacks).
   `CREATE TABLE IF NOT EXISTS payment_events (

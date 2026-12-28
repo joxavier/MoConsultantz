@@ -1,6 +1,6 @@
 import { apiError, apiOk, authorize, readBody, str } from "@/lib/platform/api";
 import { getAccount } from "@/lib/platform/identity";
-import { CURRENCIES, MAX_CENTS, MIN_CENTS, listPayments, providersAvailable, publicPayment, startCheckout, type PaymentProvider } from "@/lib/platform/payments";
+import { CURRENCIES, MAX_CENTS, MIN_CENTS, currenciesFor, listPayments, providersAvailable, publicPayment, startCheckout, type PaymentMethod, type PaymentProvider } from "@/lib/platform/payments";
 import { isProjectDomain } from "@/lib/platform/projects";
 import { siteOrigin } from "@/lib/siteOrigin";
 
@@ -17,7 +17,8 @@ function projectUrl(project: Parameters<typeof isProjectDomain>[0], value: strin
 }
 
 // Start a checkout: returns the payment and the URL to send the customer to
-// (Stripe Checkout or PayPal). They come back to successUrl or cancelUrl with
+// (Stripe Checkout, PayPal, or Mo's page with e-Transfer / bank deposit
+// instructions). They come back to successUrl or cancelUrl with
 // ?payment=<id>; read the payment (GET /payments/<id>) before fulfilling.
 export async function POST(req: Request) {
   const auth = authorize(req);
@@ -26,8 +27,11 @@ export async function POST(req: Request) {
 
   const provider = str(body.provider, 10) as PaymentProvider;
   if (!providersAvailable().includes(provider)) return apiError(`provider must be one of: ${providersAvailable().join(", ") || "none set up yet"}.`, 400);
-  const currency = (str(body.currency, 3) || "usd").toLowerCase() as (typeof CURRENCIES)[number];
-  if (!CURRENCIES.includes(currency)) return apiError("currency must be usd or cad.", 400);
+  const method = (provider === "stripe" ? str(body.method, 10) || "card" : "") as PaymentMethod;
+  if (provider === "stripe" && method !== "card" && method !== "ach") return apiError("method must be card or ach.", 400);
+  const allowed = currenciesFor(provider, method);
+  const currency = (str(body.currency, 3) || allowed[0]).toLowerCase() as (typeof CURRENCIES)[number];
+  if (!allowed.includes(currency)) return apiError(`currency must be ${allowed.join(" or ")} for this payment method.`, 400);
   const amountCents = Number(body.amountCents);
   if (!Number.isInteger(amountCents) || amountCents < MIN_CENTS || amountCents > MAX_CENTS) return apiError(`amountCents must be a whole number from ${MIN_CENTS} to ${MAX_CENTS}.`, 400);
   const description = str(body.description, 200);
@@ -54,6 +58,7 @@ export async function POST(req: Request) {
     const { payment, url } = await startCheckout({
       project: auth.project,
       provider,
+      method,
       amountCents,
       currency,
       description,
