@@ -30,7 +30,7 @@ export const MOCOIN_FAQS: Faq[] = [
   {
     question: "What backs MoCoin?",
     answer:
-      "The MoCoin Strategic Reserve: a treasury of stocks, crypto, cash and private investments. Its holdings, live value and how much of MoCoin's market cap it covers are published at modevz.ca/vestmentz/mocoin/strategicReserve.",
+      "The MoCoin Strategic Reserve: a treasury of stocks, crypto, cash and private investments. Its holdings, live value and how much of MoCoin's market cap it covers are published live at modevz.ca/vestmentz/mocoin#reserve.",
   },
   {
     question: "What are the MoPass tiers?",

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import treasuryConfig from '@/data/treasuryConfig.json';
 import { localNews, newsByAsset, substackNews, type NewsItem } from '@/lib/assetNews';
 import { pinnedPosts, type SubstackPost } from '@/lib/substack';
-import { RAYDIUM_SWAP_URL, RESERVE_FAQS } from '@/lib/mocoinSeo';
+import { RAYDIUM_SWAP_URL } from '@/lib/mocoinSeo';
 import { isHolder, shortAddress, signOutOfMo, useMoSession, type MoSessionInfo } from '../../components/moId';
 import AnkSignInLink from '../../components/AnkSignInLink';
 import ReservePerps from './ReservePerps';
@@ -1639,31 +1639,7 @@ export default function StrategicReserve() {
           )}
         </div>
 
-        {/* FAQ: the same questions are sent as FAQPage structured data above. */}
-        <section className="mt-10" aria-labelledby="reserve-faq">
-          <h2 id="reserve-faq" className="text-xl font-bold">
-            Frequently asked questions
-          </h2>
-          <div className="mt-3 divide-y divide-[var(--sr-line)] overflow-hidden rounded-2xl border border-[var(--sr-line)] bg-[var(--sr-card)] shadow-sm">
-            {RESERVE_FAQS.map((faq) => (
-              <details key={faq.question} className="group px-4 py-3 sm:px-6">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-1 font-semibold [&::-webkit-details-marker]:hidden">
-                  <h3 className="text-base">{faq.question}</h3>
-                  <span aria-hidden="true" className="text-[var(--sr-muted)] transition-transform group-open:rotate-45">
-                    +
-                  </span>
-                </summary>
-                <p className="pb-2 pt-1 text-sm leading-relaxed text-[var(--sr-muted)]">{faq.answer}</p>
-              </details>
-            ))}
-          </div>
-        </section>
-
-        <div className="flex flex-wrap justify-center gap-x-6 gap-y-2 pt-8 text-center">
-          <a href="#mocoin" className="text-sm font-semibold text-[var(--sr-blue)]">
-            ↑ Back to MoCoin
-          </a>
-        </div>
+        {/* Questions about the reserve are in the page's FAQ, below MoPass. */}
       </div>
     </section>
   );
