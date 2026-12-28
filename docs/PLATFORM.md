@@ -10,8 +10,8 @@ Phase 1 moved sign-in, accounts, Ank's account list and the newsletter off
 Google Sheets. Phase 2 (payments) adds one payment service for every
 project, with its ledger in ClickHouse: Stripe (card or ACH), PayPal,
 Interac e-Transfer, bank deposit, and crypto on Solana, Sui, the XRP Ledger
-and Bitcoin. Phase 3 moves bookings into ClickHouse. Clients and the
-reserve sheets stay where they are for now.
+and Bitcoin. Phase 3 moves bookings and client portfolios into ClickHouse.
+The reserve sheets stay where they are for now.
 
 Until `CLICKHOUSE_URL` is set, everything works as before: the newsletter and
 Ank accounts use the Google Sheet, and email-code sign-in for people without
@@ -62,7 +62,7 @@ an Ank account stays off.
    ```
 
 4. **Copy the Google Sheet across**. This takes the "Ank Accounts" tab (with
-   wallets), `ANK_ACCOUNTS`, the "Newsletter" tab and the "Bookings" tab. You can run it again
+   wallets), `ANK_ACCOUNTS`, the "Newsletter", "Bookings", "Clients" and "Ledger" tabs. You can run it again
    safely; nothing is duplicated:
 
    ```sh
@@ -87,6 +87,8 @@ All in `src/lib/platform/schema.ts`.
 | `bookings` | Every booking from the booking pages: host, service, time, client, price, status, payment, Meet link, and the client's Mo ID account when they have one |
 | `payments` | Every Stripe and PayPal payment, any project: amount, status, refunds, who paid |
 | `payment_events` | What happened to each payment (webhooks, captures, callbacks) |
+| `clients` | Client portfolios: which email can see which client, the Solana wallets to scan, preferred currency |
+| `client_ledger` | Each client's transactions: date, type, token, quantity as entered, note |
 
 Changes are written as new rows (ReplacingMergeTree) and read with `FINAL`,
 so updates and removals never need `ALTER … UPDATE`.
@@ -302,6 +304,34 @@ Stripe or PayPal (kind `booking`) and every MoPass subscription charge (kind
 
 Add it to `PROJECTS` in `src/lib/platform/projects.ts` (name, domains, the
 sender name for code emails), then give it a key in `MO_PLATFORM_KEYS`.
+
+## Client portfolios
+
+Once ClickHouse is connected, `/vestmentz/mocoin/clients` reads clients and
+their ledger from it instead of the Sheet's Clients and Ledger tabs, and you
+edit them with the admin key instead of in the Sheet. Changes show on the
+page within a minute.
+
+```sh
+A="Authorization: Bearer $MO_PLATFORM_ADMIN_KEY"
+
+# Who can see which client (one row per username and email; saving the same
+# pair again replaces it)
+curl -H "$A" https://modevz.ca/api/platform/admin/clients
+curl -X POST -H "$A" https://modevz.ca/api/platform/admin/clients \
+  -d '{"username":"Alice","email":"alice@example.com","wallets":["<solana address>"],"currency":"CAD"}'
+curl -X DELETE -H "$A" https://modevz.ca/api/platform/admin/clients \
+  -d '{"username":"Alice","email":"alice@example.com"}'
+
+# Ledger entries. Enter the quantity as a positive number: Deposit, Buy,
+# Transfer In, In and Reward add; Withdrawal, Sell, Transfer Out, Out and Fee
+# take away; Adjustment keeps its own sign. To correct an entry, remove it
+# and add it again.
+curl -H "$A" "https://modevz.ca/api/platform/admin/clients/ledger?username=Alice"
+curl -X POST -H "$A" https://modevz.ca/api/platform/admin/clients/ledger \
+  -d '{"username":"Alice","type":"Deposit","token":"MoCoin","quantity":1000,"date":"2027-01-05","note":"first buy"}'
+curl -X DELETE -H "$A" https://modevz.ca/api/platform/admin/clients/ledger -d '{"id":"<entry id>"}'
+```
 
 ## Security notes
 

@@ -34,6 +34,42 @@ const LEDGER_TYPES: Record<string, 1 | -1 | "signed"> = {
   adjustment: "signed",
 };
 
+// A ledger row as written (quantity as entered), turned into a LedgerEntry
+// with the signed change to the balance.
+export function signedEntry(raw: { date: string; username: string; type: string; token: string; quantity: number; note?: string }): LedgerEntry {
+  const type = raw.type || "Deposit";
+  const direction = LEDGER_TYPES[normalize(type)];
+  const quantity = direction === "signed" ? raw.quantity : direction ? direction * Math.abs(raw.quantity) : 0;
+  return { date: raw.date, username: raw.username, type, token: raw.token, quantity, note: raw.note || undefined };
+}
+
+// Raw ledger rows from the Sheet (quantity as entered), for the import.
+export function rawLedgerRows(rows: string[][]) {
+  if (!rows.length) return [];
+  const [header = [], ...body] = rows;
+  const { find, cell } = columnReader(header);
+  const col = {
+    date: find("date"),
+    username: find("username", "user", "client"),
+    type: find("type", "transactiontype"),
+    token: find("token", "asset", "coin"),
+    quantity: find("quantity", "amount", "qty"),
+    note: find("note", "notes", "memo", "description"),
+  };
+  const missing = (["username", "type", "token", "quantity"] as const).filter((key) => col[key] < 0);
+  if (missing.length) throw new Error(`The ${LEDGER_TAB} tab is missing columns: ${missing.join(", ")}`);
+  return body
+    .map((row) => ({
+      date: cell(row, col.date),
+      username: cell(row, col.username),
+      type: cell(row, col.type) || "Deposit",
+      token: cell(row, col.token),
+      quantity: Number(cell(row, col.quantity).replace(/[,\s]/g, "")),
+      note: cell(row, col.note),
+    }))
+    .filter((row) => row.username && row.token && Number.isFinite(row.quantity) && row.quantity !== 0);
+}
+
 export type SheetClient = {
   username: string;
   email: string;
@@ -87,36 +123,7 @@ export function parseClientRows(rows: string[][]): SheetClient[] {
 }
 
 export function parseLedgerRows(rows: string[][]): LedgerEntry[] {
-  // A brand-new or cleared tab has no header row yet.
-  if (!rows.length) return [];
-  const [header = [], ...body] = rows;
-  const { find, cell } = columnReader(header);
-  const col = {
-    date: find("date"),
-    username: find("username", "user", "client"),
-    type: find("type", "transactiontype"),
-    token: find("token", "asset", "coin"),
-    quantity: find("quantity", "amount", "qty"),
-    note: find("note", "notes", "memo", "description"),
-  };
-  const missing = (["username", "type", "token", "quantity"] as const).filter((key) => col[key] < 0);
-  if (missing.length) {
-    throw new Error(`The ${LEDGER_TAB} tab is missing columns: ${missing.join(", ")}`);
-  }
-
-  const entries: LedgerEntry[] = [];
-  for (const row of body) {
-    const username = cell(row, col.username);
-    const token = cell(row, col.token);
-    const raw = Number(cell(row, col.quantity).replace(/[,\s]/g, ""));
-    if (!username || !token || !Number.isFinite(raw) || raw === 0) continue;
-
-    const type = cell(row, col.type) || "Deposit";
-    const direction = LEDGER_TYPES[normalize(type)];
-    const quantity = direction === "signed" ? raw : direction ? direction * Math.abs(raw) : 0;
-    entries.push({ date: cell(row, col.date), username, type, token, quantity, note: cell(row, col.note) || undefined });
-  }
-  return entries;
+  return rawLedgerRows(rows).map(signedEntry);
 }
 
 export async function readClientsSheet(): Promise<SheetClient[]> {
@@ -125,4 +132,8 @@ export async function readClientsSheet(): Promise<SheetClient[]> {
 
 export async function readLedgerSheet(): Promise<LedgerEntry[]> {
   return parseLedgerRows(await readTab(LEDGER_TAB, LEDGER_HEADERS));
+}
+
+export async function readRawLedgerSheet() {
+  return rawLedgerRows(await readTab(LEDGER_TAB, LEDGER_HEADERS));
 }
