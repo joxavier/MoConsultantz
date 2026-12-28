@@ -1,15 +1,19 @@
 import fallback from "@/data/reserveHoldings.json";
 import { getSheets, readTab } from "@/lib/googleSheets";
+import { isClickHouseConfigured } from "@/lib/clickhouse";
 import type { AssetConfig, AssetKind, BaseCurrency } from "@/lib/treasury/types";
 
-// Strategic Reserve holdings, from the "Reserve Holdings" tab of the site's
-// Google Sheet (GOOGLE_SHEET_ID), one row per asset, plus "Holdings as of" in
-// the "Reserve Settings" tab. Edit the sheet and the page picks it up within a
+// Strategic Reserve holdings. Once CLICKHOUSE_URL is set they come from
+// ClickHouse (see reserveStore.ts; edited with /api/platform/admin/reserve).
+// Otherwise from the "Reserve Holdings" tab of the site's Google Sheet
+// (GOOGLE_SHEET_ID), one row per asset, plus "Holdings as of" in the
+// "Reserve Settings" tab. Either way the page picks up a change within a
 // minute; no deploy needed.
 //
-// When the sheet can't be read, the last good copy is used, else
-// src/data/reserveHoldings.json. An empty tab is filled from that file once,
-// so the sheet starts out matching the site.
+// When neither can be read, the last good copy is used, else
+// src/data/reserveHoldings.json. That file also stands in while ClickHouse
+// has no holdings yet, and fills an empty Sheet tab once, so the sheet
+// starts out matching the site.
 //
 // Server-only: holders get every column, everyone else gets the held
 // positions without targets (see publicView).
@@ -41,7 +45,7 @@ const CACHE_MS = 60_000;
 export type ReserveHoldings = {
   holdingsAsOf: string;
   assets: AssetConfig[];
-  source: "sheet" | "file";
+  source: "sheet" | "clickhouse" | "file";
 };
 
 // ---------- parsing ----------
@@ -137,6 +141,30 @@ async function seed(spreadsheetId: string, range: string, values: (string | numb
   await getSheets().spreadsheets.values.update({ spreadsheetId, range, valueInputOption: "RAW", requestBody: { values } });
 }
 
+async function readClickHouse(): Promise<ReserveHoldings> {
+  const { chHoldings, chSetting, AS_OF_KEY } = await import("@/lib/reserveStore");
+  const [assets, asOf] = await Promise.all([chHoldings(), chSetting(AS_OF_KEY)]);
+  if (!assets.length) return fileHoldings(); // nothing imported yet
+  return { holdingsAsOf: isIsoDate(asOf) ? asOf : fallback.holdingsAsOf, assets, source: "clickhouse" };
+}
+
+// Sheet tabs as they are, for the import (no seeding).
+export async function sheetReserve(spreadsheetId: string) {
+  const [holdingRows, settingRows] = await Promise.all([
+    readTab(spreadsheetId, HOLDINGS_TAB, HOLDINGS_HEADERS),
+    readTab(spreadsheetId, SETTINGS_TAB, SETTINGS_HEADERS),
+  ]);
+  const holdingsAsOf = settingRows.find((row) => String(row[0] ?? "").trim().toLowerCase() === AS_OF_SETTING.toLowerCase())?.[1]?.trim() ?? "";
+  return { assets: parseHoldingRows(holdingRows), holdingsAsOf: isIsoDate(holdingsAsOf) ? holdingsAsOf : "" };
+}
+
+export const fileReserve = () => fileHoldings();
+
+// Drops the cached copy so the next read sees an edit straight away.
+export function forgetReserveCache() {
+  cache = null;
+}
+
 async function readSheet(spreadsheetId: string): Promise<ReserveHoldings> {
   const [holdingRows, settingRows] = await Promise.all([
     readTab(spreadsheetId, HOLDINGS_TAB, HOLDINGS_HEADERS),
@@ -171,20 +199,21 @@ export async function getReserveHoldings(): Promise<ReserveHoldings> {
   if (pending) return pending;
 
   const spreadsheetId = process.env.GOOGLE_SHEET_ID;
-  if (!spreadsheetId || !process.env.GOOGLE_CLIENT_EMAIL || !process.env.GOOGLE_PRIVATE_KEY) return fileHoldings();
+  const useClickHouse = isClickHouseConfigured();
+  if (!useClickHouse && (!spreadsheetId || !process.env.GOOGLE_CLIENT_EMAIL || !process.env.GOOGLE_PRIVATE_KEY)) return fileHoldings();
 
-  pending = readSheet(spreadsheetId)
+  pending = (useClickHouse ? readClickHouse() : readSheet(spreadsheetId!))
     .then((value) => {
       lastGood = value;
       return value;
     })
     .catch((error: any) => {
-      console.error("Reserve holdings: couldn't read the sheet:", error?.message || error);
+      console.error(`Reserve holdings: couldn't read ${useClickHouse ? "ClickHouse" : "the sheet"}:`, error?.message || error);
       return lastGood ?? fileHoldings();
     })
     .then((value) => {
       // Retry a failing sheet sooner than a working one.
-      cache = { value, expires: Date.now() + (value.source === "sheet" ? CACHE_MS : 15_000) };
+      cache = { value, expires: Date.now() + (value.source === "file" ? 15_000 : CACHE_MS) };
       pending = null;
       return value;
     });
