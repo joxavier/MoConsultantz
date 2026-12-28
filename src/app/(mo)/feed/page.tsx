@@ -32,6 +32,7 @@ const isSubstack = (post: NewsPost) => post.id.startsWith("substack-");
 
 const Feed: React.FC = () => {
   const [selectedTag, setSelectedTag] = useState<string>("All");
+  const [order, setOrder] = useState<"newest" | "oldest">("newest");
   // Pinned Substack posts show straight away; the API then replaces them
   // with the full list read from each publication's RSS feed.
   const [posts, setPosts] = useState<NewsPost[]>(() => [...mockNewsPosts, ...pinnedPosts()]);
@@ -64,10 +65,12 @@ const Feed: React.FC = () => {
       ? posts
       : posts.filter((post) => post.tags.includes(selectedTag));
 
-  // Sort posts by date (newest first)
-  const sortedPosts = [...filteredPosts].sort(
-    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
-  );
+  // By date, newest first unless the reader picks oldest first. Upcoming
+  // articles carry their publish date, so they lead the newest-first list.
+  const sortedPosts = [...filteredPosts].sort((a, b) => {
+    const difference = new Date(b.date).getTime() - new Date(a.date).getTime();
+    return order === "newest" ? difference : -difference;
+  });
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -120,6 +123,21 @@ const Feed: React.FC = () => {
                   {tag}
                 </button>
               ))}
+            </div>
+            <div className="mt-4 flex justify-center">
+              <div role="group" aria-label="Sort articles" className="inline-flex rounded-full border border-gray-600 bg-gray-800/60 p-1 text-sm">
+                {(["newest", "oldest"] as const).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={order === value}
+                    onClick={() => setOrder(value)}
+                    className={`rounded-full px-4 py-1.5 font-medium transition-colors ${order === value ? "bg-white text-gray-900" : "text-gray-300 hover:text-white"}`}
+                  >
+                    {value === "newest" ? "Newest first" : "Oldest first"}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
