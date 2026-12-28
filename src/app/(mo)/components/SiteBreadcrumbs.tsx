@@ -11,7 +11,8 @@ import { breadcrumbJsonLd, breadcrumbsFor } from "@/lib/siteMap";
 // read relative to the layout that renders it.
 export default function SiteBreadcrumbs() {
   const segments = useSelectedLayoutSegments().filter((segment) => !segment.startsWith("(") && !segment.startsWith("__"));
-  if (!segments.length) return null;
+  // Payment pages (/pay/<id>) are private to the customer: no trail.
+  if (!segments.length || segments[0] === "pay") return null;
 
   const crumbs = breadcrumbsFor(segments);
 
