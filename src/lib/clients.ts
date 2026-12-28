@@ -6,12 +6,14 @@ import { getPoolReserves } from "@/lib/treasury/raydium";
 import { discoverPools } from "@/lib/treasury/pools";
 import { getAllTokenBalances, getSolBalance } from "@/lib/treasury/solana";
 import type { BaseCurrency } from "@/lib/treasury/types";
-import { readClientsSheet, readLedgerSheet, type LedgerEntry, type SheetClient } from "@/lib/clientsSheet";
+import type { LedgerEntry, SheetClient } from "@/lib/clientsSheet";
+import { readClients, readLedger } from "@/lib/clientStore";
 
-// Client accounts (username, email, wallets) come from the "Clients" tab of
-// the Google Sheet and their transactions from its "Ledger" tab — see
-// clientsSheet.ts. A signed-in user sees the clients whose Clients row has
-// their email; treasury managers (TREASURY_MANAGER_EMAILS) see every client.
+// Client accounts (username, email, wallets) and their transactions come
+// from ClickHouse once it's connected, else the "Clients" and "Ledger" tabs of
+// the Google Sheet — see clientStore.ts. A signed-in user sees the clients
+// whose Clients row has their email; treasury managers
+// (TREASURY_MANAGER_EMAILS) see every client.
 // src/data/clients.json only names the tokens the ledger can refer to.
 
 export type TokenName = keyof typeof clientsData.tokens;
@@ -83,7 +85,7 @@ function buildClients(rows: SheetClient[], ledger: LedgerEntry[]): ClientConfig[
 }
 
 export async function getVisibleClients(session: Session | null): Promise<{ isManager: boolean; clients: ClientConfig[] }> {
-  const [rows, ledger] = await Promise.all([cached("clients-sheet", readClientsSheet), cached("ledger-sheet", readLedgerSheet)]);
+  const [rows, ledger] = await Promise.all([cached("clients-sheet", readClients), cached("ledger-sheet", readLedger)]);
   const clients = buildClients(rows, ledger);
 
   if (isTreasuryManagerSession(session)) return { isManager: true, clients };

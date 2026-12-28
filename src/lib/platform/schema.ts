@@ -131,4 +131,38 @@ export const SCHEMA: string[] = [
     updated_at DateTime64(3, 'UTC')
   ) ENGINE = ReplacingMergeTree(updated_at)
   ORDER BY booking_id`,
+
+  // Client portfolios (src/lib/clientStore.ts): who can see which client,
+  // and the wallets to scan. One row per (client, email); a removed row is
+  // kept with deleted = 1.
+  `CREATE TABLE IF NOT EXISTS clients (
+    username String,
+    username_key String,
+    email String,
+    wallet_addresses Array(String),
+    preferred_currency LowCardinality(String),
+    account_id Nullable(UUID),
+    deleted UInt8 DEFAULT 0,
+    created_at DateTime64(3, 'UTC'),
+    updated_at DateTime64(3, 'UTC')
+  ) ENGINE = ReplacingMergeTree(updated_at)
+  ORDER BY (username_key, email)`,
+
+  // Client ledger: one row per transaction, quantity as entered (the type
+  // decides the sign when balances are worked out). seq keeps entry order.
+  `CREATE TABLE IF NOT EXISTS client_ledger (
+    entry_id String,
+    seq Int64,
+    date String,
+    username String,
+    username_key String,
+    type String,
+    token String,
+    quantity Float64,
+    note String,
+    deleted UInt8 DEFAULT 0,
+    created_at DateTime64(3, 'UTC'),
+    updated_at DateTime64(3, 'UTC')
+  ) ENGINE = ReplacingMergeTree(updated_at)
+  ORDER BY entry_id`,
 ];
