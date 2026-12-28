@@ -12,6 +12,10 @@ import { exactPlace, loadSky, usePlace, type Sky } from "./skyData";
 // constellations, planets, Sun and Moon are drawn over the live camera
 // picture. Elsewhere, or if the visitor prefers, drag to look around.
 //
+// Time travel: the sky can be moved to any date and time, or run forward at an
+// hour a second. Everything is worked out for "the sky's time", which is the
+// real time plus a shift.
+//
 // The camera picture is only shown on screen: it is never recorded or sent.
 //
 // Lining up: phones measure from magnetic north, so the heading is corrected
@@ -36,6 +40,17 @@ const PLANETS: [Astronomy.Body, string][] = [
 const CAMERA_FIELD = 66; // degrees along the picture's longer side
 const MAP_FIELD = 90;
 const RAD = Math.PI / 180;
+const PLAY_SPEED = 3600; // sky seconds per second
+const FIRST_DAY = "1900-01-01";
+const LAST_DAY = "2100-12-31";
+const FIRST_TIME = new Date(1900, 0, 1).getTime();
+const LAST_TIME = new Date(2100, 11, 31, 23, 59).getTime();
+
+// A date input's value for a time, in the device's time zone.
+const dayValue = (time: number) => {
+  const date = new Date(time);
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part) => String(part).padStart(2, "0")).join("-");
+};
 
 const moonName = (phase: number) =>
   ["New moon", "Waxing crescent", "First quarter", "Waxing gibbous", "Full moon", "Waning gibbous", "Last quarter", "Waning crescent"][Math.round(phase / 45) % 8];
@@ -81,7 +96,11 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
   const [query, setQuery] = useState("");
   const [targetId, setTargetId] = useState<string | null>(null);
   const [sky, setSky] = useState<Sky | null>(null);
-  const [clock, setClock] = useState(() => Date.now());
+  const [realTime, setRealTime] = useState(() => Date.now());
+  const [shift, setShift] = useState(0); // milliseconds from now to the sky's time
+  const [playing, setPlaying] = useState(false);
+  const [timing, setTiming] = useState(false); // the time controls are open
+  const clock = realTime + shift;
 
   const observer = useMemo(() => (place ? new Astronomy.Observer(place.lat, place.lon, 0) : null), [place]);
   // Everything that can be found and tapped; the Sun, Moon and planets move,
@@ -105,6 +124,7 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
     alpha: null as number | null, beta: 0, gamma: 0, // the latest sensor reading
     calibrated: false, // an iPhone's offset has been measured
     fromNorth: false, // the sensor's alpha already counts from north
+    shift: 0,
     offset: 0, nudge: 0, declination: 0,
     basis: null as Basis | null,
     toHorizon: null as ((v: Vec) => Vec) | null,
@@ -122,7 +142,7 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
     document.body.style.overflow = "hidden";
     rootRef.current?.focus();
     loadSky().then((loaded) => openRef.current && setSky(loaded), () => openRef.current && setMessage("The star map didn't load. Close the tracker and try again."));
-    const timer = window.setInterval(() => setClock(Date.now()), 1000);
+    const timer = window.setInterval(() => setRealTime(Date.now()), 1000);
     return () => {
       openRef.current = false;
       window.clearInterval(timer);
@@ -141,6 +161,51 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
       live.declination = 0;
     }
   }, [place, live]);
+
+  const travelTo = useCallback(
+    (time: number) => {
+      const now = Date.now();
+      live.shift = Math.max(FIRST_TIME, Math.min(LAST_TIME, time)) - now;
+      setRealTime(now);
+      setShift(live.shift);
+    },
+    [live],
+  );
+  const backToNow = () => {
+    setPlaying(false);
+    live.shift = 0;
+    setShift(0);
+    setRealTime(Date.now());
+  };
+
+  // Running forward: the drawing follows live.shift on every frame, the rest
+  // of the page a few times a second.
+  useEffect(() => {
+    if (!playing) return;
+    let frame = 0;
+    let last = performance.now();
+    let shown = last;
+    const step = (now: number) => {
+      // A long gap (the tab was in the background) counts as a short one.
+      live.shift += Math.min(now - last, 100) * (PLAY_SPEED - 1);
+      last = now;
+      if (Date.now() + live.shift >= LAST_TIME) {
+        travelTo(LAST_TIME);
+        return setPlaying(false);
+      }
+      if (now - shown > 200) {
+        shown = now;
+        setRealTime(Date.now());
+        setShift(live.shift);
+      }
+      frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => {
+      cancelAnimationFrame(frame);
+      setShift(live.shift);
+    };
+  }, [playing, live, travelTo]);
 
   const stopCamera = useCallback(() => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -254,7 +319,7 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
     let frame = 0;
     let width = 0;
     let height = 0;
-    let turnedAt = 0;
+    let turnedAt = NaN;
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -268,11 +333,12 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
     sizes.observe(canvas);
     resize();
 
-    const draw = (now: number) => {
+    const draw = () => {
       frame = requestAnimationFrame(draw);
-      if (!live.toHorizon || now - turnedAt > 1000) {
-        live.toHorizon = toHorizonAt(new Date(Date.now()), observer);
-        turnedAt = now;
+      const skyTime = Date.now() + live.shift;
+      if (!live.toHorizon || !(Math.abs(skyTime - turnedAt) < 1000)) {
+        live.toHorizon = toHorizonAt(new Date(skyTime), observer);
+        turnedAt = skyTime;
       }
       const toHorizon = live.toHorizon;
 
@@ -484,7 +550,7 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
     setTargetId(best);
   };
   const onKey = (event: React.KeyboardEvent) => {
-    if (event.key === "Escape") return finding ? setFinding(false) : onClose();
+    if (event.key === "Escape") return finding || timing ? (setFinding(false), setTiming(false)) : onClose();
     if (event.key === "Tab") {
       // Keep the focus inside the tracker.
       const stops = Array.from(rootRef.current?.querySelectorAll<HTMLElement>("button:not(:disabled), input") ?? []);
@@ -516,6 +582,7 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
     if (!where) return "";
     const h = where(item.v);
     const altitude = Math.round(altitudeOf(h));
+    if (altitude === 0) return `On the horizon, to the ${compass(azimuthOf(h))}`;
     return altitude > 0 ? `${altitude}° up in the ${compass(azimuthOf(h))}` : `Below the horizon, to the ${compass(azimuthOf(h))}`;
   };
   // The next rise or set, for the Sun, Moon and planets.
@@ -526,8 +593,16 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
     const [rise, set] = [1, -1].map((direction) => Astronomy.SearchRiseSet(targetBody, observer, direction, now, 2));
     const [label, at] = rise && (!set || rise.ut < set.ut) ? ["Rises", rise] : ["Sets", set];
     if (!at) return "";
-    return `${label} ${at.date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}${at.date.toDateString() === now.toDateString() ? "" : " tomorrow"}`;
-  }, [targetBody, observer, minute]);
+    return `${label} ${at.date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}${at.date.toDateString() === now.toDateString() ? "" : live.shift ? " the next day" : " tomorrow"}`;
+  }, [targetBody, observer, minute, live]);
+
+  const travelled = playing || Math.abs(shift) > 1000;
+  const skyDate = new Date(clock);
+  const minutes = skyDate.getHours() * 60 + skyDate.getMinutes();
+  const setMinutes = (value: number) => travelTo(new Date(skyDate.getFullYear(), skyDate.getMonth(), skyDate.getDate(), 0, value).getTime());
+  const setDay = (year: number, month: number, day: number) => travelTo(new Date(year, month, day, skyDate.getHours(), skyDate.getMinutes()).getTime());
+  const stepDays = (days: number) => setDay(skyDate.getFullYear(), skyDate.getMonth(), skyDate.getDate() + days);
+  const timeLabel = skyDate.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
   const search = query.trim().toLowerCase();
   const results = search
@@ -542,6 +617,8 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
         ? "This phone has no compass. Drag sideways until the map lines up with the sky."
         : "");
   const control = "rounded-full bg-black/60 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur hover:bg-black/80";
+
+  const step = "h-11 w-11 shrink-0 rounded-full bg-white/10 text-2xl leading-none hover:bg-white/20";
 
   return createPortal(
     <div
@@ -629,6 +706,53 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
                 {!results.length && <li className="px-4 py-3 text-sm text-white/70">Nothing by that name. Try Jupiter, Vega or Orion.</li>}
               </ul>
             </div>
+          ) : timing ? (
+            <div className="pointer-events-auto w-full max-w-md rounded-3xl bg-[#0b0b14]/95 p-5 shadow-2xl">
+              <div className="flex items-center justify-between gap-2">
+                <button type="button" onClick={() => stepDays(-1)} aria-label="Previous day" className={step}>
+                  ‹
+                </button>
+                <input
+                  type="date"
+                  aria-label="Date"
+                  min={FIRST_DAY}
+                  max={LAST_DAY}
+                  value={dayValue(clock)}
+                  onChange={(event) => {
+                    // Empty or half-typed dates are left alone.
+                    const [year, month, day] = event.target.value.split("-").map(Number);
+                    if (year >= 1900 && year <= 2100) setDay(year, month - 1, day);
+                  }}
+                  className="min-w-0 flex-1 select-text rounded-full border border-white/25 bg-transparent px-4 py-2.5 text-center text-base text-white outline-none [color-scheme:dark] focus:border-purple-400"
+                />
+                <button type="button" onClick={() => stepDays(1)} aria-label="Next day" className={step}>
+                  ›
+                </button>
+              </div>
+              <p className="mt-4 text-center text-2xl font-semibold tabular-nums">{timeLabel}</p>
+              <input
+                type="range"
+                aria-label="Time of day"
+                aria-valuetext={timeLabel}
+                min={0}
+                max={1439}
+                step={5}
+                value={minutes}
+                onChange={(event) => {
+                  setPlaying(false);
+                  setMinutes(Number(event.target.value));
+                }}
+                className="mt-2 h-8 w-full accent-purple-500"
+              />
+              <div className="mt-2 flex justify-center gap-2">
+                <button type="button" onClick={() => setPlaying(!playing)} className="rounded-full bg-white/10 px-5 py-2.5 text-sm font-semibold hover:bg-white/20">
+                  {playing ? "Pause" : "Play, an hour a second"}
+                </button>
+                <button type="button" onClick={backToNow} disabled={!travelled} className="rounded-full bg-white/10 px-5 py-2.5 text-sm font-semibold hover:bg-white/20 disabled:opacity-40">
+                  Now
+                </button>
+              </div>
+            </div>
           ) : (
             target && (
               <div className="pointer-events-auto w-full max-w-md rounded-3xl bg-[#0b0b14]/90 p-5 shadow-2xl">
@@ -648,9 +772,17 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
             )
           )}
           <div className="pointer-events-auto flex gap-2">
-            <button type="button" onClick={() => setFinding(!finding)} aria-expanded={finding} className={control}>
+            <button type="button" onClick={() => (setFinding(!finding), setTiming(false))} aria-expanded={finding} className={control}>
               {finding ? "Done" : "Find"}
             </button>
+            <button type="button" onClick={() => (setTiming(!timing), setFinding(false))} aria-expanded={timing} className={control}>
+              {timing ? "Done" : "Time"}
+            </button>
+            {travelled && !timing && (
+              <button type="button" onClick={backToNow} className={control}>
+                Back to now
+              </button>
+            )}
             {sensors && (
               <button type="button" onClick={() => (camera ? stopCamera() : startCamera())} className={control}>
                 {camera ? "Camera off" : "Camera on"}
@@ -658,7 +790,7 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
             )}
           </div>
           <p className="text-center text-xs text-white/65">
-            {place ? `Sky over ${place.label}. ` : ""}
+            {place ? `Sky over ${place.label}${travelled ? `, ${skyDate.toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" })}, ${timeLabel}` : ""}. ` : ""}
             {sensors ? "Drag sideways to line up the map." : "Drag to look around, pinch or scroll to zoom."}
           </p>
         </div>
