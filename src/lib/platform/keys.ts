@@ -20,15 +20,36 @@ export function isAdmin(req: Request) {
   return key.length >= 24 && same(bearer(req), key);
 }
 
-// The project whose key the request carries, or null.
-export function projectFromKey(req: Request): ProjectKey | null {
-  const given = bearer(req);
-  if (!given) return null;
+function projectKeys(): [ProjectKey, string][] {
+  const keys: [ProjectKey, string][] = [];
   for (const entry of (process.env.MO_PLATFORM_KEYS || "").split(",")) {
     const at = entry.indexOf(":");
     const project = entry.slice(0, at).trim();
     const key = entry.slice(at + 1).trim();
-    if (at > 0 && isProject(project) && key.length >= 24 && same(given, key)) return project;
+    if (at > 0 && isProject(project) && key.length >= 24) keys.push([project, key]);
+  }
+  return keys;
+}
+
+// A project's own key (signs the payment callbacks sent to it).
+export const keyForProject = (project: ProjectKey) => projectKeys().find(([name]) => name === project)?.[1] ?? null;
+
+// Where a project wants payment updates: MO_PLATFORM_WEBHOOKS
+// "metaparlour:https://metaparlour.io/api/mo/payments,…" (https only).
+export function webhookForProject(project: ProjectKey) {
+  for (const entry of (process.env.MO_PLATFORM_WEBHOOKS || "").split(",")) {
+    const at = entry.indexOf(":");
+    if (entry.slice(0, at).trim() === project) {
+      const url = entry.slice(at + 1).trim();
+      if (url.startsWith("https://")) return url;
+    }
   }
   return null;
+}
+
+// The project whose key the request carries, or null.
+export function projectFromKey(req: Request): ProjectKey | null {
+  const given = bearer(req);
+  if (!given) return null;
+  return projectKeys().find(([, key]) => same(given, key))?.[0] ?? null;
 }

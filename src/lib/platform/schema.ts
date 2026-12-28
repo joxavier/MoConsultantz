@@ -63,4 +63,43 @@ export const SCHEMA: string[] = [
     updated_at DateTime64(3, 'UTC')
   ) ENGINE = ReplacingMergeTree(updated_at)
   ORDER BY (project, email)`,
+
+  // Every Stripe and PayPal payment, for any project: checkouts started
+  // through the platform API, and Mo's own bookings and MoPass charges.
+  // provider_ref is the checkout (Stripe Checkout Session, PayPal order, or a
+  // Stripe invoice / PayPal sale for subscription charges); provider_payment
+  // is the charge itself (Stripe PaymentIntent, PayPal capture), used to match
+  // refunds. Amounts are in cents.
+  `CREATE TABLE IF NOT EXISTS payments (
+    payment_id String,
+    project LowCardinality(String),
+    kind LowCardinality(String),
+    provider LowCardinality(String),
+    provider_ref String,
+    provider_payment String,
+    status LowCardinality(String),
+    amount_cents Int64,
+    refunded_cents Int64 DEFAULT 0,
+    currency LowCardinality(String),
+    description String,
+    reference String,
+    account_id Nullable(UUID),
+    email String,
+    success_url String,
+    cancel_url String,
+    metadata String,
+    created_at DateTime64(3, 'UTC'),
+    updated_at DateTime64(3, 'UTC')
+  ) ENGINE = ReplacingMergeTree(updated_at)
+  ORDER BY payment_id`,
+
+  // What happened to each payment, in order (webhooks, captures, callbacks).
+  `CREATE TABLE IF NOT EXISTS payment_events (
+    ts DateTime64(3, 'UTC'),
+    payment_id String,
+    provider LowCardinality(String),
+    event LowCardinality(String),
+    detail String
+  ) ENGINE = MergeTree
+  ORDER BY (payment_id, ts)`,
 ];

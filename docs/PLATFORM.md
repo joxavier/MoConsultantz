@@ -6,9 +6,10 @@ memberships are stored in ClickHouse on our own servers. On-chain facts
 (wallet ownership, MoCoin balances, the reserve) are still read from the
 chains themselves.
 
-Phase 1, which is this one, moves sign-in, accounts, Ank's account list and the newsletter
-off Google Sheets. Bookings, payments, clients and the reserve sheets stay
-where they are until a later phase.
+Phase 1 moved sign-in, accounts, Ank's account list and the newsletter off
+Google Sheets. Phase 2 (payments) adds one Stripe and PayPal payment service
+for every project, with its ledger in ClickHouse. Bookings, clients and the
+reserve sheets stay where they are for now.
 
 Until `CLICKHOUSE_URL` is set, everything works as before: the newsletter and
 Ank accounts use the Google Sheet, and email-code sign-in for people without
@@ -38,6 +39,8 @@ an Ank account stays off.
    | `MO_PLATFORM_ADMIN_KEY` | a long random value (at least 24 characters) for the admin calls below |
    | `MO_PLATFORM_KEYS` | one key per project calling the API: `metaparlour:<key>,blot:<key>` |
    | `RESEND_API_KEY` | already set. Sign-in codes are emailed with it |
+   | `MO_PLATFORM_WEBHOOKS` | optional: where each project gets payment updates, `metaparlour:https://…` |
+   | `PAYPAL_WEBHOOK_ID` | the PayPal webhook's id (see Provider webhooks) |
 
 3. **Create the tables**. You can run this again safely:
 
@@ -69,6 +72,8 @@ All in `src/lib/platform/schema.ts`.
 | `memberships` | Which projects an account uses, with a role (`member`; `account` for an Ank account holder) |
 | `auth_events` | Sign-ins and failures, kept for a year. Emails, wallets and IPs are stored only as keyed hashes |
 | `newsletter` | Subscribers per project |
+| `payments` | Every Stripe and PayPal payment, any project: amount, status, refunds, who paid |
+| `payment_events` | What happened to each payment (webhooks, captures, callbacks) |
 
 Changes are written as new rows (ReplacingMergeTree) and read with `FINAL`,
 so updates and removals never need `ALTER … UPDATE`.
@@ -152,6 +157,76 @@ wallet that already belongs to someone else stays with that account.
 
 On `*.modevz.ca` (Blot), the token is the same as the `mo_session` cookie, so
 one sign-in covers every Mo site.
+
+### Payments (Stripe and PayPal)
+
+You need ClickHouse plus Stripe (`STRIPE_SECRET_KEY`) and/or PayPal
+(`PAYPAL_CLIENT_SECRET`).
+
+```http
+POST /payments
+{
+  "provider": "stripe" | "paypal",
+  "amountCents": 2500,              // 50 to 5,000,000
+  "currency": "usd" | "cad",
+  "description": "Limelight ticket",
+  "successUrl": "https://limelight.metaparlour.io/thanks",
+  "cancelUrl": "https://metaparlour.io/cart",
+  "reference": "order-77",          // optional: your own order id
+  "email": "fan@example.com",       // optional
+  "accountId": "<Mo ID account>",   // optional
+  "metadata": { "seat": "A1" }      // optional, up to 20 string values
+}
+→ { "payment": { … }, "url": "<Stripe Checkout or PayPal page>" }
+```
+
+Send the customer to `url`. They come back to `successUrl` (or
+`cancelUrl`) with `?payment=<id>` added. Both URLs must be https pages on
+your project's domains. PayPal payments pass through Mo first, which
+captures the payment and then redirects to your page.
+
+Don't trust the redirect itself: read the payment and fulfil only when
+`status` is `paid`.
+
+```http
+GET /payments/<id>
+→ { "payment": { "id", "status", "provider", "amount", "amountCents", "refundedCents",
+                 "currency", "description", "reference", "accountId", "email",
+                 "metadata", "createdAt", "updatedAt" } }
+
+GET /payments?reference=order-77      (or ?accountId=…, newest first)
+→ { "payments": [ … ] }
+```
+
+`status` is `pending`, `paid`, `failed`, `canceled` (the checkout expired)
+or `refunded` (fully; `refundedCents` shows partial refunds). Reading a
+pending payment checks with Stripe or PayPal first, so it's current the
+moment the customer returns.
+
+**Callbacks.** Set `MO_PLATFORM_WEBHOOKS` to
+`metaparlour:https://metaparlour.io/api/mo/payments,…`. On each status change,
+Mo POSTs `{ "type": "payment.paid", "payment": { … } }` with the header
+`X-Mo-Signature: t=<unix time>,v1=<hex>`, where `v1` is the HMAC-SHA256 of
+`"<t>.<raw body>"` keyed with your project key. Check the signature, reject
+anything older than 5 minutes, and treat callbacks as hints: the payment you
+read back is the truth.
+
+### Provider webhooks (set these up once)
+
+- **Stripe** (`STRIPE_WEBHOOK_SECRET`) → `https://modevz.ca/api/stripe/webhook`
+  with these events: `checkout.session.completed`,
+  `checkout.session.async_payment_succeeded`,
+  `checkout.session.async_payment_failed`, `checkout.session.expired`,
+  `invoice.paid`, `charge.refunded`.
+- **PayPal** (`PAYPAL_WEBHOOK_ID`, the id PayPal shows for the webhook) →
+  `https://modevz.ca/api/paypal/webhook` with these events:
+  `CHECKOUT.ORDER.APPROVED`, `PAYMENT.CAPTURE.COMPLETED`,
+  `PAYMENT.CAPTURE.DENIED`, `PAYMENT.CAPTURE.REFUNDED`,
+  `PAYMENT.SALE.COMPLETED`.
+
+Mo's own payments go into the same ledger (project `mo`): paid bookings by
+Stripe or PayPal (kind `booking`) and every MoPass subscription charge (kind
+`mopass`). Each status change is also logged in `payment_events`.
 
 ### Adding a project
 
