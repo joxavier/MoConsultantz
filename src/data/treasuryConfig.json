@@ -7,7 +7,9 @@
   "poolScan": {
     "_comment": "trackedPools: pools always shown and checked, even if no search finds them. The live list is the \"MoCoin Pools\" tab of the site's Google Sheet; this is its fallback and first contents.",
     "trackedPools": [
+      "7pgJosWMACBgfrsD8DxwcDL3nFEqSXGa8m9muEawn3Ar",
       "2mz5eNLTpCk2F6CvP1y9LWdUe6LUh1zqPa7bzPFYWns8",
+      "FamoJm1WGGbpo7tWZYWEGJcJKY5PzSNWSfgmDWo8mBC3",
       "FLezorFykwX3Yv1cGxPtrztNB5TERHrPBXhBFrAAajQs"
     ],
     "extraTokenMints": []
@@ -19,5 +21,16 @@
       "label": "Reserve perps (Phantom)",
       "venue": "hyperliquid"
     }
-  ]
+  ],
+  "preSeedPools": {
+    "_comment": "Pools whose paired token (not MoCoin) is a pre-seed holding: BLOT (Blot) and MP (Metaparlour). Read and valued live on-chain; always tracked.",
+    "pools": [
+      "FamoJm1WGGbpo7tWZYWEGJcJKY5PzSNWSfgmDWo8mBC3",
+      "FLezorFykwX3Yv1cGxPtrztNB5TERHrPBXhBFrAAajQs"
+    ],
+    "symbols": {
+      "BLoTojHW92uX5j6JX6PrhdQ1FvNw89UhCEwfRPGoteY8": "BLOT",
+      "HrS8JpduHyVQHBDscLTn8dmv3mUkdZ3QKYSpExoxMPLR": "MP"
+    }
+  }
 }
