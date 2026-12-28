@@ -10,7 +10,7 @@ Phase 1 moved sign-in, accounts, Ank's account list and the newsletter off
 Google Sheets. Phase 2 (payments) adds one payment service for every
 project, with its ledger in ClickHouse: Stripe (card or ACH), PayPal,
 Interac e-Transfer, bank deposit, and crypto on Solana, Sui, the XRP Ledger
-and Bitcoin. Bookings, clients and the
+and Bitcoin. Phase 3 moves bookings into ClickHouse. Clients and the
 reserve sheets stay where they are for now.
 
 Until `CLICKHOUSE_URL` is set, everything works as before: the newsletter and
@@ -52,6 +52,7 @@ an Ank account stays off.
    | `BITCOIN_ADDRESS` | already used by bookings; also turns on Bitcoin for the payments API |
    | `SOLANA_RPC_URL`, `SUI_RPC_URL`, `XRPL_RPC_URL`, `BITCOIN_API_URL` | optional: your own nodes or a paid RPC instead of the public ones |
    | `CRON_SECRET` | optional: lets Vercel Cron run the crypto sweep |
+   | `BOOKINGS_SHEET_MIRROR` | optional: `1` keeps writing a copy of each booking to the Sheet's Bookings tab during the switch |
 
 3. **Create the tables**. You can run this again safely:
 
@@ -61,7 +62,7 @@ an Ank account stays off.
    ```
 
 4. **Copy the Google Sheet across**. This takes the "Ank Accounts" tab (with
-   wallets), `ANK_ACCOUNTS` and the "Newsletter" tab. You can run it again
+   wallets), `ANK_ACCOUNTS`, the "Newsletter" tab and the "Bookings" tab. You can run it again
    safely; nothing is duplicated:
 
    ```sh
@@ -83,6 +84,7 @@ All in `src/lib/platform/schema.ts`.
 | `memberships` | Which projects an account uses, with a role (`member`; `account` for an Ank account holder) |
 | `auth_events` | Sign-ins and failures, kept for a year. Emails, wallets and IPs are stored only as keyed hashes |
 | `newsletter` | Subscribers per project |
+| `bookings` | Every booking from the booking pages: host, service, time, client, price, status, payment, Meet link, and the client's Mo ID account when they have one |
 | `payments` | Every Stripe and PayPal payment, any project: amount, status, refunds, who paid |
 | `payment_events` | What happened to each payment (webhooks, captures, callbacks) |
 
