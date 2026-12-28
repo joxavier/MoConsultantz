@@ -80,7 +80,38 @@ export type DiscoveredPool = {
   tracked?: boolean;
   // Where the pool's data came from; "none" for a tracked pool that neither
   // DexScreener nor GeckoTerminal knows (yet).
-  source?: "dexscreener" | "geckoterminal" | "none";
+  source?: "dexscreener" | "geckoterminal" | "none" | "onchain";
+  // Live on-chain audit of the pool's own account and vaults.
+  audit?: PoolAudit;
+  // In the pre-seed portfolio (treasuryConfig.preSeedPools).
+  preSeed?: boolean;
+};
+
+export type PoolAudit = {
+  // verified: pool account and both vaults read and decoded on-chain.
+  status: "verified" | "unsupported" | "missing";
+  program: string | null;
+  slot: number | null;
+  mints?: [string, string];
+  vaults?: [string, string];
+  // Token amounts in each vault (CPMM: net of protocol and fund fees).
+  reserves?: [number, number];
+  lpMint?: string | null;
+  lpSupply?: number | null;
+};
+
+// A pre-seed holding: the paired token held through a MoCoin pool.
+export type PreSeedPosition = {
+  pairAddress: string;
+  symbol: string;
+  mint: string;
+  amount: number;
+  priceUsd: number;
+  valueUsd: number;
+  // Share of the pool the value is counted at: the treasury's LP share when
+  // the treasury wallet is set, otherwise the whole pool.
+  share: number;
+  shareSource: "lp" | "pool";
 };
 
 export type TreasuryLpPosition = {
@@ -102,6 +133,8 @@ export type TreasuryResponse = {
     moCoinValueUsd: number;
     lpValueUsd: number;
   };
+  // Pre-seed portfolio valued live from the pools in treasuryConfig.preSeedPools.
+  preSeed?: { valueUsd: number; positions: PreSeedPosition[] };
   walletAddress?: string;
   sol?: { balance: number; error?: string };
   moCoin?: { balance: number; priceUsd: number; error?: string };

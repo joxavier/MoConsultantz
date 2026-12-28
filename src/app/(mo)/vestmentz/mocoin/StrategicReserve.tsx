@@ -315,12 +315,12 @@ function buildAssets(
         };
       }
       case 'manual': {
-        if (config.manualValue == null) return base;
-        return {
-          ...base,
-          value: convert(config.manualValue, config.currency || 'USD', currency, rates),
-          isHeld: config.manualValue > 0,
-        };
+        // The pre-seed portfolio adds the tokens held through its pools,
+        // read live on-chain (see /api/treasury/balances).
+        const preSeedUsd = config.category === 'Pre-Seed' ? treasury?.preSeed?.valueUsd || 0 : 0;
+        if (config.manualValue == null && !preSeedUsd) return base;
+        const value = convert(config.manualValue || 0, config.currency || 'USD', currency, rates) + convert(preSeedUsd, 'USD', currency, rates);
+        return { ...base, value, isHeld: value > 0, isLive: preSeedUsd > 0 || undefined };
       }
       case 'onchain': {
         const totals = treasury?.totals;
@@ -1359,7 +1359,26 @@ export default function StrategicReserve() {
 
           {tab === 'markets' && (
             <section className="overflow-hidden rounded-2xl border border-[var(--sr-line)] bg-[var(--sr-card)] shadow-sm">
-              <p className="border-b border-[var(--sr-line)] px-4 py-3 text-sm text-[var(--sr-muted)]">Pools trading MoCoin, and pools of the tokens it pairs with. Tracked pools are always checked.</p>
+              <p className="border-b border-[var(--sr-line)] px-4 py-3 text-sm text-[var(--sr-muted)]">Pools trading MoCoin, and pools of the tokens it pairs with. Tracked pools are always checked, and Raydium pools are audited live on-chain: their accounts and vaults are read straight from Solana.</p>
+              {treasury?.preSeed && treasury.preSeed.positions.length > 0 && (
+                <div className="border-b border-[var(--sr-line)] px-4 py-3">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="text-sm font-semibold">Pre-seed portfolio</span>
+                    <span className="font-semibold tabular-nums">{formatCompact(convert(treasury.preSeed.valueUsd, 'USD', currency, rates))}</span>
+                  </div>
+                  <ul className="mt-1 space-y-0.5 text-xs text-[var(--sr-muted)]">
+                    {treasury.preSeed.positions.map((position) => (
+                      <li key={position.pairAddress} className="flex justify-between gap-3">
+                        <span>
+                          {position.amount.toLocaleString(undefined, { maximumFractionDigits: 0 })} {position.symbol}
+                          {position.shareSource === 'lp' ? ` · treasury ${(position.share * 100).toFixed(2)}% of pool` : ' · held in pool'}
+                        </span>
+                        <span className="tabular-nums">{formatCompact(convert(position.valueUsd, 'USD', currency, rates))}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               {!treasury ? (
                 <div className="space-y-3 p-4">
                   {[0, 1].map((index) => <Skeleton key={index} className="h-12" />)}
@@ -1382,9 +1401,23 @@ export default function StrategicReserve() {
                               {pool.tracked && (
                                 <span className="shrink-0 rounded-full bg-[var(--sr-blue-soft)] px-1.5 py-0.5 text-[10px] font-semibold leading-none text-[var(--sr-blue)]">Tracked</span>
                               )}
+                              {pool.preSeed && (
+                                <span className="shrink-0 rounded-full bg-[var(--sr-blue-soft)] px-1.5 py-0.5 text-[10px] font-semibold leading-none text-[var(--sr-blue)]">Pre-seed</span>
+                              )}
+                              {pool.audit?.status === 'verified' && (
+                                <span title={`Read on-chain${pool.audit.slot ? ` at slot ${pool.audit.slot.toLocaleString()}` : ''}`} className="shrink-0 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-emerald-500">✓ On-chain</span>
+                              )}
                             </span>
                             <span className="block truncate text-sm text-[var(--sr-muted)]">
-                              {pool.source === 'none' ? (
+                              {pool.audit?.status === 'verified' && pool.audit.reserves ? (
+                                <>
+                                  {pool.audit.program} ·{' '}
+                                  {(pool.audit.mints || []).map((mint, side) => {
+                                    const symbol = mint === pool.baseToken.address ? pool.baseToken.symbol : mint === pool.quoteToken.address ? pool.quoteToken.symbol : `${mint.slice(0, 4)}…`;
+                                    return `${(pool.audit?.reserves?.[side] || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })} ${symbol}`;
+                                  }).join(' + ')}
+                                </>
+                              ) : pool.source === 'none' ? (
                                 'No market data yet'
                               ) : (
                                 <>
