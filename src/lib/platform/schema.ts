@@ -109,4 +109,26 @@ export const SCHEMA: string[] = [
     detail String
   ) ENGINE = MergeTree
   ORDER BY (payment_id, ts)`,
+
+  // Bookings from the site's booking pages (src/lib/bookingStore.ts), one row
+  // per booking; each change is a new row, read with FINAL.
+  `CREATE TABLE IF NOT EXISTS bookings (
+    booking_id String,
+    host LowCardinality(String),
+    service String,
+    start_at DateTime64(3, 'UTC'),
+    end_at DateTime64(3, 'UTC'),
+    name String,
+    email String,
+    phone String,
+    notes String,
+    price_usd Float64,
+    status LowCardinality(String),
+    payment_ref String,
+    meet_link String,
+    account_id Nullable(UUID),
+    created_at DateTime64(3, 'UTC'),
+    updated_at DateTime64(3, 'UTC')
+  ) ENGINE = ReplacingMergeTree(updated_at)
+  ORDER BY booking_id`,
 ];

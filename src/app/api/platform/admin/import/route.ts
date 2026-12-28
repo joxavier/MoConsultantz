@@ -6,13 +6,15 @@ import { addMembership, ensureAccount, linkIdentity } from "@/lib/platform/ident
 import { ANK_ACCOUNT_ROLE } from "@/lib/ankAuth";
 import { isAdmin } from "@/lib/platform/keys";
 import { importNewsletterRows } from "@/lib/newsletter";
+import { importSheetBookings } from "@/lib/bookingImport";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 // One-time move off Google Sheets: the "Ank Accounts" tab (and ANK_ACCOUNTS)
 // become Mo ID accounts with Ank memberships, wallets included; the
-// "Newsletter" tab becomes the newsletter table. Safe to run again: existing
+// "Newsletter" tab becomes the newsletter table; the "Bookings" tab becomes
+// the bookings table. Safe to run again: existing
 // accounts and subscribers are kept, not duplicated.
 //   curl -X POST https://modevz.ca/api/platform/admin/import -H "Authorization: Bearer $MO_PLATFORM_ADMIN_KEY"
 export async function POST(req: Request) {
@@ -21,7 +23,7 @@ export async function POST(req: Request) {
 
   const spreadsheetId = process.env.GOOGLE_SHEET_ID;
   const sheetsReady = Boolean(spreadsheetId && process.env.GOOGLE_CLIENT_EMAIL && process.env.GOOGLE_PRIVATE_KEY);
-  const report = { accounts: { created: 0, existing: 0, wallets: 0, walletConflicts: 0 }, newsletter: { added: 0, skipped: 0 }, errors: [] as string[] };
+  const report = { accounts: { created: 0, existing: 0, wallets: 0, walletConflicts: 0 }, newsletter: { added: 0, skipped: 0 }, bookings: { added: 0, skipped: 0 }, errors: [] as string[] };
 
   // Ank accounts: sheet rows (Name, Email, Wallet), then ANK_ACCOUNTS entries.
   const accounts: { name: string; email: string; wallet?: string }[] = [];
@@ -61,6 +63,11 @@ export async function POST(req: Request) {
       report.newsletter = result;
     } catch (error: any) {
       report.errors.push(`Newsletter: ${error?.message || error}`);
+    }
+    try {
+      report.bookings = await importSheetBookings();
+    } catch (error: any) {
+      report.errors.push(`Bookings: ${error?.message || error}`);
     }
   } else {
     report.errors.push("Google Sheets isn't configured, so only ANK_ACCOUNTS was imported.");
