@@ -5,6 +5,7 @@ import { Providers } from './providers'
 import Header from './components/Header';
 import Footer from "./components/Footer";
 import SiteBreadcrumbs from "./components/SiteBreadcrumbs";
+import { ARRIVAL_CSS, arrivalScript } from "@/lib/starHandoff";
 
 const anton = "https://fonts.googleapis.com/css2?family=Anton&display=swap";
 
@@ -42,6 +43,9 @@ export default function RootLayout({
     <html lang="en" suppressHydrationWarning>
       <head>
         <link rel="stylesheet" href={anton} />
+        {/* Opens the home page on the night sky for visitors coming from Metaparlour. */}
+        <style dangerouslySetInnerHTML={{ __html: ARRIVAL_CSS }} />
+        <script dangerouslySetInnerHTML={{ __html: arrivalScript("metaparlour") }} />
       </head>
       <body style={{ fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif" }}>
       <Header />

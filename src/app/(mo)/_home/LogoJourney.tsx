@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
+import { STAR_PROJECTS, type StarProject } from "@/lib/moStars";
+import { arriveByStar, departByStar, reducedMotion } from "@/lib/starHandoff";
 import { LOGO_HEIGHT, LOGO_LINES, LOGO_STARS, LOGO_WIDTH } from "../components/moConstellation";
 
 // One Mo logo for the whole home page. The logo has three places: the hero,
@@ -12,6 +14,9 @@ import { LOGO_HEIGHT, LOGO_LINES, LOGO_STARS, LOGO_WIDTH } from "../components/m
 // The places are the images marked data-mo-dock="hero" | "header" | "footer"
 // (page.tsx, Header.tsx, mobile_footer.tsx). They are measured on every frame
 // but not shown on this page; a faint constellation (LogoGhost) marks them.
+// While the logo is in the hero, some of its stars are links to the Mo
+// ecosystem's projects (src/lib/moStars.ts).
+//
 // Other pages don't render this component, so their logos show as usual.
 //
 // With "reduce motion" on there is no flight: the logo is simply shown at
@@ -50,6 +55,7 @@ export default function LogoJourney() {
   const darkRef = useRef<HTMLImageElement>(null);
   const linesRef = useRef<(SVGLineElement | null)[]>([]);
   const starsRef = useRef<(SVGCircleElement | null)[]>([]);
+  const linksRef = useRef<(HTMLAnchorElement | null)[]>([]);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -157,6 +163,15 @@ export default function LogoJourney() {
         line?.setAttribute("y2", points[b].y.toFixed(2));
       });
 
+      // The projects' stars can be used while the logo is whole in the hero.
+      const inHero = second === 0 && first < 0.02;
+      STAR_PROJECTS.forEach(({ star }, index) => {
+        const link = linksRef.current[index];
+        if (!link) return;
+        link.style.transform = `translate(${points[star].x}px, ${points[star].y}px) translate(-50%, -50%)`;
+        link.style.visibility = inHero ? "visible" : "hidden";
+      });
+
       root.style.visibility = "visible";
       document.documentElement.setAttribute("data-mo-journey", "");
       if (!still && (first !== firstTarget || second !== secondTarget)) request();
@@ -182,6 +197,24 @@ export default function LogoJourney() {
       document.documentElement.removeAttribute("data-mo-journey");
     };
   }, []);
+
+  const starPoint = (index: number) => {
+    const box = linksRef.current[index]?.getBoundingClientRect();
+    return box && box.width ? { x: box.left + box.width / 2, y: box.top + box.height / 2 } : null;
+  };
+
+  // Opened by the star on Metaparlour: land it back on its place in the logo.
+  useEffect(() => {
+    arriveByStar(() => starPoint(STAR_PROJECTS.findIndex((project) => project.name === "Metaparlour")));
+  }, []);
+
+  const toProject = (event: React.MouseEvent, project: StarProject, index: number) => {
+    // New tabs and windows, and "reduce motion", use the plain link.
+    const from = starPoint(index);
+    if (!project.handoff || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || reducedMotion() || !from) return;
+    event.preventDefault();
+    departByStar(from, `${project.url}?from=mo`);
+  };
 
   const toTop = () =>
     window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
@@ -211,6 +244,23 @@ export default function LogoJourney() {
             <circle key={index} ref={(element) => { starsRef.current[index] = element; }} fill="currentColor" />
           ))}
         </svg>
+        {STAR_PROJECTS.map((project, index) => (
+          <a
+            key={project.name}
+            ref={(element) => { linksRef.current[index] = element; }}
+            href={project.url}
+            onClick={(event) => toProject(event, project, index)}
+            aria-label={`${project.name}, part of the Mo ecosystem`}
+            className="group pointer-events-auto absolute left-0 top-0 flex h-11 w-11 items-center justify-center rounded-full"
+            style={{ visibility: "hidden" }}
+          >
+            <span aria-hidden="true" className="absolute h-4 w-4 rounded-full bg-purple-400/60 motion-safe:animate-ping" style={{ animationDuration: "2.8s" }} />
+            <span aria-hidden="true" className="relative h-2 w-2 rounded-full bg-white shadow-[0_0_0_2px_#8743f7,0_0_12px_3px_rgba(163,114,251,0.8)] transition-transform group-hover:scale-150" />
+            <span aria-hidden="true" className="pointer-events-none absolute bottom-full whitespace-nowrap rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-[#1e1e1e] opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+              {project.name}
+            </span>
+          </a>
+        ))}
       </div>
     </>
   );
