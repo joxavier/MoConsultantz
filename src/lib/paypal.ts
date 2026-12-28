@@ -27,7 +27,7 @@ async function accessToken() {
   return token.value;
 }
 
-async function paypal(path: string, init: { method?: string; body?: unknown } = {}) {
+export async function paypal(path: string, init: { method?: string; body?: unknown } = {}) {
   const response = await fetch(`${apiBase()}${path}`, {
     method: init.method || "GET",
     headers: { Authorization: `Bearer ${await accessToken()}`, "Content-Type": "application/json", Prefer: "return=representation" },
@@ -54,9 +54,65 @@ export async function createOrder(order: { amountUsd: number; description: strin
   return data.id as string;
 }
 
+// A checkout for the platform: any amount in USD or CAD, sent back to Mo's
+// return route (which captures it) or the project's cancel page.
+export async function createCheckoutOrder(order: { amountCents: number; currency: string; description: string; customId: string; brand: string; returnUrl: string; cancelUrl: string }) {
+  const data = await paypal("/v2/checkout/orders", {
+    method: "POST",
+    body: {
+      intent: "CAPTURE",
+      purchase_units: [
+        { custom_id: order.customId, description: order.description.slice(0, 127), amount: { currency_code: order.currency.toUpperCase(), value: (order.amountCents / 100).toFixed(2) } },
+      ],
+      payment_source: {
+        paypal: {
+          experience_context: {
+            brand_name: order.brand.slice(0, 127),
+            shipping_preference: "NO_SHIPPING",
+            user_action: "PAY_NOW",
+            return_url: order.returnUrl,
+            cancel_url: order.cancelUrl,
+          },
+        },
+      },
+    },
+  });
+  const approveUrl = (data.links as { rel: string; href: string }[] | undefined)?.find((link) => link.rel === "payer-action" || link.rel === "approve")?.href;
+  if (!approveUrl) throw new Error("PayPal didn't return an approval link");
+  return { id: data.id as string, approveUrl };
+}
+
+// Checks that a webhook really came from PayPal (PAYPAL_WEBHOOK_ID is the id
+// of the webhook in the PayPal app's settings).
+export async function verifyWebhook(headers: Headers, event: unknown) {
+  const webhookId = process.env.PAYPAL_WEBHOOK_ID;
+  if (!webhookId) return false;
+  const data = await paypal("/v1/notifications/verify-webhook-signature", {
+    method: "POST",
+    body: {
+      auth_algo: headers.get("paypal-auth-algo"),
+      cert_url: headers.get("paypal-cert-url"),
+      transmission_id: headers.get("paypal-transmission-id"),
+      transmission_sig: headers.get("paypal-transmission-sig"),
+      transmission_time: headers.get("paypal-transmission-time"),
+      webhook_id: webhookId,
+      webhook_event: event,
+    },
+  });
+  return data.verification_status === "SUCCESS";
+}
+
 // Captures an approved order; returns what was actually paid.
+// Safe to call twice: an order that's already captured is read back instead.
 export async function captureOrder(orderId: string) {
-  const data = await paypal(`/v2/checkout/orders/${encodeURIComponent(orderId)}/capture`, { method: "POST", body: {} });
+  const path = `/v2/checkout/orders/${encodeURIComponent(orderId)}`;
+  let data;
+  try {
+    data = await paypal(`${path}/capture`, { method: "POST", body: {} });
+  } catch (error) {
+    data = await paypal(path);
+    if (data.status !== "COMPLETED") throw error;
+  }
   const unit = data.purchase_units?.[0];
   const capture = unit?.payments?.captures?.[0];
   return {
@@ -64,6 +120,8 @@ export async function captureOrder(orderId: string) {
     customId: (unit?.custom_id ?? capture?.custom_id ?? "") as string,
     amountUsd: Number(capture?.amount?.value || 0),
     currency: capture?.amount?.currency_code as string,
+    captureId: (capture?.id || "") as string,
+    email: (data.payer?.email_address || "") as string,
   };
 }
 

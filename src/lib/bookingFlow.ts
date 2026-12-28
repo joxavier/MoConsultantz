@@ -6,6 +6,7 @@ import { getBooking, updateBooking, type BookingRecord } from "@/lib/bookingStor
 import { confirmToken, type BitcoinQuote } from "@/lib/bitcoin";
 import { captureOrder } from "@/lib/paypal";
 import { getStripe } from "@/lib/stripe";
+import { recordProviderPayment } from "@/lib/platform/payments";
 
 // Confirming a booking: add it to the host's Google Calendar (with a Meet
 // link when possible), then email the host and the client (with an .ics).
@@ -113,6 +114,17 @@ export async function finalizePaidBooking(sessionId: string): Promise<{ status: 
   if (!found) return { status: "unknown" };
   if (found.booking.status === "confirmed") return { status: "confirmed", booking: found.booking };
   if (session.payment_status !== "paid") return { status: "unpaid", booking: found.booking };
+  await recordProviderPayment({
+    provider: "stripe",
+    ref: session.id,
+    providerPayment: typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id,
+    kind: "booking",
+    amountCents: session.amount_total ?? 0,
+    currency: session.currency ?? "usd",
+    description: `${found.booking.service} booking`,
+    reference: bookingId,
+    email: found.booking.email,
+  });
   return { status: "confirmed", booking: await confirmBooking({ ...found.booking, paymentRef: `stripe:${session.id}` }, true) };
 }
 
@@ -129,6 +141,17 @@ export async function finalizePayPalBooking(orderId: string, bookingId: string) 
     console.error("PayPal capture didn't match the booking:", { orderId, bookingId, capture });
     return { status: "unpaid" as const };
   }
+  await recordProviderPayment({
+    provider: "paypal",
+    ref: orderId,
+    providerPayment: capture.captureId,
+    kind: "booking",
+    amountCents: Math.round(capture.amountUsd * 100),
+    currency: capture.currency,
+    description: `${found.booking.service} booking`,
+    reference: bookingId,
+    email: found.booking.email,
+  });
   return { status: "confirmed" as const, booking: await confirmBooking(found.booking, true) };
 }
 
