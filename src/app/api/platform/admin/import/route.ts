@@ -8,6 +8,9 @@ import { isAdmin } from "@/lib/platform/keys";
 import { importNewsletterRows } from "@/lib/newsletter";
 import { importSheetBookings } from "@/lib/bookingImport";
 import { importClientsFromSheet } from "@/lib/clientStore";
+import { importReserve } from "@/lib/reserveStore";
+import { fileReserve, sheetReserve } from "@/lib/reserveHoldings";
+import { filePools, sheetPools } from "@/lib/trackedPools";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -16,7 +19,8 @@ export const maxDuration = 60;
 // become Mo ID accounts with Ank memberships, wallets included; the
 // "Newsletter" tab becomes the newsletter table; the "Bookings" tab becomes
 // the bookings table; the "Clients" and "Ledger" tabs become the clients and
-// client_ledger tables. Safe to run again: existing
+// client_ledger tables; "Reserve Holdings", "Reserve Settings" and "MoCoin
+// Pools" become the reserve tables. Safe to run again: existing
 // accounts and subscribers are kept, not duplicated.
 //   curl -X POST https://modevz.ca/api/platform/admin/import -H "Authorization: Bearer $MO_PLATFORM_ADMIN_KEY"
 export async function POST(req: Request) {
@@ -25,7 +29,7 @@ export async function POST(req: Request) {
 
   const spreadsheetId = process.env.GOOGLE_SHEET_ID;
   const sheetsReady = Boolean(spreadsheetId && process.env.GOOGLE_CLIENT_EMAIL && process.env.GOOGLE_PRIVATE_KEY);
-  const report = { accounts: { created: 0, existing: 0, wallets: 0, walletConflicts: 0 }, newsletter: { added: 0, skipped: 0 }, bookings: { added: 0, skipped: 0 }, clients: { added: 0, skipped: 0 }, ledger: { added: 0, skipped: 0 }, errors: [] as string[] };
+  const report = { accounts: { created: 0, existing: 0, wallets: 0, walletConflicts: 0 }, newsletter: { added: 0, skipped: 0 }, bookings: { added: 0, skipped: 0 }, clients: { added: 0, skipped: 0 }, ledger: { added: 0, skipped: 0 }, reserve: null as null | Awaited<ReturnType<typeof importReserve>>, errors: [] as string[] };
 
   // Ank accounts: sheet rows (Name, Email, Wallet), then ANK_ACCOUNTS entries.
   const accounts: { name: string; email: string; wallet?: string }[] = [];
@@ -77,6 +81,18 @@ export async function POST(req: Request) {
       report.ledger = moved.ledger;
     } catch (error: any) {
       report.errors.push(`Clients: ${error?.message || error}`);
+    }
+    try {
+      // Empty tabs (never filled) fall back to the files the site uses.
+      const [holdings, pools] = await Promise.all([sheetReserve(spreadsheetId!), sheetPools(spreadsheetId!)]);
+      const file = fileReserve();
+      report.reserve = await importReserve({
+        assets: holdings.assets.length ? holdings.assets : file.assets,
+        holdingsAsOf: holdings.holdingsAsOf || file.holdingsAsOf,
+        pools: pools.length ? pools : filePools().map((address) => ({ address, note: "" })),
+      });
+    } catch (error: any) {
+      report.errors.push(`Reserve: ${error?.message || error}`);
     }
   } else {
     report.errors.push("Google Sheets isn't configured, so only ANK_ACCOUNTS was imported.");

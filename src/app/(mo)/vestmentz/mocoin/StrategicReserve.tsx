@@ -44,7 +44,7 @@ const MO_COLORS = {
 // Holdings come from /api/treasury/config (the Google Sheet), never from a
 // bundled file: MoCoin holders get targets and the watchlist, everyone else
 // only the held positions.
-type ReserveConfig = { holdingsAsOf: string; assets: AssetConfig[]; source: 'sheet' | 'file'; targetsVisible: boolean };
+type ReserveConfig = { holdingsAsOf: string; assets: AssetConfig[]; source: 'sheet' | 'clickhouse' | 'file'; targetsVisible: boolean };
 
 // What to ask /api/market-data for: every traded asset plus MoCoin's own
 // market data, and positions recorded as an amount spent on a date.

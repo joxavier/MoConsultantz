@@ -10,8 +10,9 @@ Phase 1 moved sign-in, accounts, Ank's account list and the newsletter off
 Google Sheets. Phase 2 (payments) adds one payment service for every
 project, with its ledger in ClickHouse: Stripe (card or ACH), PayPal,
 Interac e-Transfer, bank deposit, and crypto on Solana, Sui, the XRP Ledger
-and Bitcoin. Phase 3 moves bookings and client portfolios into ClickHouse.
-The reserve sheets stay where they are for now.
+and Bitcoin. Phase 3 moves bookings, client portfolios and the Strategic
+Reserve into ClickHouse. (Art by Jyxdi keeps its own Sheet, edited from its
+admin page.)
 
 Until `CLICKHOUSE_URL` is set, everything works as before: the newsletter and
 Ank accounts use the Google Sheet, and email-code sign-in for people without
@@ -62,7 +63,8 @@ an Ank account stays off.
    ```
 
 4. **Copy the Google Sheet across**. This takes the "Ank Accounts" tab (with
-   wallets), `ANK_ACCOUNTS`, the "Newsletter", "Bookings", "Clients" and "Ledger" tabs. You can run it again
+   wallets), `ANK_ACCOUNTS`, the "Newsletter", "Bookings", "Clients", "Ledger", "Reserve Holdings",
+   "Reserve Settings" and "MoCoin Pools" tabs. You can run it again
    safely; nothing is duplicated:
 
    ```sh
@@ -89,6 +91,9 @@ All in `src/lib/platform/schema.ts`.
 | `payment_events` | What happened to each payment (webhooks, captures, callbacks) |
 | `clients` | Client portfolios: which email can see which client, the Solana wallets to scan, preferred currency |
 | `client_ledger` | Each client's transactions: date, type, token, quantity as entered, note |
+| `reserve_holdings` | Strategic Reserve assets, in page order (each asset as in `src/data/reserveHoldings.json`) |
+| `reserve_settings` | Reserve settings: "Holdings as of" |
+| `reserve_pools` | MoCoin pools the reserve always tracks |
 
 Changes are written as new rows (ReplacingMergeTree) and read with `FINAL`,
 so updates and removals never need `ALTER … UPDATE`.
@@ -331,6 +336,37 @@ curl -H "$A" "https://modevz.ca/api/platform/admin/clients/ledger?username=Alice
 curl -X POST -H "$A" https://modevz.ca/api/platform/admin/clients/ledger \
   -d '{"username":"Alice","type":"Deposit","token":"MoCoin","quantity":1000,"date":"2027-01-05","note":"first buy"}'
 curl -X DELETE -H "$A" https://modevz.ca/api/platform/admin/clients/ledger -d '{"id":"<entry id>"}'
+```
+
+## Strategic Reserve
+
+Once ClickHouse is connected, `/vestmentz/mocoin` reads its holdings and
+tracked pools from it instead of the Sheet's tabs, and you edit them with
+the admin key. Until anything is imported it shows
+`src/data/reserveHoldings.json`, as it does without a Sheet; your first edit
+starts from that list, so it never shrinks to one asset. Changes show within
+a minute.
+
+```sh
+A="Authorization: Bearer $MO_PLATFORM_ADMIN_KEY"
+
+# Everything as stored
+curl -H "$A" https://modevz.ca/api/platform/admin/reserve
+
+# Add or replace an asset (by symbol; fields as in reserveHoldings.json;
+# kind is market, cash, manual or onchain). Add "position" to reorder.
+curl -X POST -H "$A" https://modevz.ca/api/platform/admin/reserve \
+  -d '{"asset":{"symbol":"VFV","name":"Vanguard S&P 500","category":"Equity","kind":"market","targetAllocation":10,"quantity":25,"currency":"CAD"}}'
+
+# Update the "Holdings as of" date (can go in the same call as an asset)
+curl -X POST -H "$A" https://modevz.ca/api/platform/admin/reserve -d '{"holdingsAsOf":"2027-01-31"}'
+
+# Remove an asset
+curl -X DELETE -H "$A" https://modevz.ca/api/platform/admin/reserve -d '{"symbol":"VFV"}'
+
+# Tracked pools
+curl -X POST -H "$A" https://modevz.ca/api/platform/admin/reserve/pools -d '{"address":"<pool address>","note":"MoCoin/SOL"}'
+curl -X DELETE -H "$A" https://modevz.ca/api/platform/admin/reserve/pools -d '{"address":"<pool address>"}'
 ```
 
 ## Security notes
