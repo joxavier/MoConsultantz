@@ -7,8 +7,9 @@ memberships are stored in ClickHouse on our own servers. On-chain facts
 chains themselves.
 
 Phase 1 moved sign-in, accounts, Ank's account list and the newsletter off
-Google Sheets. Phase 2 (payments) adds one Stripe and PayPal payment service
-for every project, with its ledger in ClickHouse. Bookings, clients and the
+Google Sheets. Phase 2 (payments) adds one payment service for every
+project, with its ledger in ClickHouse: Stripe (card or ACH), PayPal,
+Interac e-Transfer and bank deposit. Bookings, clients and the
 reserve sheets stay where they are for now.
 
 Until `CLICKHOUSE_URL` is set, everything works as before: the newsletter and
@@ -41,6 +42,9 @@ an Ank account stays off.
    | `RESEND_API_KEY` | already set. Sign-in codes are emailed with it |
    | `MO_PLATFORM_WEBHOOKS` | optional: where each project gets payment updates, `metaparlour:https://…` |
    | `PAYPAL_WEBHOOK_ID` | the PayPal webhook's id (see Provider webhooks) |
+   | `ETRANSFER_EMAIL` | optional: the address customers send Interac e-Transfers to (turns e-Transfer on) |
+   | `BANK_DEPOSIT_DETAILS` | optional: account details shown for bank deposits, `\n` between lines (turns bank deposit on) |
+   | `PAYMENTS_INBOX` | optional: where e-Transfer and deposit confirmations go (default josh@modevz.ca) |
 
 3. **Create the tables**. You can run this again safely:
 
@@ -158,17 +162,28 @@ wallet that already belongs to someone else stays with that account.
 On `*.modevz.ca` (Blot), the token is the same as the `mo_session` cookie, so
 one sign-in covers every Mo site.
 
-### Payments (Stripe and PayPal)
+### Payments
 
-You need ClickHouse plus Stripe (`STRIPE_SECRET_KEY`) and/or PayPal
-(`PAYPAL_CLIENT_SECRET`).
+You need ClickHouse plus at least one way to pay:
+
+| Provider | Method | Currencies | Needs |
+| --- | --- | --- | --- |
+| `stripe` | `card` (default; Apple Pay and Google Pay too when switched on in Stripe) | USD, CAD | `STRIPE_SECRET_KEY` |
+| `stripe` | `ach`: US bank debit, settles in about 4 business days | USD | the same key, plus ACH Direct Debit switched on in Stripe's payment methods |
+| `paypal` | | USD, CAD | `PAYPAL_CLIENT_SECRET` |
+| `etransfer` | Interac e-Transfer | CAD | `ETRANSFER_EMAIL`, `RESEND_API_KEY` |
+| `bank` | bank deposit or wire | USD, CAD | `BANK_DEPOSIT_DETAILS`, `RESEND_API_KEY` |
+
+`GET /payments/methods` lists what's switched on, with the currencies each
+takes.
 
 ```http
 POST /payments
 {
-  "provider": "stripe" | "paypal",
+  "provider": "stripe" | "paypal" | "etransfer" | "bank",
+  "method": "card" | "ach",         // Stripe only; default card
   "amountCents": 2500,              // 50 to 5,000,000
-  "currency": "usd" | "cad",
+  "currency": "usd" | "cad",        // default: the method's first currency
   "description": "Limelight ticket",
   "successUrl": "https://limelight.metaparlour.io/thanks",
   "cancelUrl": "https://metaparlour.io/cart",
@@ -177,7 +192,7 @@ POST /payments
   "accountId": "<Mo ID account>",   // optional
   "metadata": { "seat": "A1" }      // optional, up to 20 string values
 }
-→ { "payment": { … }, "url": "<Stripe Checkout or PayPal page>" }
+→ { "payment": { … }, "url": "<Stripe Checkout, PayPal, or Mo's pay page>" }
 ```
 
 Send the customer to `url`. They come back to `successUrl` (or
@@ -188,9 +203,21 @@ captures the payment and then redirects to your page.
 Don't trust the redirect itself: read the payment and fulfil only when
 `status` is `paid`.
 
+**e-Transfer and bank deposit.** `url` is `https://modevz.ca/pay/<id>`. That
+page shows the amount, where to send the money, and a reference code
+(`referenceCode`, such as `MO-96R4ET`) for the customer to quote. The customer also gets
+those instructions by email if you gave one. They return to `successUrl`
+with `status=pending`. The payment stays `pending` until the owner confirms
+it from the emailed link (money received → `paid`, not received →
+`canceled`), which also sends your callback.
+
+**ACH.** After the customer finishes Stripe Checkout the payment stays
+`pending` while the debit settles. It becomes `paid` (or `failed` if the bank
+returns it) a few days later, through Stripe's webhook and your callback.
+
 ```http
 GET /payments/<id>
-→ { "payment": { "id", "status", "provider", "amount", "amountCents", "refundedCents",
+→ { "payment": { "id", "status", "provider", "method", "referenceCode", "amount", "amountCents", "refundedCents",
                  "currency", "description", "reference", "accountId", "email",
                  "metadata", "createdAt", "updatedAt" } }
 
@@ -198,7 +225,7 @@ GET /payments?reference=order-77      (or ?accountId=…, newest first)
 → { "payments": [ … ] }
 ```
 
-`status` is `pending`, `paid`, `failed`, `canceled` (the checkout expired)
+`status` is `pending`, `paid`, `failed`, `canceled` (the checkout expired, or a transfer wasn't received)
 or `refunded` (fully; `refundedCents` shows partial refunds). Reading a
 pending payment checks with Stripe or PayPal first, so it's current the
 moment the customer returns.

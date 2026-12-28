@@ -37,7 +37,7 @@ const now = () => Math.floor(Date.now() / 1000);
 // kind can never be passed off as another: a sign-in challenge (which names
 // the email or wallet being proven) must never work as a session. Sessions
 // and Bitcoin confirm links use the secret itself, as Blot does for sessions.
-export type TokenPurpose = "default" | "email-challenge" | "wallet-challenge";
+export type TokenPurpose = "default" | "email-challenge" | "wallet-challenge" | "payment-confirm";
 
 function keyFor(purpose: TokenPurpose) {
   const secret = getSecret();

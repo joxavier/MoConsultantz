@@ -1,19 +1,26 @@
 import { createHash, createHmac, randomBytes } from "crypto";
+import { Resend } from "resend";
 import { chInsert, chQuery, chTime, isClickHouseConfigured } from "@/lib/clickhouse";
 import { captureOrder, createCheckoutOrder, isPayPalConfigured, paypal } from "@/lib/paypal";
 import { findAccountId } from "@/lib/platform/identity";
 import { keyForProject, webhookForProject } from "@/lib/platform/keys";
 import { PROJECTS, type ProjectKey } from "@/lib/platform/projects";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
+import { signToken, verifyToken } from "@/lib/moAuth";
 
 // Mo's payment service: one ledger (the ClickHouse payments table) for every
-// Stripe and PayPal payment, whichever project took it. Projects start a
+// payment, whichever project took it: Stripe (card, or ACH bank debit),
+// PayPal, and Interac e-Transfer or bank deposit (confirmed by the owner). Projects start a
 // checkout through /api/platform/v1/payments; Mo's own bookings and MoPass
 // charges are recorded here as they're confirmed. Webhooks from both
 // providers (src/app/api/stripe/webhook, src/app/api/paypal/webhook) keep the
 // statuses right even when the customer never comes back to the site.
 
-export type PaymentProvider = "stripe" | "paypal";
+export type PaymentProvider = "stripe" | "paypal" | "etransfer" | "bank";
+// How a Stripe payment is made: card (with wallets) or ACH bank debit.
+export type PaymentMethod = "card" | "ach" | "";
+export const MANUAL_PROVIDERS: PaymentProvider[] = ["etransfer", "bank"];
+export const isManual = (provider: PaymentProvider) => MANUAL_PROVIDERS.includes(provider);
 export type PaymentStatus = "pending" | "paid" | "failed" | "canceled" | "refunded";
 export type PaymentKind = "checkout" | "booking" | "mopass";
 
@@ -22,6 +29,9 @@ export type Payment = {
   project: ProjectKey;
   kind: PaymentKind;
   provider: PaymentProvider;
+  method: PaymentMethod;
+  // Stripe Checkout Session / PayPal order; for e-Transfer and bank deposit,
+  // the reference code the customer quotes (MO-XXXXXX).
   provider_ref: string;
   provider_payment: string;
   status: PaymentStatus;
@@ -43,11 +53,35 @@ export const CURRENCIES = ["usd", "cad"] as const;
 export const MIN_CENTS = 50;
 export const MAX_CENTS = 5_000_000; // $50,000
 
-export const isPaymentsConfigured = () => isClickHouseConfigured() && (isStripeConfigured() || isPayPalConfigured());
+// e-Transfer: ETRANSFER_EMAIL, the address customers send to. Bank deposit:
+// BANK_DEPOSIT_DETAILS, the account details shown to the customer (use \n for
+// new lines). Owner confirmations go to PAYMENTS_INBOX.
+const etransferEmail = () => (process.env.ETRANSFER_EMAIL || "").trim();
+const bankDetails = () => (process.env.BANK_DEPOSIT_DETAILS || "").replace(/\\n/g, "\n").trim();
+const paymentsInbox = () => process.env.PAYMENTS_INBOX || "josh@modevz.ca";
+
 export const providersAvailable = (): PaymentProvider[] => [
   ...(isStripeConfigured() ? (["stripe"] as const) : []),
   ...(isPayPalConfigured() ? (["paypal"] as const) : []),
-];
+  ...(etransferEmail() ? (["etransfer"] as const) : []),
+  ...(bankDetails() ? (["bank"] as const) : []),
+].filter((provider) => !isManual(provider) || Boolean(process.env.RESEND_API_KEY));
+export const isPaymentsConfigured = () => isClickHouseConfigured() && providersAvailable().length > 0;
+
+// Which currencies each provider takes.
+export function currenciesFor(provider: PaymentProvider, method: PaymentMethod): readonly string[] {
+  if (provider === "etransfer") return ["cad"];
+  if (provider === "stripe" && method === "ach") return ["usd"];
+  return CURRENCIES;
+}
+
+// What the customer is told on the pay page for e-Transfer and bank deposit.
+export function manualInstructions(payment: Payment) {
+  if (payment.provider === "etransfer") {
+    return { title: "Interac e-Transfer", lines: [`Send an Interac e-Transfer to ${etransferEmail()}.`, `Put ${payment.provider_ref} in the message.`] };
+  }
+  return { title: "Bank deposit", lines: [...bankDetails().split("\n"), `Use ${payment.provider_ref} as the reference.`] };
+}
 
 // Which status changes are allowed. Anything else (a late "pending", a
 // second "paid") is ignored, so webhooks and return pages can race safely.
@@ -66,7 +100,7 @@ const externalPaymentId = (provider: string, ref: string) => `pay_${createHash("
 
 const SELECT = "SELECT * FROM payments FINAL";
 
-const toPayment = (row: any): Payment => ({ ...row, amount_cents: Number(row.amount_cents), refunded_cents: Number(row.refunded_cents) });
+const toPayment = (row: any): Payment => ({ ...row, method: row.method ?? "", amount_cents: Number(row.amount_cents), refunded_cents: Number(row.refunded_cents) });
 
 export async function getPayment(paymentId: string) {
   const rows = await chQuery(`${SELECT} WHERE payment_id = {id:String} LIMIT 1`, { id: paymentId });
@@ -116,6 +150,9 @@ export const publicPayment = (payment: Payment) => ({
   id: payment.payment_id,
   status: payment.status,
   provider: payment.provider,
+  method: payment.method || null,
+  // The code an e-Transfer or bank deposit must quote.
+  referenceCode: isManual(payment.provider) ? payment.provider_ref : null,
   amount: payment.amount_cents / 100,
   amountCents: payment.amount_cents,
   refundedCents: payment.refunded_cents,
@@ -167,6 +204,7 @@ export async function notifyProject(payment: Payment) {
 export type CheckoutInput = {
   project: ProjectKey;
   provider: PaymentProvider;
+  method?: PaymentMethod;
   amountCents: number;
   currency: (typeof CURRENCIES)[number];
   description: string;
@@ -194,6 +232,7 @@ export async function startCheckout(input: CheckoutInput): Promise<{ payment: Pa
     project: input.project,
     kind: "checkout",
     provider: input.provider,
+    method: input.provider === "stripe" ? (input.method === "ach" ? "ach" : "card") : "",
     provider_ref: "",
     provider_payment: "",
     status: "pending",
@@ -213,10 +252,21 @@ export async function startCheckout(input: CheckoutInput): Promise<{ payment: Pa
   const brand = PROJECTS[input.project].name;
   const back = { payment: payment.payment_id };
 
+  if (isManual(input.provider)) {
+    payment.provider_ref = referenceCode(payment.payment_id);
+    await write(payment);
+    await logEvent(payment, "created", { amount: input.amountCents, currency: input.currency });
+    await sendManualPaymentEmails(payment, input.origin);
+    return { payment, url: `${input.origin}/pay/${payment.payment_id}` };
+  }
+
   if (input.provider === "stripe") {
     const metadata = { kind: "platform", payment_id: payment.payment_id, project: input.project, ...(input.reference ? { reference: input.reference.slice(0, 450) } : {}) };
     const session = await getStripe().checkout.sessions.create({
       mode: "payment",
+      // ACH: a US bank debit. It settles in a few days; Stripe's
+      // async_payment_succeeded / _failed webhooks finish it.
+      ...(payment.method === "ach" ? { payment_method_types: ["us_bank_account" as const] } : {}),
       line_items: [{ quantity: 1, price_data: { currency: input.currency, unit_amount: input.amountCents, product_data: { name: input.description.slice(0, 250) || brand } } }],
       ...(input.email ? { customer_email: input.email } : {}),
       client_reference_id: payment.payment_id,
@@ -277,7 +327,7 @@ async function refreshStripe(payment: Payment) {
 // a project reading it right after the customer returns sees "paid" even if
 // the webhook hasn't arrived yet).
 export async function refreshPayment(payment: Payment) {
-  if (payment.status !== "pending" || !payment.provider_ref) return payment;
+  if (payment.status !== "pending" || !payment.provider_ref || isManual(payment.provider)) return payment;
   try {
     if (payment.provider === "stripe") return await refreshStripe(payment);
     const order = await paypal(`/v2/checkout/orders/${encodeURIComponent(payment.provider_ref)}`);
@@ -316,6 +366,7 @@ export async function recordProviderPayment(input: {
       project: "mo",
       kind: input.kind,
       provider: input.provider,
+      method: input.provider === "stripe" ? "card" : "",
       provider_ref: input.ref,
       provider_payment: input.providerPayment ?? "",
       status: "paid",
@@ -347,4 +398,60 @@ export async function recordRefund(provider: PaymentProvider, providerPayment: s
   const payment = await findPayment(provider, "provider_payment", providerPayment);
   if (!payment) return null;
   return updatePayment(payment, { refunded_cents: Math.max(payment.refunded_cents, refundedCents), ...(full ? { status: "refunded" as const } : {}) }, `${provider}_refund`, { refundedCents });
+}
+
+// ---------- e-Transfer and bank deposit ----------
+
+// A short code for the customer to quote, from the payment id: MO- and six
+// characters that can't be confused (no 0/O, 1/I/L).
+const CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+export function referenceCode(paymentId: string) {
+  const bytes = createHash("sha256").update(paymentId).digest();
+  return `MO-${Array.from(bytes.subarray(0, 6), (byte) => CODE_ALPHABET[byte % CODE_ALPHABET.length]).join("")}`;
+}
+
+// The owner's confirm link for a manual payment, valid 30 days. Its own
+// signing key, so it can't be swapped for any other Mo token.
+export const manualConfirmToken = (paymentId: string) => signToken({ p: paymentId, x: Math.floor(Date.now() / 1000) + 30 * 86_400 }, "payment-confirm");
+export const readManualConfirmToken = (token: string | null) => verifyToken<{ p: string; x: number }>(token || undefined, "payment-confirm");
+
+const escapeHtml = (value: unknown) => String(value ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]!);
+export const formatAmount = (payment: Pick<Payment, "amount_cents" | "currency">) =>
+  `${payment.currency.toUpperCase()} $${(payment.amount_cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+// Tells the owner a payment is on its way (with the confirm link), and the
+// customer how to pay (when they gave an email). The pay page shows the same.
+async function sendManualPaymentEmails(payment: Payment, origin: string) {
+  const resend = new Resend(process.env.RESEND_API_KEY);
+  const { title, lines } = manualInstructions(payment);
+  const brand = PROJECTS[payment.project].name;
+  const confirmUrl = `${origin}/api/payments/manual?token=${encodeURIComponent(manualConfirmToken(payment.payment_id))}`;
+  const owner = await resend.emails.send({
+    from: "Payments <bookings@modevz.ca>",
+    to: paymentsInbox(),
+    ...(payment.email ? { replyTo: payment.email } : {}),
+    subject: `${title} to confirm: ${formatAmount(payment)}, ${payment.provider_ref}`,
+    html: `<h2>${escapeHtml(title)} expected</h2>
+<p><strong>${escapeHtml(formatAmount(payment))}</strong> for ${escapeHtml(brand)}: ${escapeHtml(payment.description)}</p>
+<p>Reference code: <strong>${escapeHtml(payment.provider_ref)}</strong>${payment.email ? `<br>From: ${escapeHtml(payment.email)}` : ""}${payment.reference ? `<br>Order: ${escapeHtml(payment.reference)}` : ""}</p>
+<p><a href="${escapeHtml(confirmUrl)}">Confirm once the money has arrived</a> (or mark it as not received). The link lasts 30 days.</p>`,
+  });
+  if (owner.error) console.error("[payments] owner email failed:", owner.error);
+  if (!payment.email) return;
+  const customer = await resend.emails.send({
+    from: PROJECTS[payment.project].emailFrom,
+    to: payment.email,
+    subject: `How to pay ${formatAmount(payment)} by ${title.toLowerCase().startsWith("interac") ? "Interac e-Transfer" : "bank deposit"}`,
+    html: `<p>Thanks! To pay <strong>${escapeHtml(formatAmount(payment))}</strong> for ${escapeHtml(payment.description)}:</p>
+<p>${lines.map(escapeHtml).join("<br>")}</p>
+<p>You'll hear from us once it arrives. Payment page: <a href="${escapeHtml(`${origin}/pay/${payment.payment_id}`)}">${escapeHtml(`${origin}/pay/${payment.payment_id}`)}</a></p>`,
+  });
+  if (customer.error) console.error("[payments] customer email failed:", customer.error);
+}
+
+// The owner's answer from the confirm link.
+export async function settleManualPayment(paymentId: string, outcome: "paid" | "canceled") {
+  const payment = await getPayment(paymentId);
+  if (!payment || !isManual(payment.provider)) return null;
+  return updatePayment(payment, { status: outcome }, outcome === "paid" ? "owner_confirmed" : "owner_not_received");
 }
