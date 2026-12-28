@@ -165,4 +165,32 @@ export const SCHEMA: string[] = [
     updated_at DateTime64(3, 'UTC')
   ) ENGINE = ReplacingMergeTree(updated_at)
   ORDER BY entry_id`,
+
+  // Strategic Reserve (src/lib/reserveStore.ts): one row per asset, the asset
+  // itself as JSON in the shape of src/data/reserveHoldings.json.
+  `CREATE TABLE IF NOT EXISTS reserve_holdings (
+    symbol String,
+    position UInt32,
+    asset String,
+    deleted UInt8 DEFAULT 0,
+    updated_at DateTime64(3, 'UTC')
+  ) ENGINE = ReplacingMergeTree(updated_at)
+  ORDER BY symbol`,
+
+  // Reserve settings, key and value ("Holdings as of").
+  `CREATE TABLE IF NOT EXISTS reserve_settings (
+    key String,
+    value String,
+    updated_at DateTime64(3, 'UTC')
+  ) ENGINE = ReplacingMergeTree(updated_at)
+  ORDER BY key`,
+
+  // Pools the reserve always tracks (src/lib/trackedPools.ts).
+  `CREATE TABLE IF NOT EXISTS reserve_pools (
+    address String,
+    note String,
+    deleted UInt8 DEFAULT 0,
+    updated_at DateTime64(3, 'UTC')
+  ) ENGINE = ReplacingMergeTree(updated_at)
+  ORDER BY address`,
 ];
