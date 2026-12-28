@@ -7,18 +7,22 @@ import { keyForProject, webhookForProject } from "@/lib/platform/keys";
 import { PROJECTS, type ProjectKey } from "@/lib/platform/projects";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
 import { signToken, verifyToken } from "@/lib/moAuth";
+import { ASSETS, DEFAULT_ASSET, WATCH_HOURS, assetsFor, chainsAvailable, findChainPayment, isChain, quote as quoteChain, type Chain, type ChainAsset, type ChainQuote } from "@/lib/platform/chainPay";
 
 // Mo's payment service: one ledger (the ClickHouse payments table) for every
 // payment, whichever project took it: Stripe (card, or ACH bank debit),
-// PayPal, and Interac e-Transfer or bank deposit (confirmed by the owner). Projects start a
+// PayPal, Interac e-Transfer or bank deposit (confirmed by the owner), and
+// crypto on Solana, Sui, the XRP Ledger and Bitcoin (found on-chain,
+// src/lib/platform/chainPay.ts). Projects start a
 // checkout through /api/platform/v1/payments; Mo's own bookings and MoPass
 // charges are recorded here as they're confirmed. Webhooks from both
 // providers (src/app/api/stripe/webhook, src/app/api/paypal/webhook) keep the
 // statuses right even when the customer never comes back to the site.
 
-export type PaymentProvider = "stripe" | "paypal" | "etransfer" | "bank";
+export type PaymentProvider = "stripe" | "paypal" | "etransfer" | "bank" | Chain;
 // How a Stripe payment is made: card (with wallets) or ACH bank debit.
-export type PaymentMethod = "card" | "ach" | "";
+// For crypto, the coin: sol, usdc, sui, xrp, btc.
+export type PaymentMethod = "card" | "ach" | ChainAsset | "";
 export const MANUAL_PROVIDERS: PaymentProvider[] = ["etransfer", "bank"];
 export const isManual = (provider: PaymentProvider) => MANUAL_PROVIDERS.includes(provider);
 export type PaymentStatus = "pending" | "paid" | "failed" | "canceled" | "refunded";
@@ -45,6 +49,8 @@ export type Payment = {
   success_url: string;
   cancel_url: string;
   metadata: string;
+  // Crypto only: the quote (ChainQuote) the customer pays, as JSON.
+  quote: string;
   created_at: string;
   updated_at: string;
 };
@@ -65,11 +71,13 @@ export const providersAvailable = (): PaymentProvider[] => [
   ...(isPayPalConfigured() ? (["paypal"] as const) : []),
   ...(etransferEmail() ? (["etransfer"] as const) : []),
   ...(bankDetails() ? (["bank"] as const) : []),
+  ...chainsAvailable(),
 ].filter((provider) => !isManual(provider) || Boolean(process.env.RESEND_API_KEY));
 export const isPaymentsConfigured = () => isClickHouseConfigured() && providersAvailable().length > 0;
 
 // Which currencies each provider takes.
 export function currenciesFor(provider: PaymentProvider, method: PaymentMethod): readonly string[] {
+  // Crypto is quoted from either currency.
   if (provider === "etransfer") return ["cad"];
   if (provider === "stripe" && method === "ach") return ["usd"];
   return CURRENCIES;
@@ -100,7 +108,7 @@ const externalPaymentId = (provider: string, ref: string) => `pay_${createHash("
 
 const SELECT = "SELECT * FROM payments FINAL";
 
-const toPayment = (row: any): Payment => ({ ...row, method: row.method ?? "", amount_cents: Number(row.amount_cents), refunded_cents: Number(row.refunded_cents) });
+const toPayment = (row: any): Payment => ({ ...row, method: row.method ?? "", quote: row.quote ?? "", amount_cents: Number(row.amount_cents), refunded_cents: Number(row.refunded_cents) });
 
 export async function getPayment(paymentId: string) {
   const rows = await chQuery(`${SELECT} WHERE payment_id = {id:String} LIMIT 1`, { id: paymentId });
@@ -153,6 +161,7 @@ export const publicPayment = (payment: Payment) => ({
   method: payment.method || null,
   // The code an e-Transfer or bank deposit must quote.
   referenceCode: isManual(payment.provider) ? payment.provider_ref : null,
+  crypto: cryptoDetails(payment),
   amount: payment.amount_cents / 100,
   amountCents: payment.amount_cents,
   refundedCents: payment.refunded_cents,
@@ -246,11 +255,27 @@ export async function startCheckout(input: CheckoutInput): Promise<{ payment: Pa
     success_url: input.successUrl,
     cancel_url: input.cancelUrl,
     metadata: JSON.stringify(input.metadata ?? {}),
+    quote: "",
     created_at: time,
     updated_at: time,
   };
   const brand = PROJECTS[input.project].name;
   const back = { payment: payment.payment_id };
+
+  if (isChain(input.provider)) {
+    const asset = (input.method && ASSETS[input.method as ChainAsset]?.chain === input.provider ? input.method : DEFAULT_ASSET[input.provider]) as ChainAsset;
+    const chain = input.provider;
+    const q = await quoteChain(asset, input.amountCents, input.currency, async (field, value) => {
+      const rows = await chQuery<{ c: number }>("SELECT count() AS c FROM payments FINAL WHERE provider = {chain:String} AND status = 'pending' AND provider_ref = {ref:String}", { chain, ref: `${field}:${value}` });
+      return Number(rows[0]?.c ?? 0) > 0;
+    });
+    payment.method = asset;
+    payment.quote = JSON.stringify(q);
+    payment.provider_ref = chainRef(q);
+    await write(payment);
+    await logEvent(payment, "created", { amount: input.amountCents, currency: input.currency, coin: `${q.amount} ${ASSETS[asset].symbol}`, price: q.price });
+    return { payment, url: `${input.origin}/pay/${payment.payment_id}` };
+  }
 
   if (isManual(input.provider)) {
     payment.provider_ref = referenceCode(payment.payment_id);
@@ -328,6 +353,7 @@ async function refreshStripe(payment: Payment) {
 // the webhook hasn't arrived yet).
 export async function refreshPayment(payment: Payment) {
   if (payment.status !== "pending" || !payment.provider_ref || isManual(payment.provider)) return payment;
+  if (isChain(payment.provider)) return refreshChain(payment);
   try {
     if (payment.provider === "stripe") return await refreshStripe(payment);
     const order = await paypal(`/v2/checkout/orders/${encodeURIComponent(payment.provider_ref)}`);
@@ -367,6 +393,7 @@ export async function recordProviderPayment(input: {
       kind: input.kind,
       provider: input.provider,
       method: input.provider === "stripe" ? "card" : "",
+      quote: "",
       provider_ref: input.ref,
       provider_payment: input.providerPayment ?? "",
       status: "paid",
@@ -454,4 +481,79 @@ export async function settleManualPayment(paymentId: string, outcome: "paid" | "
   const payment = await getPayment(paymentId);
   if (!payment || !isManual(payment.provider)) return null;
   return updatePayment(payment, { status: outcome }, outcome === "paid" ? "owner_confirmed" : "owner_not_received");
+}
+
+// ---------- crypto ----------
+
+// provider_ref for a crypto payment: what tells it apart on-chain.
+const chainRef = (q: ChainQuote) => (q.chain === "solana" ? `ref:${q.reference}` : q.chain === "xrp" ? `tag:${q.destinationTag}` : `units:${q.units}`);
+
+export const readQuote = (payment: Pick<Payment, "quote">): ChainQuote | null => {
+  try {
+    return payment.quote ? (JSON.parse(payment.quote) as ChainQuote) : null;
+  } catch {
+    return null;
+  }
+};
+
+function cryptoDetails(payment: Payment) {
+  const q = isChain(payment.provider) ? readQuote(payment) : null;
+  if (!q) return null;
+  return {
+    chain: q.chain,
+    coin: ASSETS[q.asset].symbol,
+    amount: q.amount,
+    address: q.address,
+    destinationTag: q.destinationTag ?? null,
+    priceAtQuote: q.price,
+    quoteExpiresAt: q.expiresAt,
+    transaction: payment.provider_payment || null,
+  };
+}
+
+export { assetsFor };
+
+// Chain lookups go to public nodes, so each payment is checked at most every
+// 10 seconds per server instance however often it's read.
+const lastChecked = new Map<string, number>();
+
+async function refreshChain(payment: Payment) {
+  const q = readQuote(payment);
+  if (!q) return payment;
+  const created = new Date(payment.created_at.endsWith("Z") ? payment.created_at : `${payment.created_at.replace(" ", "T")}Z`).getTime();
+  const now = Date.now();
+  if ((lastChecked.get(payment.payment_id) ?? 0) > now - 10_000) return payment;
+  lastChecked.set(payment.payment_id, now);
+  if (lastChecked.size > 5000) lastChecked.clear();
+  try {
+    const found = await findChainPayment(q, created);
+    let alreadyUsed = false;
+    if (found?.final) {
+      // One transaction pays one payment.
+      const other = await findPayment(payment.provider, "provider_payment", found.tx);
+      if (other && other.payment_id !== payment.payment_id) {
+        alreadyUsed = true;
+        await logEvent(payment, "tx_already_used", { tx: found.tx, by: other.payment_id });
+      } else if (found.receivedUnits < BigInt(q.units)) {
+        return updatePayment(payment, { status: "failed", provider_payment: found.tx }, "chain_underpaid", { tx: found.tx, received: found.receivedUnits.toString(), expected: q.units });
+      } else {
+        return updatePayment(payment, { status: "paid", provider_payment: found.tx }, "chain_paid", { tx: found.tx, received: found.receivedUnits.toString() });
+      }
+    }
+    // Nothing (of its own) arrived within the watch window. A transaction
+    // still waiting for confirmation keeps it open.
+    if ((!found || alreadyUsed) && now - created > WATCH_HOURS * 3_600_000) return updatePayment(payment, { status: "canceled" }, "chain_expired");
+  } catch (error: any) {
+    console.error(`[payments] ${payment.provider} lookup failed:`, error?.message || error);
+  }
+  return payment;
+}
+
+// Pending crypto payments from the last day, for the sweep route.
+export async function pendingChainPayments(limit = 200) {
+  const rows = await chQuery(
+    `${SELECT} WHERE provider IN ('solana', 'sui', 'xrp', 'btc') AND status = 'pending' AND created_at > now64(3) - INTERVAL ${WATCH_HOURS + 1} HOUR ORDER BY created_at LIMIT {limit:UInt32}`,
+    { limit },
+  );
+  return rows.map(toPayment);
 }

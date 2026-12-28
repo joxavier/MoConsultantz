@@ -2,6 +2,7 @@ import { apiError, apiOk, authorize, readBody, str } from "@/lib/platform/api";
 import { getAccount } from "@/lib/platform/identity";
 import { CURRENCIES, MAX_CENTS, MIN_CENTS, currenciesFor, listPayments, providersAvailable, publicPayment, startCheckout, type PaymentMethod, type PaymentProvider } from "@/lib/platform/payments";
 import { isProjectDomain } from "@/lib/platform/projects";
+import { DEFAULT_ASSET, assetsFor, isChain } from "@/lib/platform/chainPay";
 import { siteOrigin } from "@/lib/siteOrigin";
 
 export const dynamic = "force-dynamic";
@@ -27,8 +28,9 @@ export async function POST(req: Request) {
 
   const provider = str(body.provider, 10) as PaymentProvider;
   if (!providersAvailable().includes(provider)) return apiError(`provider must be one of: ${providersAvailable().join(", ") || "none set up yet"}.`, 400);
-  const method = (provider === "stripe" ? str(body.method, 10) || "card" : "") as PaymentMethod;
+  const method = (provider === "stripe" ? str(body.method, 10) || "card" : isChain(provider) ? str(body.method, 10) || DEFAULT_ASSET[provider] : "") as PaymentMethod;
   if (provider === "stripe" && method !== "card" && method !== "ach") return apiError("method must be card or ach.", 400);
+  if (isChain(provider) && !(assetsFor(provider) as string[]).includes(method)) return apiError(`method must be one of: ${assetsFor(provider).join(", ")}.`, 400);
   const allowed = currenciesFor(provider, method);
   const currency = (str(body.currency, 3) || allowed[0]).toLowerCase() as (typeof CURRENCIES)[number];
   if (!allowed.includes(currency)) return apiError(`currency must be ${allowed.join(" or ")} for this payment method.`, 400);
