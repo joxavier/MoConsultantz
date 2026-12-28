@@ -7,7 +7,7 @@ import { altitudeOf, azimuthOf, compass, type Vec } from "@/lib/sky";
 import { blendBasis, compassOffset, deviceBasis, dot, levelBasis, wrapAngle, type Basis } from "@/lib/deviceSky";
 import { exactPlace, loadSky, usePlace, type Sky } from "./skyData";
 
-// The full-screen sky tracker. On a phone, point it at the sky: the motion
+// The sky tracker. On a phone, point it at the sky: the motion
 // sensors and compass say where the camera points, and the stars,
 // constellations, planets, Sun and Moon are drawn over the live camera
 // picture. Elsewhere, or if the visitor prefers, drag to look around.
@@ -15,6 +15,10 @@ import { exactPlace, loadSky, usePlace, type Sky } from "./skyData";
 // Time travel: the sky can be moved to any date and time, or run forward at an
 // hour a second. Everything is worked out for "the sky's time", which is the
 // real time plus a shift.
+//
+// The site over the sky: once running, the sky and camera sit behind the home
+// page, which turns see-through and still scrolls and works. "Sky only" brings
+// the sky in front, full screen.
 //
 // The camera picture is only shown on screen: it is never recorded or sent.
 //
@@ -77,6 +81,26 @@ function toHorizonAt(time: Date, observer: Astronomy.Observer): (v: Vec) => Vec 
   return (v) => [-row(v, 1), row(v, 0), row(v, 2)];
 }
 
+// The site laid over the sky: while <html> has data-sky-behind, the home page
+// turns into see-through dark panels, with clear sky between them. The camera
+// picture is dimmed in the drawing, so the white text stays readable by day.
+const GLASS = "rgba(6,6,12,.38)";
+const OVERLAY_CSS = `
+html[data-sky-behind],html[data-sky-behind] body{background:transparent!important}
+html[data-sky-behind] .home{--h-ink:#fff;--h-muted:rgba(255,255,255,.88);--h-line:rgba(255,255,255,.22);--h-soft:${GLASS};--h-accent:#d9c2ff;background:transparent!important;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+html[data-sky-behind] .home>section{width:calc(100% - 24px);margin:0 auto 26vh;background:${GLASS}!important;border:1px solid rgba(255,255,255,.2);border-radius:28px}
+html[data-sky-behind] .home>section>div[aria-hidden]{opacity:0}
+html[data-sky-behind] .home section .bg-white,html[data-sky-behind] .home .to-purple-50{background:${GLASS}!important}
+html[data-sky-behind] .home .border-purple-200{border-color:rgba(255,255,255,.22)}
+html[data-sky-behind] .home section .bg-mo-gradient>.bg-white{background:#0b0b14!important}
+html[data-sky-behind] .home section [class*="hover:bg-"]:hover{background-color:rgba(60,60,75,.5)!important}
+html[data-sky-behind] .home section a.bg-white{border:1px solid rgba(255,255,255,.5)}
+html[data-sky-behind] body>header{background-color:rgba(0,0,0,.35)!important}
+html[data-sky-behind] body>footer,html[data-sky-behind] nav[aria-label="Breadcrumb"]{background:rgba(6,6,12,.6)!important}
+html[data-sky-behind] footer.fixed,html[data-sky-behind] footer.fixed>div{background:rgba(6,6,12,.45)!important;border-color:rgba(255,255,255,.2)}
+html[data-sky-behind] footer.fixed>div>div>a,html[data-sky-behind] footer.fixed>div>div>button{color:#fff!important}
+`;
+
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export default function SkyTracker({ onClose }: { onClose: () => void }) {
@@ -88,6 +112,7 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
   const openRef = useRef(true);
 
   const [stage, setStage] = useState<"intro" | "starting" | "running">("intro");
+  const [overSite, setOverSite] = useState(true); // the site stays on screen, over the sky
   const [sensors, setSensors] = useState(false);
   const [compassState, setCompassState] = useState<Compass>("waiting");
   const [camera, setCamera] = useState(false);
@@ -101,6 +126,7 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
   const [playing, setPlaying] = useState(false);
   const [timing, setTiming] = useState(false); // the time controls are open
   const clock = realTime + shift;
+  const overlay = overSite && stage === "running";
 
   const observer = useMemo(() => (place ? new Astronomy.Observer(place.lat, place.lon, 0) : null), [place]);
   // Everything that can be found and tapped; the Sun, Moon and planets move,
@@ -118,7 +144,7 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
 
   // Read by the drawing loop and the sensor and touch handlers.
   const live = useRef({
-    items, target, sensors, camera,
+    items, target, sensors, camera, overlay,
     azimuth: 180, altitude: 35, zoom: 1, // looking around by hand
     aim: null as Vec | null, // where "find" is taking the view
     alpha: null as number | null, beta: 0, gamma: 0, // the latest sensor reading
@@ -134,24 +160,47 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
   live.target = target;
   live.sensors = sensors;
   live.camera = camera;
+  live.overlay = overlay;
 
   useEffect(() => {
     openRef.current = true;
     const previous = document.activeElement as HTMLElement | null;
-    const overflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    rootRef.current?.focus();
+    rootRef.current?.focus({ preventScroll: true });
     loadSky().then((loaded) => openRef.current && setSky(loaded), () => openRef.current && setMessage("The star map didn't load. Close the tracker and try again."));
     const timer = window.setInterval(() => setRealTime(Date.now()), 1000);
     return () => {
       openRef.current = false;
       window.clearInterval(timer);
-      document.body.style.overflow = overflow;
       streamRef.current?.getTracks().forEach((track) => track.stop());
       streamRef.current = null;
-      previous?.focus?.();
+      previous?.focus?.({ preventScroll: true });
     };
   }, []);
+
+  // Makes the page see-through, keeping the visitor's place in it.
+  const running = stage === "running";
+  useEffect(() => {
+    if (!running) return;
+    const root = document.documentElement;
+    const change = (on: boolean) => {
+      const reading = Array.from(document.querySelectorAll(".home > section")).find((section) => section.getBoundingClientRect().bottom > window.innerHeight / 3);
+      const before = reading?.getBoundingClientRect().top ?? 0;
+      root.toggleAttribute("data-sky-behind", on);
+      if (reading) window.scrollBy({ top: reading.getBoundingClientRect().top - before, behavior: "instant" });
+    };
+    change(true);
+    return () => change(false);
+  }, [running]);
+
+  // With the sky on its own, the page is held still behind it.
+  useEffect(() => {
+    if (overlay) return;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = overflow;
+    };
+  }, [overlay]);
 
   useEffect(() => {
     if (!place) return;
@@ -397,7 +446,7 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
       ctx.clearRect(0, 0, width, height);
       if (overCamera) {
         // Dims the picture a little so the drawing reads by day.
-        ctx.fillStyle = "rgba(4,7,26,0.28)";
+        ctx.fillStyle = live.overlay ? "rgba(4,7,26,0.48)" : "rgba(4,7,26,0.28)";
         ctx.fillRect(0, 0, width, height);
       }
       ctx.textAlign = "center";
@@ -508,14 +557,14 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
     const [a, b] = Array.from(pointers.values());
     return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
   };
-  const onDown = (event: React.PointerEvent) => {
-    event.currentTarget.setPointerCapture(event.pointerId);
+  type Pointer = Pick<PointerEvent, "pointerId" | "clientX" | "clientY" | "type">;
+  const onDown = (event: Pointer) => {
     if (!pointers.size) gesture.moved = 0;
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     gesture.spread = spread();
     live.aim = null;
   };
-  const onMove = (event: React.PointerEvent) => {
+  const onMove = (event: Pointer) => {
     const last = pointers.get(event.pointerId);
     if (!last) return;
     const [dx, dy] = [event.clientX - last.x, event.clientY - last.y];
@@ -528,6 +577,8 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
       return;
     }
     if (gesture.moved < 8) return; // Could still be a tap.
+    // Scrolling the site mustn't knock a compass-aligned sky out of line.
+    if (live.overlay && live.sensors) return;
     const perPixel = MAP_FIELD / Math.max(window.innerWidth, window.innerHeight) / live.zoom;
     if (live.sensors) live.nudge = wrapAngle(live.nudge - dx * perPixel);
     else {
@@ -535,12 +586,11 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
       live.altitude = Math.max(-89, Math.min(89, live.altitude + dy * perPixel));
     }
   };
-  const onUp = (event: React.PointerEvent) => {
+  const onUp = (event: Pointer) => {
     if (!pointers.delete(event.pointerId)) return;
     gesture.spread = spread();
     if (event.type !== "pointerup" || pointers.size || gesture.moved >= 8) return;
-    const box = event.currentTarget.getBoundingClientRect();
-    const [x, y] = [event.clientX - box.left, event.clientY - box.top];
+    const [x, y] = [event.clientX, event.clientY]; // The sky fills the window.
     let best: string | null = null;
     let score = 1;
     for (const point of live.points) {
@@ -549,8 +599,39 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
     }
     setTargetId(best);
   };
+  // Over the site, the page is on top: taps and sideways drags that aren't on
+  // something of the site's own reach the sky; up and down still scrolls.
+  const handlers = useRef({ onDown, onMove, onUp });
+  handlers.current = { onDown, onMove, onUp };
+  useEffect(() => {
+    if (!overlay) return;
+    const down = (event: PointerEvent) => {
+      const at = event.target as Element | null;
+      if (event.button || !at?.closest || at.closest("a, button, input, select, textarea, label, summary, [role=button], [data-sky-controls]")) return;
+      handlers.current.onDown(event);
+    };
+    const move = (event: PointerEvent) => handlers.current.onMove(event);
+    const up = (event: PointerEvent) => handlers.current.onUp(event);
+    const { touchAction, userSelect } = document.body.style;
+    document.body.style.touchAction = "pan-y pinch-zoom";
+    document.body.style.userSelect = "none";
+    window.addEventListener("pointerdown", down);
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    return () => {
+      pointers.clear();
+      Object.assign(document.body.style, { touchAction, userSelect });
+      window.removeEventListener("pointerdown", down);
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+  }, [overlay, pointers]);
+
   const onKey = (event: React.KeyboardEvent) => {
     if (event.key === "Escape") return finding || timing ? (setFinding(false), setTiming(false)) : onClose();
+    if (overlay) return; // The other keys belong to the page.
     if (event.key === "Tab") {
       // Keep the focus inside the tracker.
       const stops = Array.from(rootRef.current?.querySelectorAll<HTMLElement>("button:not(:disabled), input") ?? []);
@@ -614,41 +695,50 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
     (sensors && compassState === "waiting"
       ? "Lower your phone until it's nearly flat for a moment, so the compass can find north."
       : sensors && compassState === "none"
-        ? "This phone has no compass. Drag sideways until the map lines up with the sky."
+        ? `This phone has no compass. ${overlay ? "Choose Sky only, then drag" : "Drag"} sideways until the map lines up with the sky.`
         : "");
-  const control = "rounded-full bg-black/60 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur hover:bg-black/80";
+  const control = `pointer-events-auto rounded-full py-2.5 font-semibold text-white backdrop-blur hover:bg-black/90 ${overlay ? "bg-black/75 px-2.5 text-[13px] md:px-4 md:text-sm" : "bg-black/60 px-3.5 text-sm"}`;
 
   const step = "h-11 w-11 shrink-0 rounded-full bg-white/10 text-2xl leading-none hover:bg-white/20";
 
   return createPortal(
     <div
       ref={rootRef}
-      role="dialog"
-      aria-modal="true"
+      role={overlay ? "region" : "dialog"}
+      aria-modal={overlay ? undefined : true}
       aria-label="Sky tracker"
       tabIndex={-1}
       onKeyDown={onKey}
-      className="fixed inset-0 z-[2000] select-none overflow-hidden bg-[radial-gradient(ellipse_at_top,#0a1f4d,#04071a_70%)] text-white outline-none"
+      className="select-none text-white outline-none"
       style={{ fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif" }}
     >
-      <video ref={videoRef} muted playsInline autoPlay aria-hidden="true" className={`absolute inset-0 h-full w-full object-cover ${camera ? "" : "invisible"}`} />
-      <canvas
-        ref={canvasRef}
-        aria-hidden="true"
-        className="absolute inset-0 h-full w-full touch-none"
-        onPointerDown={onDown}
-        onPointerMove={onMove}
-        onPointerUp={onUp}
-        onPointerCancel={onUp}
-        onWheel={(event) => zoomBy(Math.exp(-event.deltaY * 0.0015))}
-      />
+      <style>{OVERLAY_CSS}</style>
+      {/* The sky: behind the page, or over all of it. */}
+      <div data-sky-layer="" className="fixed inset-0 overflow-hidden bg-[radial-gradient(ellipse_at_top,#0a1f4d,#04071a_70%)]" style={{ zIndex: overlay ? -1 : 2000 }}>
+        <video ref={videoRef} muted playsInline autoPlay aria-hidden="true" className={`absolute inset-0 h-full w-full object-cover ${camera ? "" : "invisible"}`} />
+        <canvas
+          ref={canvasRef}
+          aria-hidden="true"
+          className="absolute inset-0 h-full w-full touch-none"
+          onPointerDown={(event) => {
+            if (overlay) return;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            onDown(event);
+          }}
+          onPointerMove={(event) => overlay || onMove(event)}
+          onPointerUp={(event) => overlay || onUp(event)}
+          onPointerCancel={(event) => overlay || onUp(event)}
+          onWheel={(event) => overlay || zoomBy(Math.exp(-event.deltaY * 0.0015))}
+        />
+      </div>
 
+      <div data-sky-controls="" className="pointer-events-none fixed inset-0 z-[2000]">
       {stage !== "running" && (
-        <div className="absolute inset-0 flex items-center justify-center overflow-y-auto p-6">
+        <div className="pointer-events-auto absolute inset-0 flex items-center justify-center overflow-y-auto p-6">
           <div className="max-w-md">
             <h2 className="text-3xl font-semibold leading-tight">Point your phone at the sky</h2>
             <p className="mt-4 leading-relaxed text-white/80">
-              See the stars, planets, Sun and Moon where they really are, over your camera. Your browser will ask to use motion, the camera and your location.
+              See the stars, planets, Sun and Moon where they really are, over your camera, with the site floating in front. Your browser will ask to use motion, the camera and your location.
             </p>
             <p className="mt-3 text-sm leading-relaxed text-white/65">All three stay on your device. Nothing is recorded or sent. Never look straight at the Sun.</p>
             <div className="mt-7 flex flex-col gap-3 sm:flex-row">
@@ -663,7 +753,7 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
         </div>
       )}
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-4" style={{ paddingTop: "max(1rem, env(safe-area-inset-top))" }}>
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-3 p-4" style={{ paddingTop: overlay ? "108px" : "max(1rem, env(safe-area-inset-top))" }}>
         <div role="status" className="max-w-sm text-sm leading-relaxed">
           {stage === "running" && hint && (
             <p className="rounded-2xl bg-black/65 px-4 py-3 backdrop-blur">
@@ -676,13 +766,15 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
             </p>
           )}
         </div>
-        <button type="button" onClick={onClose} className={`pointer-events-auto shrink-0 ${control}`}>
-          Close
-        </button>
+        {!overlay && (
+          <button type="button" onClick={onClose} className={`shrink-0 ${control}`}>
+            Close
+          </button>
+        )}
       </div>
 
       {stage === "running" && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 flex flex-col items-center gap-3 p-4" style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}>
+        <div className={`pointer-events-none absolute inset-x-0 flex flex-col items-center gap-3 px-1 py-4 ${overlay ? "bottom-20 md:bottom-0" : "bottom-0"}`} style={{ paddingBottom: "max(1rem, env(safe-area-inset-bottom))" }}>
           {finding ? (
             <div className="pointer-events-auto w-full max-w-md rounded-3xl bg-[#0b0b14]/95 p-4 shadow-2xl">
               <input
@@ -771,7 +863,10 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
               </div>
             )
           )}
-          <div className="pointer-events-auto flex gap-2">
+          <div className="flex flex-wrap justify-center gap-1.5">
+            <button type="button" onClick={() => setOverSite(!overSite)} className={control}>
+              {overSite ? "Sky only" : "Show site"}
+            </button>
             <button type="button" onClick={() => (setFinding(!finding), setTiming(false))} aria-expanded={finding} className={control}>
               {finding ? "Done" : "Find"}
             </button>
@@ -788,13 +883,19 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
                 {camera ? "Camera off" : "Camera on"}
               </button>
             )}
+            {overlay && (
+              <button type="button" onClick={onClose} className={control}>
+                Close
+              </button>
+            )}
           </div>
-          <p className="text-center text-xs text-white/65">
+          <p className={overlay ? "sr-only" : "text-center text-xs text-white/65"}>
             {place ? `Sky over ${place.label}${travelled ? `, ${skyDate.toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" })}, ${timeLabel}` : ""}. ` : ""}
-            {sensors ? "Drag sideways to line up the map." : "Drag to look around, pinch or scroll to zoom."}
+            {overlay ? "Tap a star to name it, scroll to read the site." : sensors ? "Drag sideways to line up the map." : "Drag to look around, pinch or scroll to zoom."}
           </p>
         </div>
       )}
+      </div>
     </div>,
     document.body,
   );
