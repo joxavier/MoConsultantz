@@ -100,7 +100,7 @@ const MO_STARS = REAL_STARS.map((at) => equatorial(...at));
 // Everything of the logo's constellation, around its middle, about 1 across.
 const MO_SHAPE = LOGO_STARS.map(([x, y]) => [(x - 364) / 622, (328 - y) / 622]);
 
-const GLASS = "rgba(6,6,12,.38)";
+const GLASS = "rgba(6,6,12,var(--sky-panel,.38))";
 const OVERLAY_CSS = `
 html[data-sky-behind],html[data-sky-behind] body{background:transparent!important}
 html[data-sky-behind] .home{--h-ink:#fff;--h-muted:rgba(255,255,255,.88);--h-line:rgba(255,255,255,.22);--h-soft:${GLASS};--h-accent:#d9c2ff;background:transparent!important;text-shadow:0 1px 3px rgba(0,0,0,.6)}
@@ -111,14 +111,24 @@ html[data-sky-behind] .home .border-purple-200{border-color:rgba(255,255,255,.22
 html[data-sky-behind] .home section .bg-mo-gradient>.bg-white{background:#0b0b14!important}
 html[data-sky-behind] .home section [class*="hover:bg-"]:hover{background-color:rgba(60,60,75,.5)!important}
 html[data-sky-behind] .home section a.bg-white{border:1px solid rgba(255,255,255,.5)}
-html[data-sky-behind] [data-sky-glass]{background:rgba(6,6,12,.46)!important;border-color:rgba(255,255,255,.2)!important}
-html[data-sky-behind] [data-sky-glass] [data-sky-glass]{background:rgba(6,6,12,.25)!important}
+html[data-sky-behind] [data-sky-glass]{background:rgba(6,6,12,calc(var(--sky-panel,.38) + .06))!important;border-color:rgba(255,255,255,.2)!important}
+html[data-sky-behind] [data-sky-glass] [data-sky-glass]{background:rgba(6,6,12,calc(var(--sky-panel,.38)*.66))!important}
 html[data-sky-behind] [data-sky-ink]{color:#fff!important}
+html[data-sky-behind] .home>*,html[data-sky-behind] body>:not(.home,[data-sky-ui],[data-star-stage]){opacity:var(--sky-site,1)}
 html[data-sky-behind] body>header{background-color:rgba(0,0,0,.35)!important}
 html[data-sky-behind] body>footer,html[data-sky-behind] nav[aria-label="Breadcrumb"]{background:rgba(6,6,12,.6)!important}
 html[data-sky-behind] footer.fixed,html[data-sky-behind] footer.fixed>div{background:rgba(6,6,12,.45)!important;border-color:rgba(255,255,255,.2)}
 html[data-sky-behind] footer.fixed>div>div>a,html[data-sky-behind] footer.fixed>div>div>button{color:#fff!important}
 `;
+
+// The slider between the site (0) and the sky (100). In the middle, both are
+// easy to see. Towards the site its panels turn solid; towards the sky they
+// clear, the camera brightens and the site itself fades.
+const MIX_KEY = "mo-sky-mix";
+const between = (from: number, to: number, part: number) => from + (to - from) * Math.max(0, Math.min(1, part));
+const panelShade = (mix: number) => (mix < 50 ? between(0.92, 0.38, mix / 50) : between(0.38, 0, (mix - 50) / 50));
+const siteOpacity = (mix: number) => between(1, 0.12, (mix - 50) / 50);
+const cameraShade = (mix: number, middle: number) => (mix < 50 ? between(0.8, middle, mix / 50) : between(middle, 0.05, (mix - 50) / 50));
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -145,6 +155,14 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
   const [playing, setPlaying] = useState(false);
   const [timing, setTiming] = useState(false); // the time controls are open
   const [pinned, setPinned] = useState(false); // the Mo constellation is in front of the visitor
+  const [mix, setMix] = useState(() => {
+    try {
+      const saved = parseInt(window.localStorage.getItem(MIX_KEY) ?? "", 10);
+      return saved >= 0 && saved <= 100 ? saved : 50;
+    } catch {
+      return 50; // Storage is blocked.
+    }
+  });
   const [photo, setPhoto] = useState<File | null>(null);
   const path = usePathname();
   const clock = realTime + shift;
@@ -167,7 +185,7 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
 
   // Read by the drawing loop and the sensor and touch handlers.
   const live = useRef({
-    items, target, sensors, camera, overlay, home: true,
+    items, target, sensors, camera, overlay, home: true, mix,
     azimuth: 180, altitude: 35, zoom: 1, // looking around by hand
     aim: null as Item | null, // where "find" is taking the view
     alpha: null as number | null, beta: 0, gamma: 0, // the latest sensor reading
@@ -187,6 +205,7 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
   live.sensors = sensors;
   live.camera = camera;
   live.overlay = overlay;
+  live.mix = mix;
   live.home = path === "/";
 
   useEffect(() => {
@@ -224,6 +243,21 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     if (running && path !== "/") return makeSeeThrough();
   }, [running, path]);
+
+  useEffect(() => {
+    const { style } = document.documentElement;
+    style.setProperty("--sky-panel", panelShade(mix).toFixed(3));
+    style.setProperty("--sky-site", siteOpacity(mix).toFixed(3));
+    try {
+      window.localStorage.setItem(MIX_KEY, String(mix));
+    } catch {
+      // Not remembered, then.
+    }
+    return () => {
+      style.removeProperty("--sky-panel");
+      style.removeProperty("--sky-site");
+    };
+  }, [mix]);
 
   // With the sky on its own, the page is held still behind it.
   useEffect(() => {
@@ -512,7 +546,7 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
       if (overCamera) {
         // Dims the picture a little so the drawing reads by day.
         // More so behind pages that have no panels of their own to sit on.
-        ctx.fillStyle = `rgba(4,7,26,${!live.overlay ? 0.28 : live.home ? 0.48 : 0.62})`;
+        ctx.fillStyle = `rgba(4,7,26,${live.overlay ? cameraShade(live.mix, live.home ? 0.48 : 0.62) : 0.28})`;
         ctx.fillRect(0, 0, width, height);
       }
       ctx.textAlign = "center";
@@ -857,7 +891,7 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
       : sensors && compassState === "none"
         ? `This phone has no compass. ${overlay ? "Choose Sky only, then drag" : "Drag"} sideways until the map lines up with the sky.`
         : "");
-  const control = `pointer-events-auto rounded-full py-2.5 font-semibold text-white backdrop-blur hover:bg-black/90 ${overlay ? "bg-black/75 px-2.5 text-[13px] md:px-4 md:text-sm" : "bg-black/60 px-3.5 text-sm"}`;
+  const control = `pointer-events-auto shrink-0 rounded-full py-2.5 font-semibold text-white backdrop-blur hover:bg-black/90 ${overlay ? "bg-black/75 px-2.5 text-[13px] md:px-4 md:text-sm" : "bg-black/60 px-3.5 text-sm"}`;
 
   const step = "h-11 w-11 shrink-0 rounded-full bg-white/10 text-2xl leading-none hover:bg-white/20";
 
@@ -1029,10 +1063,26 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
               </div>
             )
           )}
-          <div className="flex justify-center gap-1.5">
+          <div className="flex w-full max-w-md justify-center gap-1.5 px-1">
             <button type="button" onClick={() => setOverSite(!overSite)} className={control}>
               {overSite ? "Sky only" : "Show site"}
             </button>
+            {overlay && (
+              <label className="pointer-events-auto flex min-w-0 flex-1 items-center gap-2 rounded-full bg-black/75 px-3 text-[13px] font-semibold backdrop-blur">
+                <span aria-hidden="true">Site</span>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={mix}
+                  onChange={(event) => setMix(Number(event.target.value))}
+                  aria-label={camera ? "Fade between the site and the camera" : "Fade between the site and the sky"}
+                  aria-valuetext={mix === 50 ? "Even" : mix < 50 ? `${100 - mix}% site` : `${mix}% ${camera ? "camera" : "sky"}`}
+                  className="h-10 w-full min-w-0 touch-none accent-purple-500"
+                />
+                <span aria-hidden="true">Sky</span>
+              </label>
+            )}
             {sensors && (
               <button type="button" onClick={() => (camera ? stopCamera() : startCamera())} className={control}>
                 {camera ? "Camera off" : "Camera on"}
