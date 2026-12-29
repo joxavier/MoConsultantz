@@ -4,7 +4,8 @@ import { goToProject, projectId } from "@/lib/goToProject";
 import { countSky } from "@/lib/skyEvents";
 import { STAR_PROJECTS } from "@/lib/moStars";
 import { arriveByStar, departByStar, reducedMotion } from "@/lib/starHandoff";
-import { LOGO_HEIGHT, LOGO_LINES, LOGO_STARS, LOGO_WIDTH } from "../components/moConstellation";
+import { MenuLines, openMenu } from "../components/MoMenu";
+import { LOGO_HEIGHT, LOGO_LINES, LOGO_STARS, LOGO_WIDTH, LogoGhost } from "../components/moConstellation";
 
 // One Mo logo for the whole home page. The logo has three places: the hero,
 // the top left corner and, on phones, the centre button of the bottom bar.
@@ -129,13 +130,17 @@ export default function LogoJourney() {
         image.style.transform = `translate(${place.x}px, ${place.y}px)`;
       }
 
-      // The white badge behind the logo exists only in the corner.
+      // The white badge behind the logo is the menu button. It stays in the
+      // corner, with a faint constellation in it, when the logo goes on to the
+      // bottom bar.
       const atCorner = place === corner;
       const badgeSize = corner.w + BADGE_PAD * 2;
       badge.style.width = badge.style.height = `${badgeSize}px`;
       badge.style.transform = `translate(${corner.x - BADGE_PAD}px, ${corner.y + (corner.w * RATIO - badgeSize) / 2}px)`;
-      badge.style.opacity = atCorner ? String(letters) : "0";
-      badge.style.visibility = atCorner && letters > 0.5 ? "visible" : "hidden";
+      const shown = second > 0 ? 1 : atCorner ? letters : 0;
+      badge.style.opacity = String(shown);
+      badge.style.visibility = shown > 0.5 ? "visible" : "hidden";
+      badge.style.setProperty("--ghost", String(atCorner ? 0.45 * (1 - letters) : 0.45));
 
       // The stars, each a little behind the one before, on a curved path.
       const flight = Math.sin(clamp(t) * Math.PI);
@@ -246,9 +251,6 @@ export default function LogoJourney() {
     countSky("sky_project", name);
   };
 
-  const toTop = () =>
-    window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-
   return (
     <>
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
@@ -257,11 +259,15 @@ export default function LogoJourney() {
         <button
           ref={badgeRef}
           type="button"
-          onClick={toTop}
-          aria-label="Back to top"
+          onClick={openMenu}
+          aria-label="Menu"
+          aria-haspopup="dialog"
           className="pointer-events-auto absolute left-0 top-0 rounded-[32%] bg-white shadow-lg shadow-black/20"
           style={{ visibility: "hidden" }}
-        />
+        >
+          <LogoGhost className="absolute inset-0 m-auto h-10 w-10 text-[#8743f7]" style={{ opacity: "var(--ghost, 0)" }} />
+          <MenuLines />
+        </button>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img ref={lightRef} src="/mo-dark.png" alt="" className="absolute left-0 top-0 max-w-none drop-shadow-[0_0_30px_rgba(135,67,247,0.45)]" />
         {/* eslint-disable-next-line @next/next/no-img-element */}

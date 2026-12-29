@@ -20,7 +20,7 @@ export const STAR_PROJECTS: StarProject[] = [
   { star: 6, name: "6Cylndr", about: "Coming soon to the ecosystem", url: "https://6cylndr.com/" },
   { star: 3, name: "Xavier Academy", about: "Hands-on tech training", url: "https://xavieracademy.modevz.ca/" },
   { star: 4, name: "Domin8 AI", about: "AI security monitoring", url: "https://domin8ai.modevz.ca/" },
-  // Two of Mo's branches, until the last two projects are chosen.
+  // Two of Mo's branches.
   { star: 1, name: "MoDevz", about: "Custom software, automation and cybersecurity", url: "https://modevz.ca/devz" },
   { star: 0, name: "MoConsultantz", about: "Business strategy with hands-on implementation", url: "https://modevz.ca/consultantz" },
 ];

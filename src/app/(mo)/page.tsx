@@ -1,3 +1,4 @@
+import Slogan from "./_home/Slogan";
 import { projectId } from "@/lib/goToProject";
 import { hasHandoff } from "@/lib/moStars";
 import type { Metadata } from "next";
@@ -146,7 +147,7 @@ export default function HomePage() {
 
       {/* Featured story */}
       {lead && (
-        <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
+        <section id="vibes" className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
           <div className="flex items-end justify-between gap-4">
             <Label>From Vibes</Label>
             <Link href="/feed" className="text-sm font-semibold text-[var(--h-accent)]">
@@ -189,7 +190,7 @@ export default function HomePage() {
       )}
 
       {/* What we do */}
-      <section className="border-y border-[var(--h-line)] bg-[var(--h-soft)]">
+      <section id="approach" className="border-y border-[var(--h-line)] bg-[var(--h-soft)]">
         <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
           <div className="grid gap-6 md:grid-cols-[1fr_1.2fr] md:items-end">
             <h2 className="font-display text-4xl font-semibold leading-tight sm:text-5xl">Start with the business outcome, then build only what matters.</h2>
@@ -334,7 +335,7 @@ export default function HomePage() {
       </section>
 
       {/* MoCoin, live */}
-      <section className="relative isolate overflow-hidden bg-[#06060c] text-white">
+      <section id="mocoin" className="relative isolate overflow-hidden bg-[#06060c] text-white">
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,rgba(135,67,247,0.3),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(60,165,222,0.22),transparent_50%)]" />
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 opacity-70">
           <StarMap />
@@ -349,7 +350,7 @@ export default function HomePage() {
       </section>
 
       {/* Booking CTA */}
-      <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
+      <section id="contact" className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
         <div className="rounded-3xl border border-purple-200 bg-gradient-to-br from-blue-50 to-purple-50 p-8 sm:p-14">
           <h2 className="font-display max-w-3xl text-4xl font-semibold leading-tight sm:text-5xl">What is the most expensive bottleneck in your business?</h2>
           <p className="mt-5 max-w-2xl text-lg leading-relaxed text-[var(--h-muted)]">
@@ -361,6 +362,11 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* The slogan, typed out. On phones it ends above the bottom bar, where the logo lands. */}
+      <section className="relative isolate overflow-hidden bg-[#06060c] px-4 pb-52 pt-24 text-center text-white sm:px-6 md:py-36">
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_bottom,rgba(135,67,247,0.35),transparent_60%)]" />
+        <Slogan />
+      </section>
     </main>
   );
 }

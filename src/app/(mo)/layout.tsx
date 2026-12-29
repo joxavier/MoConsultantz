@@ -3,6 +3,7 @@ import { GoogleTagManager } from '@next/third-parties/google'
 import "../globals.css";
 import { Providers } from './providers'
 import Header from './components/Header';
+import MoMenu from './components/MoMenu';
 import Footer from "./components/Footer";
 import SiteBreadcrumbs from "./components/SiteBreadcrumbs";
 import SkyLayer from "./_home/SkyLayer";
@@ -73,6 +74,7 @@ export default function RootLayout({
         <Providers>
           {children}
         </Providers>
+      <MoMenu />
       <SkyLayer />
       <SiteBreadcrumbs />
       <Footer />  

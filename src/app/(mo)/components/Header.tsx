@@ -1,9 +1,10 @@
 "use client";
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
-import Hamburger from 'hamburger-react';
 import Link from 'next/link';
 import { LogoGhost } from './moConstellation';
+import { MenuLines, openMenu } from './MoMenu';
+
 // Work With Us: services and plans on one page, branch service areas in the
 // home page's ecosystem section.
 const WORK_LINKS = [
@@ -20,13 +21,8 @@ const BRANCH_LINKS = [
 const Header = () => {
     const [isHeaderVisible, setIsHeaderVisible] = useState(true);
     const [isMobile, setIsMobile] = useState(false);
-    const [isMenuOpen, setMenuOpen] = useState(false);
     const [activeDropdown, setActiveDropdown] = useState<string | null>(null);
 
-
-    const toggleMenu = () => {
-        setMenuOpen(!isMenuOpen);
-    };
 
     const handleDropdownToggle = (dropdownName: string) => {
         setActiveDropdown(activeDropdown === dropdownName ? null : dropdownName);
@@ -141,77 +137,13 @@ const Header = () => {
         );
     };
 
-    const renderMobileServices = () => {
-        const isActive = activeDropdown === 'services';
-
-        return (
-            <div style={{ marginBottom: '20px' }}>
-                <button
-                    onClick={() => handleDropdownToggle('services')}
-                    style={{
-                        background: 'none',
-                        border: 'none',
-                        fontSize: '2.5em',
-                        cursor: 'pointer',
-                        color: 'black',
-                        textAlign: 'center',
-                        width: '100%',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '10px',
-                        margin: 0,
-                        padding: 0
-                    }}
-                    aria-expanded={isActive}
-                >
-                    Work With Us
-                    <span style={{ 
-                        transform: isActive ? 'rotate(180deg)' : 'rotate(0deg)',
-                        transition: 'transform 0.2s ease',
-                        fontSize: '0.5em'
-                    }}>
-                        ▼
-                    </span>
-                </button>
-
-                {isActive && (
-                    <div style={{
-                        backgroundColor: '#f5f5f5',
-                        padding: '16px',
-                        borderRadius: '12px',
-                        marginTop: '10px'
-                    }}>
-                        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: '4px' }}>
-                            {WORK_LINKS.map((item) => (
-                                <li key={item.href}>
-                                    <Link href={item.href} onClick={toggleMenu} style={{ display: 'block', textDecoration: 'none', color: '#000', padding: '12px', textAlign: 'center' }}>
-                                        <span style={{ display: 'block', fontWeight: 600, fontSize: '1.3em' }}>{item.label}</span>
-                                        <span style={{ display: 'block', fontSize: '0.9em', color: '#555', marginTop: '2px' }}>{item.note}</span>
-                                    </Link>
-                                </li>
-                            ))}
-                        </ul>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '8px', marginTop: '12px', paddingTop: '14px', borderTop: '1px solid #ddd' }}>
-                            {BRANCH_LINKS.map((branch) => (
-                                <Link key={branch.href} href={branch.href} onClick={toggleMenu} style={{ textDecoration: 'none', color: '#000', border: '1px solid #000', borderRadius: '999px', padding: '8px 16px' }}>
-                                    {branch.label}
-                                </Link>
-                            ))}
-                        </div>
-                    </div>
-                )}
-            </div>
-        );
-    };
-
     return (
         <header style={{
             backgroundColor: 'rgba(0, 0, 0, 0.8)',
             color: '#fff',
             padding: '10px',
             display: 'flex',
-            justifyContent: 'space-between',
+            justifyContent: 'flex-end',
             alignItems: 'center',
             position: 'fixed',
             width: '100%',
@@ -222,52 +154,32 @@ const Header = () => {
             zIndex: 1000,
             fontFamily: 'Anton, sans-serif',
         }}>
-            <div style={{ display: 'flex', alignItems: 'center', marginLeft: '20px' }}>
-                <div style={{ backgroundColor: '#fff', borderRadius: '32%', padding: '5px' }}>
-                    <Link href="/" aria-label="MoDevz home" style={{ position: 'relative', display: 'block' }}>
-                        <Image
-                            src="/mo.svg"
-                            alt="MO Logo"
-                            data-mo-dock="header"
-                            width={40}
-                            height={40}
-                            style={{ width: '40px', height: '40px' }}
-                        />
-                        <LogoGhost style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', color: '#8743f7', opacity: 0.45 }} />
-                    </Link>
-                </div>
-            </div>
+            {/* The Mo logo is the menu (MoMenu.tsx). It stays in the corner when the
+                rest of the header scrolls away, except on the home page, where the
+                travelling logo takes its place (LogoJourney.tsx). */}
+            <style>{`.mo-tile{top:25px;transition:top .3s ease-in-out}.mo-tile[data-away]{top:14px}html[data-mo-journey] .mo-tile[data-away]{top:-75px}`}</style>
+            <button
+                type="button"
+                onClick={openMenu}
+                aria-label="Menu"
+                aria-haspopup="dialog"
+                className="mo-tile"
+                data-away={isHeaderVisible ? undefined : ''}
+                style={{ position: 'fixed', left: '30px', backgroundColor: '#fff', borderRadius: '32%', padding: '5px', boxShadow: '0 4px 14px rgba(0, 0, 0, 0.2)' }}
+            >
+                <Image
+                    src="/mo.svg"
+                    alt=""
+                    data-mo-dock="header"
+                    width={40}
+                    height={40}
+                    style={{ width: '40px', height: '40px' }}
+                />
+                <LogoGhost style={{ position: 'absolute', left: 5, top: 5, width: '40px', height: '40px', color: '#8743f7', opacity: 0.45 }} />
+                <MenuLines />
+            </button>
 
-            {isMobile ? (
-                <>
-                    <div style={{ marginLeft: 'auto', marginRight: '20px', cursor: 'pointer' }} onClick={toggleMenu}>
-                        <Hamburger size={24} color={'white'} toggled={isMenuOpen} toggle={setMenuOpen} />
-                    </div>
-                    {isMenuOpen && (
-                        <div
-                            style={{
-                                position: 'fixed',
-                                bottom: 0,
-                                left: 0,
-                                width: '100%',
-                                height: 'calc(100% - 100px)',
-                                backgroundColor: 'white',
-                                padding: '20px',
-                                boxSizing: 'border-box',
-                                zIndex: 999,
-                                overflowY: 'auto'
-                            }}
-                        >
-                            <nav>
-                                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                                    <MenuItem link="https://modevz.ca/#about" text="About Us" onClick={toggleMenu} />
-                                    {renderMobileServices()}
-                                </div>
-                            </nav>
-                        </div>
-                    )}
-                </>
-            ) : (
+            {!isMobile && (
                 <nav>
                     <ul style={{ listStyleType: 'none', margin: 0, padding: 0, display: 'flex' }}>
                         <li style={{ marginRight: '30px' }}>
@@ -280,19 +192,5 @@ const Header = () => {
         </header>
     );
 };
-
-interface MenuItemProps {
-    link: string;
-    text: string;
-    onClick: () => void;
-}
-
-const MenuItem: React.FC<MenuItemProps> = ({ link, text, onClick }) => (
-    <li style={{ marginBottom: '20px', fontSize: '4em', cursor: 'pointer' }} onClick={onClick}>
-        <Link href={link}>
-            <h1 style={{ textDecoration: 'none', color: 'black', textAlign: 'center' }}>{text}</h1>
-        </Link>
-    </li>
-);
 
 export default Header;
