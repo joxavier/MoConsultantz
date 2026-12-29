@@ -5,6 +5,7 @@ import { addCalendarEvent, clearBusyCache } from "@/lib/bookingCalendar";
 import { getBooking, updateBooking, type BookingRecord } from "@/lib/bookingStore";
 import { confirmToken, type BitcoinQuote } from "@/lib/bitcoin";
 import { captureOrder } from "@/lib/paypal";
+import { formatMoney } from "@/lib/servicePrice";
 import { getStripe } from "@/lib/stripe";
 import { recordProviderPayment } from "@/lib/platform/payments";
 
@@ -32,7 +33,8 @@ function serviceOf(booking: BookingRecord): { host: BookingHost; service?: Booki
   return { host, service: host.services.find((s) => s.name === booking.service) };
 }
 
-async function sendEmails(booking: BookingRecord) {
+// `paid` is what the client was charged, when that wasn't in US dollars.
+async function sendEmails(booking: BookingRecord, paid?: string) {
   if (!process.env.RESEND_API_KEY) throw new Error("RESEND_API_KEY is not set");
   const resend = new Resend(process.env.RESEND_API_KEY);
   const { host } = serviceOf(booking);
@@ -53,7 +55,7 @@ async function sendEmails(booking: BookingRecord) {
   });
 
   const details = `
-    <p><strong>Meeting:</strong> ${escapeHtml(booking.service)} (${escapeHtml(formatUsd(booking.priceUsd))})</p>
+    <p><strong>Meeting:</strong> ${escapeHtml(booking.service)} (${escapeHtml(paid || formatUsd(booking.priceUsd))})</p>
     <p><strong>When:</strong> ${escapeHtml(when)}</p>
     <p><strong>Where:</strong> ${booking.meetLink ? `<a href="${escapeHtml(booking.meetLink)}">Google Meet</a>` : escapeHtml(MEETING_FORMAT)}</p>`;
 
@@ -85,7 +87,7 @@ async function sendEmails(booking: BookingRecord) {
 }
 
 // Calendar event, then emails. Returns the booking as confirmed.
-export async function confirmBooking(booking: BookingRecord, persist: boolean) {
+export async function confirmBooking(booking: BookingRecord, persist: boolean, paid?: string) {
   let meetLink = "";
   try {
     meetLink =
@@ -101,7 +103,7 @@ export async function confirmBooking(booking: BookingRecord, persist: boolean) {
   clearBusyCache();
   const confirmed: BookingRecord = { ...booking, status: "confirmed", meetLink };
   if (persist) await updateBooking(booking.id, { status: "confirmed", meetLink, paymentRef: booking.paymentRef });
-  await sendEmails(confirmed).catch((error) => console.error("Booking emails failed:", error?.message || error));
+  await sendEmails(confirmed, paid).catch((error) => console.error("Booking emails failed:", error?.message || error));
   return confirmed;
 }
 
@@ -125,7 +127,9 @@ export async function finalizePaidBooking(sessionId: string): Promise<{ status: 
     reference: bookingId,
     email: found.booking.email,
   });
-  return { status: "confirmed", booking: await confirmBooking({ ...found.booking, paymentRef: `stripe:${session.id}` }, true) };
+  const currency = session.currency?.toUpperCase();
+  const paid = (currency === "CAD" || currency === "EUR") && session.amount_total ? formatMoney(session.amount_total / 100, currency) : undefined;
+  return { status: "confirmed", booking: await confirmBooking({ ...found.booking, paymentRef: `stripe:${session.id}` }, true, paid) };
 }
 
 // ---------- PayPal ----------

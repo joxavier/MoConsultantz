@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import MoCoinAmount from "../components/MoCoinAmount";
+import MoCoinAmount, { CurrencyPicker } from "../components/MoCoinAmount";
 import { MEETING_FORMAT, getHost } from "@/lib/booking";
 import BookingWidget from "../components/BookingWidget";
 
@@ -30,11 +30,12 @@ export default function BookPage({ searchParams }: { searchParams: { host?: stri
               <li key={service.key} className="flex justify-between gap-4 border-b border-white/10 pb-3">
                 <span>{service.name}</span>
                 <span className="text-right text-white/60">
-                  {service.minutes} min · <MoCoinAmount usd={service.priceUsd} size="inline" />
+                  {service.minutes} min · <MoCoinAmount mocoin={service.mocoin} size="inline" />
                 </span>
               </li>
             ))}
           </ul>
+          {host.services.some((service) => service.mocoin > 0) && <CurrencyPicker className="mt-6" />}
           <p className="mt-6 text-sm text-white/55">{MEETING_FORMAT}. Monday to Saturday, 10:00 to 18:00 Toronto time, shown in your time zone.</p>
         </div>
         <div className="min-w-0 rounded-3xl border border-white/10 bg-white/[0.04] p-5 sm:p-8">

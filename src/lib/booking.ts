@@ -14,15 +14,16 @@ export const MIN_LEAD_MINUTES = 12 * 60; // no same-morning surprises
 export const MAX_DAYS_AHEAD = 60;
 export const MEETING_FORMAT = "Virtual call (Google Meet)";
 
-export type BookingService = { key: string; name: string; minutes: number; priceUsd: number; description: string };
+// `mocoin` is the price, converted to money at MoCoin's live price (servicePrice.ts).
+export type BookingService = { key: string; name: string; minutes: number; mocoin: number; description: string };
 
 export type BookingHost = { key: string; name: string; services: BookingService[] };
 
 const JOSH_SERVICES: BookingService[] = [
-  { key: "free-consultation", name: "Free Consultation", minutes: 30, priceUsd: 0, description: "Talk through your project and whether we're a fit." },
-  { key: "branding-strategy", name: "Branding Strategy", minutes: 60, priceUsd: 250, description: "A working session on positioning, identity and your digital presence." },
-  { key: "web-development", name: "Web Development", minutes: 60, priceUsd: 3200, description: "Scope, architecture and a plan for your site, app or internal tool." },
-  { key: "blockchain-integration", name: "Blockchain Integration", minutes: 60, priceUsd: 42000, description: "Solana, tokens, wallets and smart contracts for your business." },
+  { key: "free-consultation", name: "Free Consultation", minutes: 30, mocoin: 0, description: "Talk through your project and whether we're a fit." },
+  { key: "branding-strategy", name: "Branding Strategy", minutes: 60, mocoin: 740_000, description: "A working session on positioning, identity and your digital presence." },
+  { key: "web-development", name: "Web Development", minutes: 60, mocoin: 9_500_000, description: "Scope, architecture and a plan for your site, app or internal tool." },
+  { key: "blockchain-integration", name: "Blockchain Integration", minutes: 60, mocoin: 124_000_000, description: "Solana, tokens, wallets and smart contracts for your business." },
 ];
 
 export const BOOKING_HOSTS: Record<string, BookingHost> = {
@@ -33,15 +34,15 @@ export const BOOKING_HOSTS: Record<string, BookingHost> = {
     key: "limelight",
     name: "Emil Kiruba",
     services: [
-      { key: "consultation", name: "Consultation", minutes: 60, priceUsd: 0, description: "An introductory call." },
-      { key: "casting-inquiry", name: "Casting Inquiry", minutes: 60, priceUsd: 0, description: "Roles, availability and representation." },
-      { key: "project-collaboration", name: "Project Collaboration", minutes: 60, priceUsd: 0, description: "Talk through a project together." },
+      { key: "consultation", name: "Consultation", minutes: 60, mocoin: 0, description: "An introductory call." },
+      { key: "casting-inquiry", name: "Casting Inquiry", minutes: 60, mocoin: 0, description: "Roles, availability and representation." },
+      { key: "project-collaboration", name: "Project Collaboration", minutes: 60, mocoin: 0, description: "Talk through a project together." },
     ],
   },
   primaspaces: {
     key: "primaspaces",
     name: "Joshua Xavier (Prima Spaces)",
-    services: [{ key: "free-consultation", name: "Free Consultation", minutes: 30, priceUsd: 0, description: "Your goals for Prima Spaces and which plan fits." }],
+    services: [{ key: "free-consultation", name: "Free Consultation", minutes: 30, mocoin: 0, description: "Your goals for Prima Spaces and which plan fits." }],
   },
 };
 

@@ -1,4 +1,6 @@
+import { unstable_cache } from "next/cache";
 import treasuryConfig from "@/data/treasuryConfig.json";
+import { getRates } from "@/lib/exchangeRates";
 import type { MoCoinLivePrice } from "@/lib/mocoinLive";
 
 // MoCoin's live price, read straight from its liquidity pool on Solana: the
@@ -7,8 +9,10 @@ import type { MoCoinLivePrice } from "@/lib/mocoinLive";
 // it all belongs to the same block. If Solana can't be read, DexScreener's
 // last trade in the same pool stands in (`source` says which).
 //
-// It's a display price. The pool is small enough that a trade of a few
-// dollars moves it, so don't settle payments with it.
+// The pool is small enough that a trade of a few dollars moves it, so services
+// are converted at `servicePriceUsd` instead: the live price, held within 25%
+// of the past week's typical one. Without that limit, anyone could push the
+// price down for a moment and book a session for almost nothing.
 
 const { mintAddress: MINT, poolAddress: POOL } = treasuryConfig.mocoin;
 const SOL_MINT = "So11111111111111111111111111111111111111112";
@@ -75,7 +79,9 @@ function solPriceUsd({ owner, data }: Account) {
 // The pool's token accounts never change, so they're looked up once.
 let vaults: string[] | null = null;
 
-async function fromChain(): Promise<MoCoinLivePrice> {
+type PoolPrice = Omit<MoCoinLivePrice, "servicePriceUsd" | "rates">;
+
+async function fromChain(): Promise<PoolPrice> {
   if (!vaults) {
     const pool = (await readAccounts([POOL])).accounts[0];
     if (pool.owner !== CPMM_PROGRAM) throw new Error("The MoCoin pool isn't a Raydium CPMM pool");
@@ -105,7 +111,7 @@ async function fromChain(): Promise<MoCoinLivePrice> {
   return { priceUsd, priceSol, solUsd, liquidityUsd: 2 * solReserve * solUsd, moReserve, solReserve, supply, slot, source: "solana", pool: POOL, updatedAt: Date.now() };
 }
 
-async function fromDexScreener(): Promise<MoCoinLivePrice> {
+async function fromDexScreener(): Promise<PoolPrice> {
   const response = await fetch(`https://api.dexscreener.com/latest/dex/pairs/solana/${POOL}`, {
     headers: { Accept: "application/json" },
     cache: "no-store",
@@ -131,6 +137,53 @@ async function fromDexScreener(): Promise<MoCoinLivePrice> {
   };
 }
 
+// The middle of the past week's hourly prices, so a short spike or dip doesn't
+// count. Shared by every server for half an hour, because GeckoTerminal allows
+// few requests.
+const SERVICE_BAND = 0.25;
+
+const readTypicalPrice = unstable_cache(
+  async () => {
+    const params = new URLSearchParams({ aggregate: "1", limit: "168", currency: "usd", token: MINT });
+    const response = await fetch(`https://api.geckoterminal.com/api/v2/networks/solana/pools/${POOL}/ohlcv/hour?${params}`, {
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!response.ok) throw new Error(`GeckoTerminal returned ${response.status}`);
+    const candles: number[][] = (await response.json())?.data?.attributes?.ohlcv_list || [];
+    const since = Date.now() / 1000 - 7 * 86_400;
+    const closes = candles.filter((candle) => candle[0] >= since && candle[4] > 0).map((candle) => candle[4]).sort((a, b) => a - b);
+    if (closes.length < 5) throw new Error("Too few trades this week");
+    return closes[Math.floor(closes.length / 2)];
+  },
+  ["mocoin-typical-price", POOL],
+  { revalidate: 30 * 60 },
+);
+
+// When the week's prices can't be read, the last ones this server saw, else
+// `referencePriceUsd` in treasuryConfig.json: update that when MoCoin's price
+// has settled somewhere new. Tried again after a minute.
+let typical = treasuryConfig.mocoin.referencePriceUsd;
+let retryAt = 0;
+
+async function typicalPrice(): Promise<number> {
+  if (Date.now() < retryAt) return typical;
+  try {
+    typical = await readTypicalPrice();
+  } catch (error: any) {
+    retryAt = Date.now() + 60_000;
+    console.error("MoCoin's typical price is unavailable:", error?.message || error);
+  }
+  return typical;
+}
+
+async function complete(pool: PoolPrice): Promise<MoCoinLivePrice> {
+  const [usual, rates] = await Promise.all([typicalPrice(), getRates()]);
+  const servicePriceUsd = Math.min(usual * (1 + SERVICE_BAND), Math.max(usual * (1 - SERVICE_BAND), pool.priceUsd));
+  return { ...pool, servicePriceUsd, rates };
+}
+
 let last: MoCoinLivePrice | null = null;
 let pending: Promise<MoCoinLivePrice> | null = null;
 
@@ -142,6 +195,7 @@ export async function getMoCoinPrice(): Promise<MoCoinLivePrice> {
       console.error("MoCoin pool read failed, using DexScreener:", error?.message || error);
       return fromDexScreener();
     })
+    .then(complete)
     .then((price) => (last = price))
     .catch((error) => {
       if (last && Date.now() - last.updatedAt < STALE_MS) return { ...last, stale: true };

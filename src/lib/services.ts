@@ -26,7 +26,7 @@ export const SERVICE_FAQS: [question: string, answer: string][] = [
   ["When should a small business hire a technical consultant?", "When a technology decision affects revenue, operating costs, customer experience, security, or the ability to scale, and your team needs objective guidance or implementation capacity."],
   ["What does the first engagement look like?", "Most start with a free 30-minute call, then a focused diagnostic such as the Technical Clarity Sprint: we define the problem, review current systems, and deliver a prioritized plan."],
   ["Do you only provide recommendations?", "No. Engagements can move from strategy into hands-on delivery: websites, internal tools, workflow automation, integrations, security improvements, and digital marketing."],
-  ["How is pricing shown?", "Plans and sessions have a fixed US dollar price, shown in MoCoin at its live price. You pay the US dollar price at checkout, or its equivalent in your local currency. Single sessions can be paid by card, PayPal or Bitcoin."],
+  ["How is pricing shown?", "Plans and sessions are priced in MoCoin and converted at its live price to US dollars, Canadian dollars, euros or bitcoin. You pay the converted amount at checkout. Single sessions can be paid by card, PayPal or Bitcoin."],
   ["Where do you work?", "Remotely across Canada and the United States, with local availability in the Waterloo and Toronto region."],
 ];
 

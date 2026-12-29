@@ -1,10 +1,15 @@
 "use client";
 import { useEffect, useState } from "react";
+import type { Rates } from "@/lib/servicePrice";
 
 // The browser's side of MoCoin's live price (server side: mocoinPrice.ts).
 
 export type MoCoinLivePrice = {
   priceUsd: number;
+  // The price services are converted at (see mocoinPrice.ts).
+  servicePriceUsd: number;
+  // What one US dollar buys in each currency.
+  rates: Rates;
   priceSol: number;
   solUsd: number;
   liquidityUsd: number | null;
@@ -68,15 +73,6 @@ export function useMoCoinPrice(): State {
     };
   }, []);
   return current;
-}
-
-// What a US dollar amount comes to in MoCoin, rounded to three figures
-// ("14.8M"). Null without a price, or when it's more MoCoin than exists.
-export function moCoinFor(usd: number, live: MoCoinLivePrice | null) {
-  if (!live) return null;
-  const amount = usd / live.priceUsd;
-  if (!Number.isFinite(amount) || (live.supply && amount > live.supply)) return null;
-  return new Intl.NumberFormat("en-US", { notation: "compact", maximumSignificantDigits: 3 }).format(amount);
 }
 
 type Quote = {

@@ -45,7 +45,7 @@ export const MOCOIN_FAQS: Faq[] = [
   {
     question: "Can I pay for MoDevz services with MoCoin?",
     answer:
-      "Not at checkout yet. MoDevz plans and sessions show their price in MoCoin at its live price, next to a fixed US dollar price, and the US dollar price is what you pay at checkout.",
+      "Not at checkout yet. MoDevz plans and sessions are priced in MoCoin, and checkout charges what that comes to in your currency at MoCoin's live price.",
   },
 ];
 
