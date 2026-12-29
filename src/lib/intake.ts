@@ -2,6 +2,9 @@ export type Goal = "clarity" | "build" | "transformation" | "marketing" | "web3"
 export type Budget = "under5k" | "5to10k" | "10to20k" | "over20k" | "unsure";
 export type Timeline = "asap" | "month" | "quarter" | "exploring";
 
+export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const INTAKE_FAILED = "We couldn't send your answers. Please try again, or email josh@modevz.ca.";
+
 export const GOAL_OPTIONS: { value: Goal; label: string }[] = [
   { value: "clarity", label: "I need a clear technology plan before spending more" },
   { value: "build", label: "I need a website, tool, or workflow automation built" },
