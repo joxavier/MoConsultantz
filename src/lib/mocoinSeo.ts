@@ -16,7 +16,7 @@ export const MOCOIN_FAQS: Faq[] = [
   {
     question: "What is MoCoin?",
     answer:
-      "MoCoin is MoDevz's token on the Solana blockchain. It can be used to pay for MoDevz consulting plans, unlocks MoPass membership tiers, and is backed by the MoCoin Strategic Reserve.",
+      "MoCoin is MoDevz's token on the Solana blockchain. MoDevz plans and services are priced in it at its live price, and it unlocks MoPass membership tiers, and is backed by the MoCoin Strategic Reserve.",
   },
   {
     question: "What is the MoCoin contract address?",
@@ -45,7 +45,7 @@ export const MOCOIN_FAQS: Faq[] = [
   {
     question: "Can I pay for MoDevz services with MoCoin?",
     answer:
-      "Yes. MoDevz consulting plans are priced in MoCoin: the Technical Clarity Sprint is 5,000 MoCoin, the Growth Systems Build 10,000 MoCoin and the Digital Transformation Partnership 20,000 MoCoin.",
+      "Not at checkout yet. MoDevz plans and sessions show their price in MoCoin at its live price, next to a fixed US dollar price, and the US dollar price is what you pay at checkout.",
   },
 ];
 
