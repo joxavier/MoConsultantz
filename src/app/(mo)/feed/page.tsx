@@ -95,7 +95,7 @@ const Feed: React.FC = () => {
       </Head>
 
       <div className="min-h-screen bg-gradient-to-br from-gray-900 via-gray-800 to-gray-900 dark:from-black dark:via-gray-900 dark:to-black">
-        <div className="container mx-auto mt-32 px-4 py-8 max-w-6xl">
+        <div className="container mx-auto px-4 pb-8 pt-40 max-w-6xl">
           {/* Header */}
           <div className="text-center mb-12 pt-8">
             <h1 className="text-4xl md:text-6xl font-bold text-white mb-4 drop-shadow-2xl bg-gradient-to-r from-purple-400 via-pink-400 to-purple-400 bg-clip-text text-transparent">

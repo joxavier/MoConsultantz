@@ -116,7 +116,6 @@ html[data-sky-behind] [data-sky-glass]{background:rgba(6,6,12,calc(var(--sky-pan
 html[data-sky-behind] [data-sky-glass] [data-sky-glass]{background:rgba(6,6,12,calc(var(--sky-panel,.38)*.66))!important}
 html[data-sky-behind] [data-sky-ink]{color:#fff!important}
 html[data-sky-behind] .home>*,html[data-sky-behind] body>:not(.home,[data-sky-ui],[data-star-stage]){opacity:var(--sky-site,1)}
-html[data-sky-behind] body>header{background-color:rgba(0,0,0,.35)!important}
 html[data-sky-behind] body>footer,html[data-sky-behind] nav[aria-label="Breadcrumb"]{background:rgba(6,6,12,.6)!important}
 html[data-sky-behind] footer.fixed,html[data-sky-behind] footer.fixed>div{background:rgba(6,6,12,.45)!important;border-color:rgba(255,255,255,.2)}
 html[data-sky-behind] footer.fixed>div>div>a,html[data-sky-behind] footer.fixed>div>div>button{color:#fff!important}
