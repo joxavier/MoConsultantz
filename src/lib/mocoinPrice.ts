@@ -81,7 +81,7 @@ async function fromChain(): Promise<MoCoinLivePrice> {
     if (pool.owner !== CPMM_PROGRAM) throw new Error("The MoCoin pool isn't a Raydium CPMM pool");
     vaults = CPMM.vaults.map((offset) => publicKey(pool.data, offset));
   }
-  const { slot, accounts } = await readAccounts([POOL, vaults[0], vaults[1], SOL_USDC_POOL]);
+  const { slot, accounts } = await readAccounts([POOL, vaults[0], vaults[1], SOL_USDC_POOL, MINT]);
   const pool = accounts[0].data;
   const mints = CPMM.mints.map((offset) => publicKey(pool, offset));
   const mo = mints.indexOf(MINT);
@@ -99,7 +99,10 @@ async function fromChain(): Promise<MoCoinLivePrice> {
   const priceUsd = priceSol * solUsd;
   if (!(priceUsd > 0) || !Number.isFinite(priceUsd)) throw new Error("The pool gave no price");
 
-  return { priceUsd, priceSol, solUsd, liquidityUsd: 2 * solReserve * solUsd, moReserve, solReserve, slot, source: "solana", pool: POOL, updatedAt: Date.now() };
+  // The mint account holds the supply, in the token's smallest unit.
+  const supply = u64(accounts[4].data, 36) / 10 ** pool[CPMM.decimals[mo]];
+
+  return { priceUsd, priceSol, solUsd, liquidityUsd: 2 * solReserve * solUsd, moReserve, solReserve, supply, slot, source: "solana", pool: POOL, updatedAt: Date.now() };
 }
 
 async function fromDexScreener(): Promise<MoCoinLivePrice> {
@@ -120,6 +123,7 @@ async function fromDexScreener(): Promise<MoCoinLivePrice> {
     liquidityUsd: pair.liquidity?.usd ?? null,
     moReserve: pair.liquidity?.base ?? null,
     solReserve: pair.liquidity?.quote ?? null,
+    supply: pair.fdv ? pair.fdv / priceUsd : null,
     slot: null,
     source: "dexscreener",
     pool: POOL,

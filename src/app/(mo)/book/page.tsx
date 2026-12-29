@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { MEETING_FORMAT, formatUsd, getHost } from "@/lib/booking";
+import MoCoinAmount from "../components/MoCoinAmount";
+import { MEETING_FORMAT, getHost } from "@/lib/booking";
 import BookingWidget from "../components/BookingWidget";
 
 // modevz.ca/book: the site's own booking page (replaces the Setmore links).
@@ -28,8 +29,8 @@ export default function BookPage({ searchParams }: { searchParams: { host?: stri
             {host.services.map((service) => (
               <li key={service.key} className="flex justify-between gap-4 border-b border-white/10 pb-3">
                 <span>{service.name}</span>
-                <span className="shrink-0 text-white/60">
-                  {service.minutes} min · {formatUsd(service.priceUsd)}
+                <span className="text-right text-white/60">
+                  {service.minutes} min · <MoCoinAmount usd={service.priceUsd} size="inline" />
                 </span>
               </li>
             ))}

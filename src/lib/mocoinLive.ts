@@ -10,6 +10,8 @@ export type MoCoinLivePrice = {
   liquidityUsd: number | null;
   moReserve: number | null;
   solReserve: number | null;
+  // Every MoCoin there is.
+  supply: number | null;
   slot: number | null;
   source: "solana" | "dexscreener";
   pool: string;
@@ -66,6 +68,15 @@ export function useMoCoinPrice(): State {
     };
   }, []);
   return current;
+}
+
+// What a US dollar amount comes to in MoCoin, rounded to three figures
+// ("14.8M"). Null without a price, or when it's more MoCoin than exists.
+export function moCoinFor(usd: number, live: MoCoinLivePrice | null) {
+  if (!live) return null;
+  const amount = usd / live.priceUsd;
+  if (!Number.isFinite(amount) || (live.supply && amount > live.supply)) return null;
+  return new Intl.NumberFormat("en-US", { notation: "compact", maximumSignificantDigits: 3 }).format(amount);
 }
 
 type Quote = {

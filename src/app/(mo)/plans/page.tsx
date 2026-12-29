@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BOOKING_HOSTS } from "@/lib/booking";
-import { consultingPlans, formatMoCoin } from "@/lib/consultingPlans";
+import { consultingPlans } from "@/lib/consultingPlans";
+import MoCoinAmount, { MoCoinRateNote } from "../components/MoCoinAmount";
 import { CAPABILITIES, PROCESS, SERVICE_FAQS } from "@/lib/services";
 
 // Services & plans: everything you can hire Mo for, on one page. Absorbs the
@@ -21,7 +22,6 @@ export const metadata: Metadata = {
 };
 
 const sessions = BOOKING_HOSTS.mo.services;
-const usd = (amount: number) => (amount === 0 ? "Free" : `US$${amount.toLocaleString("en-US")}`);
 
 export default function PlansPage() {
   const schema = {
@@ -134,10 +134,7 @@ export default function PlansPage() {
                   {index === 1 && <span className="ml-2 rounded-full bg-purple-500/20 px-2 py-0.5 text-[11px] text-purple-200">Most popular</span>}
                 </p>
                 <h3 className="mt-3 text-3xl font-bold">{plan.name}</h3>
-                <p className="mt-5 text-4xl font-bold">
-                  {formatMoCoin(plan.mocoin)} <span className="text-lg text-zinc-400">MoCoin</span>
-                </p>
-                <p className="mt-2 font-mono text-sm text-zinc-500">US${plan.usd.toLocaleString()} checkout reference</p>
+                <MoCoinAmount usd={plan.usd} size="plan" />
                 <p className="mt-6 flex-1 font-mono leading-7 text-zinc-300">{plan.summary}</p>
                 <Link href="/book" className="mt-8 rounded-full bg-white px-6 py-4 text-center font-bold text-black transition hover:bg-blue-200">
                   Start with a free call
@@ -146,8 +143,9 @@ export default function PlansPage() {
             </article>
           ))}
         </div>
-        <p className="mt-6 font-mono text-sm leading-6 text-zinc-500">
-          One MoCoin pricing unit equals US$1. Checkout charges fiat currency and may show a localized amount based on your location; it does not transfer cryptocurrency.
+        <MoCoinRateNote className="mt-6 font-mono text-zinc-400" />
+        <p className="mt-2 font-mono text-sm leading-6 text-zinc-400">
+          MoCoin amounts follow the live price and change with it. The US dollar price is fixed and is what you pay at checkout, which may show it in your local currency; no MoCoin is transferred.
         </p>
       </section>
 
@@ -166,7 +164,7 @@ export default function PlansPage() {
                 </span>
                 <span className="flex shrink-0 items-center gap-4 font-mono text-sm">
                   <span className="text-zinc-500">{session.minutes} min</span>
-                  <span className="text-lg font-bold text-white">{usd(session.priceUsd)}</span>
+                  <span className="text-lg text-white"><MoCoinAmount usd={session.priceUsd} /></span>
                   <span aria-hidden="true" className="text-zinc-500 transition-transform group-hover:translate-x-1">→</span>
                 </span>
               </Link>

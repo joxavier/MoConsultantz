@@ -5,6 +5,7 @@ import type { StripeEmbeddedCheckout } from '@stripe/stripe-js';
 import { MEETING_FORMAT, formatUsd, getHost } from '@/lib/booking';
 import { getStripeJs } from '@/lib/stripeClient';
 import { BitcoinPayment, MethodPicker, PayPalButtons, usePaymentMethods, type BitcoinQuote, type PaymentMethod } from './payments';
+import MoCoinAmount from './MoCoinAmount';
 
 // The site's own booking (replacing Setmore): pick a meeting type, a day and
 // a time (shown in the visitor's time zone, from /api/booking/availability),
@@ -199,7 +200,7 @@ export default function BookingWidget({ host: hostKey = 'mo', onDone }: { host?:
                   <span className="mt-1 block text-sm text-white/65">{entry.description}</span>
                 </span>
                 <span className="shrink-0 text-right text-sm">
-                  <span className="block font-semibold">{formatUsd(entry.priceUsd)}</span>
+                  <MoCoinAmount usd={entry.priceUsd} />
                   <span className="text-white/60">{entry.minutes} min</span>
                 </span>
               </button>

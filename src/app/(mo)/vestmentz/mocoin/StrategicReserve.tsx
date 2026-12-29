@@ -1263,7 +1263,7 @@ export default function StrategicReserve() {
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src="/mo.svg" alt="" className="h-9 w-9 shrink-0 rounded-full border border-[var(--sr-line)] bg-white p-1" />
                     ),
-                    title: 'MOCOIN',
+                    title: 'MoCoin',
                     subtitle: mocoinMarket?.marketCap != null ? formatCompact(mocoinMarket.marketCap) : 'MoCoin',
                     price: mocoin ? formatPrice(mocoinPrice) : '—',
                     change: mocoin ? mocoin[changeKey] || 0 : null,
@@ -1278,9 +1278,9 @@ export default function StrategicReserve() {
                             ['Fully diluted', mocoinMarket?.fullyDilutedValue != null ? formatCompact(mocoinMarket.fullyDilutedValue) : '—'],
                             ['Volume (24h)', mocoinMarket?.volume24h != null ? formatCompact(mocoinMarket.volume24h) : '—'],
                             ['Liquidity', mocoinMarket?.liquidity != null ? formatCompact(mocoinMarket.liquidity) : '—'],
-                            ['Circulating supply', mocoinMarket?.circulatingSupply != null ? `${formatCount(mocoinMarket.circulatingSupply)} MOCOIN` : '—'],
-                            ['Total supply', mocoinMarket?.totalSupply != null ? `${formatCount(mocoinMarket.totalSupply)} MOCOIN` : '—'],
-                            ['Reserve per MOCOIN', mocoinMarket?.circulatingSupply ? formatPrice(totalValue / mocoinMarket.circulatingSupply) : '—'],
+                            ['Circulating supply', mocoinMarket?.circulatingSupply != null ? `${formatCount(mocoinMarket.circulatingSupply)} MoCoin` : '—'],
+                            ['Total supply', mocoinMarket?.totalSupply != null ? `${formatCount(mocoinMarket.totalSupply)} MoCoin` : '—'],
+                            ['Reserve per MoCoin', mocoinMarket?.circulatingSupply ? formatPrice(totalValue / mocoinMarket.circulatingSupply) : '—'],
                             ['Reserve backing', backingPercent != null ? `${backingPercent.toFixed(1)}% of market cap` : '—'],
                           ].map(([label, value]) => (
                             <div key={label}>
@@ -1460,7 +1460,7 @@ export default function StrategicReserve() {
                           onClick={() => openAsset(symbol)}
                           className="rounded-full bg-[var(--sr-line)] px-3 py-1 text-xs font-semibold text-[var(--sr-ink)]"
                         >
-                          {symbol === 'MoCoin' ? 'MOCOIN' : symbol}
+                          {symbol}
                         </button>
                       ))}
                     </div>
