@@ -1,5 +1,5 @@
 "use client";
-import dynamic from "next/dynamic";
+import { openSky } from "@/lib/skyEvents";
 import { useEffect, useRef, useState } from "react";
 import { altitudeOf, azimuthOf, equatorial, horizonTransform, viewTransform, type Vec } from "@/lib/sky";
 import { exactPlace, findPlace, loadSky, usePlace, type Sky } from "./skyData";
@@ -13,7 +13,6 @@ import { exactPlace, findPlace, loadSky, usePlace, type Sky } from "./skyData";
 // - StarMapStatus: the line saying whose sky it is, with the location button and
 //   the way into the full-screen sky tracker (SkyTracker.tsx).
 
-const SkyTracker = dynamic(() => import("./SkyTracker"), { ssr: false });
 // The constellation the Mo logo is drawn from. Never labelled on the map.
 const LOGO_CONSTELLATION = equatorial(68, 18);
 
@@ -169,7 +168,6 @@ export function StarMapStatus() {
   const current = usePlace();
   const [now, setNow] = useState<number | null>(null);
   const [request, setRequest] = useState<"idle" | "asking" | "failed">("idle");
-  const [tracking, setTracking] = useState(false);
 
   useEffect(() => {
     setNow(Date.now());
@@ -187,16 +185,16 @@ export function StarMapStatus() {
 
   // Its height is kept from the start so the page doesn't move when it fills in.
   return (
-    <div className="mt-8 min-h-[4rem] text-sm leading-relaxed text-white/70">
+    <div className="mt-8 min-h-[6rem] text-sm leading-relaxed text-white/70">
       {current && now && (
         <>
           <p>
             <span aria-hidden="true" className="mr-2 inline-block h-1.5 w-1.5 rounded-full bg-purple-400 align-middle" />
             Live sky over {current.label}, {new Date(now).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}
           </p>
-          <div className="mt-1 flex flex-wrap gap-x-5 gap-y-1">
-            <button type="button" onClick={() => setTracking(true)} className="font-semibold text-white underline underline-offset-4 hover:text-purple-200">
-              Open the sky tracker
+          <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2">
+            <button type="button" onClick={openSky} className="rounded-full border border-purple-300/60 bg-purple-500/20 px-6 py-3 text-base font-semibold text-white hover:bg-purple-500/35">
+              See Mo in your sky
             </button>
             {!current.exact && (
               <button type="button" onClick={locate} disabled={request === "asking"} className="underline underline-offset-4 hover:text-white disabled:opacity-60">
@@ -211,7 +209,6 @@ export function StarMapStatus() {
           )}
         </>
       )}
-      {tracking && <SkyTracker onClose={() => setTracking(false)} />}
     </div>
   );
 }

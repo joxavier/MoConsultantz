@@ -24,7 +24,9 @@ export default async function middleware(req: NextRequest) {
   const url = req.nextUrl;
 
   // Get hostname of the request (e.g. demo.metaparlour.io, demo.localhost:3000)
-  const hostname = req.headers.get("host") || "modevz.ca" || "modevz.com" || "localhost:3000";
+  // Vercel's preview addresses show modevz.ca, so changes can be tried there.
+  const host = req.headers.get("host") || "modevz.ca";
+  const hostname = process.env.VERCEL_ENV === "preview" && host.endsWith(".vercel.app") ? "modevz.ca" : host;
 
   // Get the pathname of the request (e.g. /, /about, /blog/first-post)
   const path = url.pathname;

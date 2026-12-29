@@ -1,8 +1,11 @@
 "use client";
-import { useEffect, useRef } from "react";
-import { STAR_PROJECTS, type StarProject } from "@/lib/moStars";
+import { useEffect, useRef, useState } from "react";
+import { goToProject, projectId } from "@/lib/goToProject";
+import { countSky } from "@/lib/skyEvents";
+import { STAR_PROJECTS } from "@/lib/moStars";
 import { arriveByStar, departByStar, reducedMotion } from "@/lib/starHandoff";
-import { LOGO_HEIGHT, LOGO_LINES, LOGO_STARS, LOGO_WIDTH } from "../components/moConstellation";
+import { MenuLines, openMenu } from "../components/MoMenu";
+import { LOGO_HEIGHT, LOGO_LINES, LOGO_STARS, LOGO_WIDTH, LogoGhost } from "../components/moConstellation";
 
 // One Mo logo for the whole home page. The logo has three places: the hero,
 // the top left corner and, on phones, the centre button of the bottom bar.
@@ -14,8 +17,8 @@ import { LOGO_HEIGHT, LOGO_LINES, LOGO_STARS, LOGO_WIDTH } from "../components/m
 // The places are the images marked data-mo-dock="hero" | "header" | "footer"
 // (page.tsx, Header.tsx, mobile_footer.tsx). They are measured on every frame
 // but not shown on this page; a faint constellation (LogoGhost) marks them.
-// While the logo is in the hero, some of its stars are links to the Mo
-// ecosystem's projects (src/lib/moStars.ts).
+// While the logo is in the hero, its stars lead to the Mo ecosystem's projects
+// further down the page (src/lib/moStars.ts).
 //
 // Other pages don't render this component, so their logos show as usual.
 //
@@ -25,6 +28,9 @@ import { LOGO_HEIGHT, LOGO_LINES, LOGO_STARS, LOGO_WIDTH } from "../components/m
 // Header and footer logos are hidden from the first paint. The hero's own
 // image stays until the travelling logo takes over, so it shows without JS.
 const CSS = `
+[data-project-lit],[id^="project-"]:target{border-radius:20px;animation:project-lit 3.6s ease-out}
+@keyframes project-lit{0%,70%{outline:2px solid #8743f7;outline-offset:8px;box-shadow:0 0 0 8px rgba(135,67,247,.14),0 0 60px rgba(135,67,247,.5)}100%{outline:2px solid transparent;outline-offset:14px;box-shadow:0 0 0 8px transparent,0 0 60px transparent}}
+
 [data-mo-dock="header"],[data-mo-dock="footer"],html[data-mo-journey] [data-mo-dock="hero"]{opacity:0}
 .mo-dock-ghost{display:block!important}
 `;
@@ -55,6 +61,7 @@ export default function LogoJourney() {
   const darkRef = useRef<HTMLImageElement>(null);
   const linesRef = useRef<(SVGLineElement | null)[]>([]);
   const starsRef = useRef<(SVGCircleElement | null)[]>([]);
+  const [pointed, setPointed] = useState<number | null>(null); // the star being pointed at
   const linksRef = useRef<(HTMLAnchorElement | null)[]>([]);
 
   useEffect(() => {
@@ -123,13 +130,17 @@ export default function LogoJourney() {
         image.style.transform = `translate(${place.x}px, ${place.y}px)`;
       }
 
-      // The white badge behind the logo exists only in the corner.
+      // The white badge behind the logo is the menu button. It stays in the
+      // corner, with a faint constellation in it, when the logo goes on to the
+      // bottom bar.
       const atCorner = place === corner;
       const badgeSize = corner.w + BADGE_PAD * 2;
       badge.style.width = badge.style.height = `${badgeSize}px`;
       badge.style.transform = `translate(${corner.x - BADGE_PAD}px, ${corner.y + (corner.w * RATIO - badgeSize) / 2}px)`;
-      badge.style.opacity = atCorner ? String(letters) : "0";
-      badge.style.visibility = atCorner && letters > 0.5 ? "visible" : "hidden";
+      const shown = second > 0 ? 1 : atCorner ? letters : 0;
+      badge.style.opacity = String(shown);
+      badge.style.visibility = shown > 0.5 ? "visible" : "hidden";
+      badge.style.setProperty("--ghost", String(atCorner ? 0.45 * (1 - letters) : 0.45));
 
       // The stars, each a little behind the one before, on a curved path.
       const flight = Math.sin(clamp(t) * Math.PI);
@@ -208,16 +219,37 @@ export default function LogoJourney() {
     arriveByStar(() => starPoint(STAR_PROJECTS.findIndex((project) => project.name === "Metaparlour")));
   }, []);
 
-  const toProject = (event: React.MouseEvent, project: StarProject, index: number) => {
-    // New tabs and windows, and "reduce motion", use the plain link.
-    const from = starPoint(index);
-    if (!project.handoff || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || reducedMotion() || !from) return;
-    event.preventDefault();
-    departByStar(from, `${project.url}?from=mo`);
-  };
+  // Metaparlour's link in the ecosystem section leaves by star.
+  useEffect(() => {
+    const leave = (event: MouseEvent) => {
+      const link = (event.target as Element | null)?.closest?.<HTMLAnchorElement>("a[data-star-handoff]");
+      if (!link || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || reducedMotion()) return;
+      event.preventDefault();
+      const box = link.getBoundingClientRect();
+      // Opened with the keyboard, a click has no place of its own.
+      departByStar(event.detail ? { x: event.clientX, y: event.clientY } : { x: box.left + 20, y: box.top + box.height / 2 }, `${new URL(link.href).origin}/?from=mo`);
+    };
+    document.addEventListener("click", leave);
+    return () => document.removeEventListener("click", leave);
+  }, []);
 
-  const toTop = () =>
-    window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  // The stars are close together, so a tap goes to the nearest one.
+  const nearest = (event: React.MouseEvent) => {
+    let [best, distance] = [0, Infinity];
+    STAR_PROJECTS.forEach((_, index) => {
+      const point = starPoint(index);
+      const away = point ? Math.hypot(point.x - event.clientX, point.y - event.clientY) : Infinity;
+      if (away < distance) [best, distance] = [index, away];
+    });
+    return best;
+  };
+  const toProject = (event: React.MouseEvent, index: number) => {
+    if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const { name } = STAR_PROJECTS[event.detail ? nearest(event) : index];
+    setPointed(null);
+    if (goToProject(name)) event.preventDefault();
+    countSky("sky_project", name);
+  };
 
   return (
     <>
@@ -227,11 +259,15 @@ export default function LogoJourney() {
         <button
           ref={badgeRef}
           type="button"
-          onClick={toTop}
-          aria-label="Back to top"
+          onClick={openMenu}
+          aria-label="Menu"
+          aria-haspopup="dialog"
           className="pointer-events-auto absolute left-0 top-0 rounded-[32%] bg-white shadow-lg shadow-black/20"
           style={{ visibility: "hidden" }}
-        />
+        >
+          <LogoGhost className="absolute inset-0 m-auto h-10 w-10 text-[#8743f7]" style={{ opacity: "var(--ghost, 0)" }} />
+          <MenuLines />
+        </button>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img ref={lightRef} src="/mo-dark.png" alt="" className="absolute left-0 top-0 max-w-none drop-shadow-[0_0_30px_rgba(135,67,247,0.45)]" />
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -248,15 +284,17 @@ export default function LogoJourney() {
           <a
             key={project.name}
             ref={(element) => { linksRef.current[index] = element; }}
-            href={project.url}
-            onClick={(event) => toProject(event, project, index)}
-            aria-label={`${project.name}, part of the Mo ecosystem`}
+            href={`#${projectId(project.name)}`}
+            onClick={(event) => toProject(event, index)}
+            onPointerMove={(event) => event.pointerType === "mouse" && setPointed(nearest(event))}
+            onPointerLeave={() => setPointed(null)}
+            aria-label={`${project.name}: show it in the Mo ecosystem`}
             className="group pointer-events-auto absolute left-0 top-0 flex h-11 w-11 items-center justify-center rounded-full"
-            style={{ visibility: "hidden" }}
+            style={{ visibility: "hidden", zIndex: pointed === index ? 1 : undefined }}
           >
-            <span aria-hidden="true" className="absolute h-4 w-4 rounded-full bg-purple-400/60 motion-safe:animate-ping" style={{ animationDuration: "2.8s" }} />
-            <span aria-hidden="true" className="relative h-2 w-2 rounded-full bg-white shadow-[0_0_0_2px_#8743f7,0_0_12px_3px_rgba(163,114,251,0.8)] transition-transform group-hover:scale-150" />
-            <span aria-hidden="true" className="pointer-events-none absolute bottom-full whitespace-nowrap rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-[#1e1e1e] opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+            <span aria-hidden="true" className="absolute h-3 w-3 rounded-full bg-purple-400/60 motion-safe:animate-ping motion-reduce:opacity-60" style={{ animationDuration: "3s", animationDelay: `${-0.9 * index}s` }} />
+            <span aria-hidden="true" className={`relative h-1.5 w-1.5 rounded-full bg-white shadow-[0_0_0_1.5px_#8743f7,0_0_10px_2px_rgba(163,114,251,0.8)] transition-transform ${pointed === index ? "scale-[1.8]" : ""}`} />
+            <span aria-hidden="true" className={`pointer-events-none absolute bottom-full whitespace-nowrap rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-[#1e1e1e] transition-opacity group-focus-visible:opacity-100 ${pointed === index ? "opacity-100" : "opacity-0"}`}>
               {project.name}
             </span>
           </a>

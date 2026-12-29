@@ -1,3 +1,6 @@
+import Slogan from "./_home/Slogan";
+import { projectId } from "@/lib/goToProject";
+import { hasHandoff } from "@/lib/moStars";
 import type { Metadata } from "next";
 import Link from "next/link";
 import articlesData from "./feed/articles.json";
@@ -144,7 +147,7 @@ export default function HomePage() {
 
       {/* Featured story */}
       {lead && (
-        <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
+        <section id="vibes" className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
           <div className="flex items-end justify-between gap-4">
             <Label>From Vibes</Label>
             <Link href="/feed" className="text-sm font-semibold text-[var(--h-accent)]">
@@ -187,7 +190,7 @@ export default function HomePage() {
       )}
 
       {/* What we do */}
-      <section className="border-y border-[var(--h-line)] bg-[var(--h-soft)]">
+      <section id="approach" className="border-y border-[var(--h-line)] bg-[var(--h-soft)]">
         <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
           <div className="grid gap-6 md:grid-cols-[1fr_1.2fr] md:items-end">
             <h2 className="font-display text-4xl font-semibold leading-tight sm:text-5xl">Start with the business outcome, then build only what matters.</h2>
@@ -254,7 +257,7 @@ export default function HomePage() {
           </div>
           <div className="mt-5 grid gap-4 md:grid-cols-3">
             {MO_BRANCHES.map((branch) => (
-              <div key={branch.title} data-branch={branch.title} className="flex flex-col rounded-3xl border border-[var(--h-line)] bg-[var(--h-soft)] p-7">
+              <div key={branch.title} id={projectId(branch.title)} data-branch={branch.title} className="flex scroll-mt-28 flex-col rounded-3xl border border-[var(--h-line)] bg-[var(--h-soft)] p-7">
                 <Link href={branch.link} className="font-display text-xl font-semibold hover:text-[var(--h-accent)]">
                   {branch.title}
                 </Link>
@@ -287,8 +290,8 @@ export default function HomePage() {
               <h3 className="font-display text-2xl font-semibold">Everything we build, in one place</h3>
               <ul className="mt-6 divide-y divide-[var(--h-line)] border-y border-[var(--h-line)]">
                 {ecosystem.map((app) => (
-                  <li key={app.name}>
-                    <a href={app.link} className="group flex items-center justify-between gap-6 py-5">
+                  <li key={app.name} id={projectId(app.name)} className="scroll-mt-28">
+                    <a href={app.link} data-star-handoff={hasHandoff(app.name) ? "" : undefined} className="group flex items-center justify-between gap-6 py-5">
                       <span>
                         <span className="font-display block text-xl font-semibold group-hover:text-[var(--h-accent)]">{app.name}</span>
                         <span className="mt-1 block text-sm leading-relaxed text-[var(--h-muted)]">{app.description}</span>
@@ -305,7 +308,7 @@ export default function HomePage() {
                   <Label>On the launchpad</Label>
                   <div className="mt-3 flex flex-wrap gap-2">
                     {launchpad.map((app) => (
-                      <a key={app.name} href={app.link} className="rounded-full border border-[var(--h-line)] px-4 py-2 text-sm font-semibold hover:border-purple-400">
+                      <a key={app.name} id={projectId(app.name)} href={app.link} className="scroll-mt-28 rounded-full border border-[var(--h-line)] px-4 py-2 text-sm font-semibold hover:border-purple-400">
                         {app.name}
                       </a>
                     ))}
@@ -332,7 +335,7 @@ export default function HomePage() {
       </section>
 
       {/* MoCoin, live */}
-      <section className="relative isolate overflow-hidden bg-[#06060c] text-white">
+      <section id="mocoin" className="relative isolate overflow-hidden bg-[#06060c] text-white">
         <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,rgba(135,67,247,0.3),transparent_55%),radial-gradient(ellipse_at_bottom_left,rgba(60,165,222,0.22),transparent_50%)]" />
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 opacity-70">
           <StarMap />
@@ -347,7 +350,7 @@ export default function HomePage() {
       </section>
 
       {/* Booking CTA */}
-      <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
+      <section id="contact" className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
         <div className="rounded-3xl border border-purple-200 bg-gradient-to-br from-blue-50 to-purple-50 p-8 sm:p-14">
           <h2 className="font-display max-w-3xl text-4xl font-semibold leading-tight sm:text-5xl">What is the most expensive bottleneck in your business?</h2>
           <p className="mt-5 max-w-2xl text-lg leading-relaxed text-[var(--h-muted)]">
@@ -359,6 +362,11 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* The slogan, typed out. On phones it ends above the bottom bar, where the logo lands. */}
+      <section className="relative isolate overflow-hidden bg-[#06060c] px-4 pb-52 pt-24 text-center text-white sm:px-6 md:py-36">
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_bottom,rgba(135,67,247,0.35),transparent_60%)]" />
+        <Slogan />
+      </section>
     </main>
   );
 }
