@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BOOKING_HOSTS } from "@/lib/booking";
-import { consultingPlans, formatMoCoin } from "@/lib/consultingPlans";
+import { consultingPlans } from "@/lib/consultingPlans";
+import MoCoinAmount, { CurrencyPicker, MoCoinRateNote } from "../components/MoCoinAmount";
 import { CAPABILITIES, PROCESS, SERVICE_FAQS } from "@/lib/services";
 
 // Services & plans: everything you can hire Mo for, on one page. Absorbs the
@@ -11,7 +12,7 @@ import { CAPABILITIES, PROCESS, SERVICE_FAQS } from "@/lib/services";
 export const metadata: Metadata = {
   title: "Services & Plans",
   description:
-    "Technical consulting for small businesses: roadmaps, automation, custom software, cybersecurity, digital marketing and blockchain, as fixed-scope plans or single sessions.",
+    "Technical consulting for small businesses: roadmaps, automation, custom software, cybersecurity and quantum readiness, smart contracts and digital marketing, as fixed-scope plans or single sessions.",
   alternates: { canonical: "/plans" },
   openGraph: {
     title: "Services & Plans | Mo",
@@ -21,7 +22,6 @@ export const metadata: Metadata = {
 };
 
 const sessions = BOOKING_HOSTS.mo.services;
-const usd = (amount: number) => (amount === 0 ? "Free" : `US$${amount.toLocaleString("en-US")}`);
 
 export default function PlansPage() {
   const schema = {
@@ -44,16 +44,13 @@ export default function PlansPage() {
               "@type": "Offer",
               name: plan.name,
               description: plan.summary,
-              price: plan.usd,
-              priceCurrency: "USD",
               url: `https://modevz.ca/plans#${plan.slug}`,
             })),
             ...sessions.map((session) => ({
               "@type": "Offer",
               name: `${session.name} (${session.minutes} min)`,
               description: session.description,
-              price: session.priceUsd,
-              priceCurrency: "USD",
+              ...(session.mocoin ? {} : { price: 0, priceCurrency: "USD" }),
               url: "https://modevz.ca/book",
             })),
           ],
@@ -107,11 +104,16 @@ export default function PlansPage() {
         <p className="font-mono text-sm uppercase tracking-[0.2em] text-blue-300">What we do</p>
         <h2 className="mt-4 max-w-3xl text-3xl font-bold sm:text-5xl">Start with the business outcome.</h2>
         <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {CAPABILITIES.map(([title, description], index) => (
-            <article key={title} className="rounded-2xl border border-zinc-800 bg-zinc-950 p-7">
+          {CAPABILITIES.map(({ id, title, description, link }, index) => (
+            <article key={id} id={id} className="scroll-mt-28 rounded-2xl border border-zinc-800 bg-zinc-950 p-7">
               <p className="bg-mo-gradient bg-clip-text font-mono text-sm font-semibold text-transparent">0{index + 1}</p>
               <h3 className="mt-4 text-2xl font-bold">{title}</h3>
               <p className="mt-3 font-mono leading-7 text-zinc-400">{description}</p>
+              {link && (
+                <Link href={link.href} className="mt-3 inline-block py-2 text-blue-300 underline underline-offset-4">
+                  {link.label}
+                </Link>
+              )}
             </article>
           ))}
         </div>
@@ -121,7 +123,8 @@ export default function PlansPage() {
       <section id="plans" className="mx-auto mt-24 max-w-6xl scroll-mt-28">
         <p className="font-mono text-sm uppercase tracking-[0.2em] text-blue-300">Fixed-scope plans</p>
         <h2 className="mt-4 max-w-3xl text-3xl font-bold sm:text-5xl">Choose the level of change your business needs now.</h2>
-        <div className="mt-10 grid gap-6 lg:grid-cols-3">
+        <CurrencyPicker className="mt-6" />
+        <div className="mt-6 grid gap-6 lg:grid-cols-3">
           {consultingPlans.map((plan, index) => (
             <article
               key={plan.slug}
@@ -134,11 +137,16 @@ export default function PlansPage() {
                   {index === 1 && <span className="ml-2 rounded-full bg-purple-500/20 px-2 py-0.5 text-[11px] text-purple-200">Most popular</span>}
                 </p>
                 <h3 className="mt-3 text-3xl font-bold">{plan.name}</h3>
-                <p className="mt-5 text-4xl font-bold">
-                  {formatMoCoin(plan.mocoin)} <span className="text-lg text-zinc-400">MoCoin</span>
-                </p>
-                <p className="mt-2 font-mono text-sm text-zinc-500">US${plan.usd.toLocaleString()} checkout reference</p>
-                <p className="mt-6 flex-1 font-mono leading-7 text-zinc-300">{plan.summary}</p>
+                <MoCoinAmount mocoin={plan.mocoin} size="plan" />
+                <p className="mt-6 font-mono leading-7 text-zinc-300">{plan.summary}</p>
+                <ul className="mt-5 flex-1 space-y-3 text-zinc-300">
+                  {plan.includes.map((item) => (
+                    <li key={item} className="flex gap-3 leading-6">
+                      <span aria-hidden="true" className="mt-2 h-2 w-2 shrink-0 rounded-full bg-mo-gradient" />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
                 <Link href="/book" className="mt-8 rounded-full bg-white px-6 py-4 text-center font-bold text-black transition hover:bg-blue-200">
                   Start with a free call
                 </Link>
@@ -146,8 +154,9 @@ export default function PlansPage() {
             </article>
           ))}
         </div>
-        <p className="mt-6 font-mono text-sm leading-6 text-zinc-500">
-          One MoCoin pricing unit equals US$1. Checkout charges fiat currency and may show a localized amount based on your location; it does not transfer cryptocurrency.
+        <MoCoinRateNote className="mt-6 font-mono text-zinc-400" />
+        <p className="mt-2 font-mono text-sm leading-6 text-zinc-400">
+          Prices are set in MoCoin and converted at its live price, so the amount in your currency changes with it. Checkout charges that amount at the time you pay; no MoCoin is transferred.
         </p>
       </section>
 
@@ -166,7 +175,7 @@ export default function PlansPage() {
                 </span>
                 <span className="flex shrink-0 items-center gap-4 font-mono text-sm">
                   <span className="text-zinc-500">{session.minutes} min</span>
-                  <span className="text-lg font-bold text-white">{usd(session.priceUsd)}</span>
+                  <span className="text-lg text-white"><MoCoinAmount mocoin={session.mocoin} /></span>
                   <span aria-hidden="true" className="text-zinc-500 transition-transform group-hover:translate-x-1">→</span>
                 </span>
               </Link>

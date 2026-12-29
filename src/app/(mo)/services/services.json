@@ -71,10 +71,11 @@
       {
         "service": "Software & Digital Solutions",
         "features": [
-          "Software Development (Web, Mobile, AI)",
+          "Software Development (Web, Mobile, AI, Smart Contracts)",
           "Cloud Solutions (MoOS – Small Business Cloud)",
           "CRM & Business Automation",
-          "Cybersecurity & Data Protection",
+          "Cybersecurity & Quantum Readiness",
+          "Digital Identity (Ank)",
           "Digital Workspace Solutions"
         ]
       },

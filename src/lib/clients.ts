@@ -2,7 +2,7 @@ import type { Session } from "next-auth";
 import clientsData from "@/data/clients.json";
 import treasuryConfig from "@/data/treasuryConfig.json";
 import { isTreasuryManagerSession } from "@/lib/treasury/access";
-import { getPoolReserves } from "@/lib/treasury/raydium";
+import { getMoCoinPrice } from "@/lib/mocoinPrice";
 import { discoverPools } from "@/lib/treasury/pools";
 import { getAllTokenBalances, getSolBalance } from "@/lib/treasury/solana";
 import type { BaseCurrency } from "@/lib/treasury/types";
@@ -130,12 +130,10 @@ async function getTokenQuotes(mints: string[]): Promise<Record<string, TokenQuot
   return Object.fromEntries(Object.entries(quotes).map(([mint, { priceUsd, symbol }]) => [mint, { priceUsd, symbol }]));
 }
 
-// MoCoin is priced from the same Raydium pool the Strategic Reserve uses, so
-// the two pages agree.
+// MoCoin's live pool price, the same as on the MoCoin page.
 async function getMoCoinPriceUsd(): Promise<number | null> {
   try {
-    const { moCoinPriceUsd } = await getPoolReserves(treasuryConfig.mocoin.poolAddress);
-    return moCoinPriceUsd > 0 ? moCoinPriceUsd : null;
+    return (await getMoCoinPrice()).priceUsd;
   } catch (error: any) {
     console.error("MoCoin pool price error:", error.message);
     return null;

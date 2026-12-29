@@ -6,6 +6,7 @@ import treasuryConfig from '@/data/treasuryConfig.json';
 import { localNews, newsByAsset, substackNews, type NewsItem } from '@/lib/assetNews';
 import { pinnedPosts, type SubstackPost } from '@/lib/substack';
 import { RAYDIUM_SWAP_URL } from '@/lib/mocoinSeo';
+import { useMoCoinPrice, withLivePrice } from '@/lib/mocoinLive';
 import { isHolder, shortAddress, signOutOfMo, useMoSession, type MoSessionInfo } from '../../components/moId';
 import AnkSignInLink from '../../components/AnkSignInLink';
 import ReservePerps from './ReservePerps';
@@ -969,7 +970,8 @@ export default function StrategicReserve() {
   const formatCompact = useMemo(() => formatCompactFor(currency), [currency]);
 
   // MoCoin's own market data, in the display currency.
-  const mocoin = viewData?.MOCOIN && !viewData.MOCOIN.error ? viewData.MOCOIN : null;
+  const { price: livePrice } = useMoCoinPrice();
+  const mocoin = viewData?.MOCOIN && !viewData.MOCOIN.error ? withLivePrice(viewData.MOCOIN, livePrice) : null;
   const mocoinMarket = mocoin?.market ?? null;
   const mocoinPrice = mocoin ? mocoin.c || mocoin.price || 0 : 0;
   const backingPercent = mocoinMarket?.marketCap ? (totalValue / mocoinMarket.marketCap) * 100 : null;
@@ -1261,7 +1263,7 @@ export default function StrategicReserve() {
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src="/mo.svg" alt="" className="h-9 w-9 shrink-0 rounded-full border border-[var(--sr-line)] bg-white p-1" />
                     ),
-                    title: 'MOCOIN',
+                    title: 'MoCoin',
                     subtitle: mocoinMarket?.marketCap != null ? formatCompact(mocoinMarket.marketCap) : 'MoCoin',
                     price: mocoin ? formatPrice(mocoinPrice) : '—',
                     change: mocoin ? mocoin[changeKey] || 0 : null,
@@ -1276,9 +1278,9 @@ export default function StrategicReserve() {
                             ['Fully diluted', mocoinMarket?.fullyDilutedValue != null ? formatCompact(mocoinMarket.fullyDilutedValue) : '—'],
                             ['Volume (24h)', mocoinMarket?.volume24h != null ? formatCompact(mocoinMarket.volume24h) : '—'],
                             ['Liquidity', mocoinMarket?.liquidity != null ? formatCompact(mocoinMarket.liquidity) : '—'],
-                            ['Circulating supply', mocoinMarket?.circulatingSupply != null ? `${formatCount(mocoinMarket.circulatingSupply)} MOCOIN` : '—'],
-                            ['Total supply', mocoinMarket?.totalSupply != null ? `${formatCount(mocoinMarket.totalSupply)} MOCOIN` : '—'],
-                            ['Reserve per MOCOIN', mocoinMarket?.circulatingSupply ? formatPrice(totalValue / mocoinMarket.circulatingSupply) : '—'],
+                            ['Circulating supply', mocoinMarket?.circulatingSupply != null ? `${formatCount(mocoinMarket.circulatingSupply)} MoCoin` : '—'],
+                            ['Total supply', mocoinMarket?.totalSupply != null ? `${formatCount(mocoinMarket.totalSupply)} MoCoin` : '—'],
+                            ['Reserve per MoCoin', mocoinMarket?.circulatingSupply ? formatPrice(totalValue / mocoinMarket.circulatingSupply) : '—'],
                             ['Reserve backing', backingPercent != null ? `${backingPercent.toFixed(1)}% of market cap` : '—'],
                           ].map(([label, value]) => (
                             <div key={label}>
@@ -1288,7 +1290,7 @@ export default function StrategicReserve() {
                           ))}
                         </dl>
                         <p className="mt-3 text-xs text-[var(--sr-muted)]">
-                          Circulating supply excludes MoCoin held by the treasury. Market data from DexScreener and GeckoTerminal.
+                          Circulating supply excludes MoCoin held by the treasury. Price and liquidity live from the MoCoin/SOL pool on Solana; volume from DexScreener, history from GeckoTerminal.
                         </p>
                         {newsPreview('MoCoin')}
                       </div>
@@ -1458,7 +1460,7 @@ export default function StrategicReserve() {
                           onClick={() => openAsset(symbol)}
                           className="rounded-full bg-[var(--sr-line)] px-3 py-1 text-xs font-semibold text-[var(--sr-ink)]"
                         >
-                          {symbol === 'MoCoin' ? 'MOCOIN' : symbol}
+                          {symbol}
                         </button>
                       ))}
                     </div>

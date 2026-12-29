@@ -1,5 +1,7 @@
 'use client';
 
+import { useMoCoinPrice, withLivePrice } from '@/lib/mocoinLive';
+import LivePriceNote from '../components/LivePriceNote';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { CHAIN_LABELS, isHolder, shortAddress, signOutOfMo, useMoSession, type WalletChain } from '../components/moId';
@@ -69,13 +71,13 @@ const compactUsd = (value: number | null | undefined) =>
 
 const priceUsd = (value: number | null | undefined) => {
   if (value == null || !Number.isFinite(value)) return '—';
-  const digits = value >= 1 ? 2 : Math.min(10, Math.max(4, 2 - Math.floor(Math.log10(value)) + 2));
+  const digits = value >= 1 ? 2 : Math.min(10, Math.max(4, 3 - Math.floor(Math.log10(value))));
   return `$${value.toLocaleString('en-US', { maximumFractionDigits: digits })}`;
 };
 
 export function MoCoinStats() {
-  const [market, setMarket] = useState<Market | null>(null);
-  const [change, setChange] = useState<number | null>(null);
+  const [quote, setQuote] = useState<{ market: Market; change1d?: number } | null>(null);
+  const { price: livePrice, live } = useMoCoinPrice();
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -85,14 +87,18 @@ export function MoCoinStats() {
       .then((data) => {
         if (cancelled) return;
         if (!data?.MOCOIN?.market) throw new Error();
-        setMarket(data.MOCOIN.market);
-        setChange(typeof data.MOCOIN.change1d === 'number' ? data.MOCOIN.change1d : null);
+        setQuote(data.MOCOIN);
       })
       .catch(() => !cancelled && setFailed(true));
     return () => {
       cancelled = true;
     };
   }, []);
+
+  // The pool's live price on top of the slower figures; on its own if those fail.
+  const current = quote && withLivePrice(quote, livePrice);
+  const market: Partial<Market> | null = current?.market ?? (livePrice && { priceUsd: livePrice.priceUsd, liquidity: livePrice.liquidityUsd });
+  const change = current?.change1d ?? null;
 
   const stats = [
     { label: 'MoCoin price', value: priceUsd(market?.priceUsd) },
@@ -107,7 +113,7 @@ export function MoCoinStats() {
         {stats.map((stat) => (
           <div key={stat.label}>
             <dt className="text-sm text-white/60">{stat.label}</dt>
-            <dd className="font-display mt-1 text-3xl font-semibold tabular-nums sm:text-4xl">{market || failed ? stat.value : '…'}</dd>
+            <dd className="font-display mt-1 text-2xl font-semibold tabular-nums min-[400px]:text-3xl sm:text-4xl">{stat.value !== '—' || quote || failed ? stat.value : '…'}</dd>
           </div>
         ))}
       </dl>
@@ -116,7 +122,8 @@ export function MoCoinStats() {
           {change >= 0 ? '▲' : '▼'} {Math.abs(change).toFixed(2)}% in the last 24 hours
         </p>
       )}
-      {failed && <p className="mt-4 text-sm text-white/60">Live figures are unavailable right now.</p>}
+      <LivePriceNote price={livePrice} live={live} className="mt-3 text-white/60" />
+      {failed && !livePrice && <p className="mt-4 text-sm text-white/60">Live figures are unavailable right now.</p>}
       <div className="mt-8 flex flex-wrap gap-3">
         <Link href="/vestmentz/mocoin" className="rounded-full bg-white px-6 py-3 text-sm font-semibold text-[var(--h-ink)] transition-opacity hover:opacity-85">
           About MoCoin

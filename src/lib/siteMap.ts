@@ -61,7 +61,7 @@ export const SITE_PAGES: SitePage[] = [
 
   // MoOS
   { route: "moos", name: "MoOS", url: `${SITE_URL}/#mo`, listed: false },
-  { route: "moos/domin8AI", name: "Domin8 AI", url: "https://domin8ai.modevz.ca", description: "AI security monitoring", ecosystem: true },
+  { route: "moos/domin8AI", name: "Domin8 AI", url: "https://domin8ai.modevz.ca", description: "Security for small businesses, with a quantum check in Ank", ecosystem: true },
   { route: "moos/domin8AI/demo", name: "Demo", url: "https://domin8ai.modevz.ca/demo", listed: false },
   { route: "moos/domin8AI/signin", name: "Sign in", url: "https://domin8ai.modevz.ca/signin", listed: false },
 

@@ -17,10 +17,10 @@ export const MO_APPS: MoApp[] = [
     isActive: true,
     category: "ecosystem",
   },
-  { name: "Ank", description: "The digital business account for Canadian small businesses, in early access.", link: "https://ank.modevz.ca", isActive: true, category: "ecosystem" },
+  { name: "Ank", description: "Multichain digital identity for small business owners. Business accounts in early access.", link: "https://ank.modevz.ca", isActive: true, category: "ecosystem" },
   { name: "Metaparlour", description: "Wellness platform.", link: "https://metaparlour.io", isActive: true, category: "ecosystem" },
   { name: "Blot", description: "Entertainment for the community: poker and other games with tournaments and rewards, live streams and BLOT Radio, members-only content for BLOT holders, and events.", link: "https://blot.modevz.ca", isActive: true, category: "ecosystem" },
   { name: "Xavier Academy", description: "Hands-on tech training.", link: "https://xavieracademy.modevz.ca", isActive: true, category: "ecosystem" },
-  { name: "Domin8 AI", description: "AI security monitoring.", link: "https://domin8ai.modevz.ca", isActive: true, category: "ecosystem" },
+  { name: "Domin8 AI", description: "Security for small businesses, with a quantum check in Ank.", link: "https://domin8ai.modevz.ca", isActive: true, category: "ecosystem" },
   { name: "6Cylndr", description: "Coming soon to the ecosystem.", link: "https://6cylndr.com", isActive: true, category: "launchpad" },
 ];

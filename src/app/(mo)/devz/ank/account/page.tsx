@@ -6,6 +6,7 @@ import { SESSION_COOKIE, readSession } from "@/lib/ankAuth";
 import { readSession as readMoSession } from "@/lib/moAuth";
 import { WalletSignInButton, type WalletChain } from "../../../components/moId";
 import AnkLogo from "../AnkLogo";
+import { WalletReports } from "../QuantumCheck";
 import SignOutButton from "./SignOutButton";
 
 export const dynamic = "force-dynamic";
@@ -40,6 +41,7 @@ export default async function AnkAccountPage() {
     { chain: "btc" as const, address: mo.btc },
   ].filter((entry): entry is { chain: WalletChain; address: string } => Boolean(entry.address));
   const email = account?.email ?? mo.e;
+  const addresses = Array.from(new Set([...(wallet ? [wallet] : []), ...linked.map(({ address }) => address)]));
 
   if (!account) {
     return (
@@ -79,6 +81,7 @@ export default async function AnkAccountPage() {
             <div className="mt-6">
               <WalletSignInButton chains={ALL_CHAINS} reloadOnSuccess label="Link another wallet" className="font-semibold text-emerald-300 hover:text-emerald-200" errorClassName="mt-2 text-sm text-red-300" />
             </div>
+            <WalletReports addresses={addresses} />
             <div className="mt-8 rounded-2xl border border-emerald-400/20 bg-emerald-400/5 p-5 text-sm text-gray-300 leading-relaxed">
               No Ank business account is linked to this sign-in. Ank is in early access: enter your business email on the{" "}
               <a href="/signin" className="font-semibold text-emerald-300 hover:text-emerald-200">sign-in page</a> and we&apos;ll add you to the launch list.
@@ -152,6 +155,7 @@ export default async function AnkAccountPage() {
             <WalletSignInButton chains={ALL_CHAINS} reloadOnSuccess label="Link another wallet" className="text-sm font-semibold text-emerald-300 hover:text-emerald-200" errorClassName="mt-2 text-sm text-red-300" />
           </div>
 
+          <WalletReports addresses={addresses} />
           <div className="mt-8 rounded-2xl border border-emerald-400/20 bg-emerald-400/5 p-5 text-sm text-gray-300 leading-relaxed">
             Ank is in early access. Payments, cards and invoicing will appear here when accounts open.
           </div>

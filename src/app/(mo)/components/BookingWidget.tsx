@@ -2,9 +2,12 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { StripeEmbeddedCheckout } from '@stripe/stripe-js';
-import { MEETING_FORMAT, formatUsd, getHost } from '@/lib/booking';
+import { MEETING_FORMAT, getHost } from '@/lib/booking';
+import { formatMoCoin } from '@/lib/servicePrice';
+import { useCurrency } from './useCurrency';
 import { getStripeJs } from '@/lib/stripeClient';
 import { BitcoinPayment, MethodPicker, PayPalButtons, usePaymentMethods, type BitcoinQuote, type PaymentMethod } from './payments';
+import MoCoinAmount, { useServiceMoney } from './MoCoinAmount';
 
 // The site's own booking (replacing Setmore): pick a meeting type, a day and
 // a time (shown in the visitor's time zone, from /api/booking/availability),
@@ -36,7 +39,12 @@ export default function BookingWidget({ host: hostKey = 'mo', onDone }: { host?:
   const [error, setError] = useState<string | null>(null);
   const [meetLink, setMeetLink] = useState<string | null>(null);
   const methods = usePaymentMethods();
+  const money = useServiceMoney();
   const [payMethod, setPayMethod] = useState<PaymentMethod>('card');
+  // What this payment method charges: cards take the visitor's currency (US
+  // dollars for someone browsing in bitcoin), PayPal US dollars, Bitcoin BTC.
+  const [currency] = useCurrency();
+  const charge = money(service.mocoin, payMethod === 'bitcoin' ? 'BTC' : payMethod === 'paypal' || currency === 'BTC' ? 'USD' : currency);
   const [quote, setQuote] = useState<BitcoinQuote | null>(null);
   const bookingIdRef = useRef<string | null>(null);
   const detailsValid = details.name.trim().length > 0 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(details.email.trim());
@@ -114,14 +122,14 @@ export default function BookingWidget({ host: hostKey = 'mo', onDone }: { host?:
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     // PayPal pays through its own buttons, never the form.
-    if (service.priceUsd > 0 && payMethod === 'paypal') return;
+    if (service.mocoin > 0 && payMethod === 'paypal') return;
     setBusy(true);
     setError(null);
     try {
       const response = await fetch('/api/booking', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ host: host.key, service: service.key, start, ...details, payment: payMethod }),
+        body: JSON.stringify({ host: host.key, service: service.key, start, ...details, payment: payMethod, currency: charge?.currency, expected: charge?.amount }),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
@@ -168,9 +176,9 @@ export default function BookingWidget({ host: hostKey = 'mo', onDone }: { host?:
     <div ref={rootRef} className="min-w-0 max-w-full scroll-mt-28 text-left text-white">
       {/* Summary of what's chosen so far */}
       {step !== 'service' && step !== 'done' && step !== 'bitcoin' && (
-        <button type="button" onClick={() => setStep('service')} className="mb-5 flex w-full items-center justify-between rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm">
+        <button type="button" onClick={() => setStep('service')} className="mb-5 flex w-full items-center justify-between gap-3 rounded-xl text-left border border-white/10 bg-white/[0.04] px-4 py-3 text-sm">
           <span>
-            <span className="font-semibold">{service.name}</span> · {service.minutes} min · {formatUsd(service.priceUsd)}
+            <span className="font-semibold">{service.name}</span> · {service.minutes} min · <MoCoinAmount mocoin={service.mocoin} size="inline" />
             {start && step !== 'time' && <span className="block text-white/70">{whenLabel(start)}</span>}
           </span>
           <span className="text-[#9db0ff]">Change</span>
@@ -199,7 +207,7 @@ export default function BookingWidget({ host: hostKey = 'mo', onDone }: { host?:
                   <span className="mt-1 block text-sm text-white/65">{entry.description}</span>
                 </span>
                 <span className="shrink-0 text-right text-sm">
-                  <span className="block font-semibold">{formatUsd(entry.priceUsd)}</span>
+                  <MoCoinAmount mocoin={entry.mocoin} />
                   <span className="text-white/60">{entry.minutes} min</span>
                 </span>
               </button>
@@ -311,14 +319,14 @@ export default function BookingWidget({ host: hostKey = 'mo', onDone }: { host?:
             <label htmlFor="bk-notes" className="mb-1.5 block text-sm font-semibold">What would you like to cover?</label>
             <textarea id="bk-notes" rows={3} maxLength={1000} value={details.notes} onChange={(e) => setDetails({ ...details, notes: e.target.value })} className={field} />
           </div>
-          {service.priceUsd > 0 && methods && (
+          {service.mocoin > 0 && methods && (
             <div className="space-y-2">
-              <p className="text-sm font-semibold">Pay {formatUsd(service.priceUsd)} with</p>
+              <p className="text-sm font-semibold">Pay {formatMoCoin(service.mocoin)}{charge && ` (${charge.text})`} with</p>
               <MethodPicker methods={methods} value={payMethod} onChange={(method) => { setPayMethod(method); setError(null); }} />
             </div>
           )}
           {error && <p role="alert" className="text-sm text-[#ffb4a2]">{error}</p>}
-          {service.priceUsd > 0 && payMethod === 'paypal' && methods?.paypal ? (
+          {service.mocoin > 0 && payMethod === 'paypal' && methods?.paypal ? (
             detailsValid ? (
               <PayPalButtons
                 kind="order"
@@ -328,7 +336,7 @@ export default function BookingWidget({ host: hostKey = 'mo', onDone }: { host?:
                   const response = await fetch('/api/booking', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ host: host.key, service: service.key, start, ...details, payment: 'paypal' }),
+                    body: JSON.stringify({ host: host.key, service: service.key, start, ...details, payment: 'paypal', currency: charge?.currency, expected: charge?.amount }),
                   });
                   const data = await response.json().catch(() => ({}));
                   if (!response.ok || !data.orderId) {
@@ -362,11 +370,11 @@ export default function BookingWidget({ host: hostKey = 'mo', onDone }: { host?:
             <button type="submit" disabled={busy} className={primary}>
               {busy
                 ? 'Booking…'
-                : !service.priceUsd
+                : !service.mocoin
                   ? 'Confirm booking'
                   : payMethod === 'bitcoin'
                     ? 'Get the Bitcoin amount'
-                    : `Continue to payment · ${formatUsd(service.priceUsd)}`}
+                    : `Continue to payment${charge ? ` · ${charge.text}` : ''}`}
             </button>
           )}
           <button type="button" onClick={() => setStep('time')} className="w-full text-sm text-white/70 hover:text-white">
