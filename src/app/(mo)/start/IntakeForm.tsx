@@ -4,7 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   BUDGET_OPTIONS,
+  EMAIL_PATTERN,
   GOAL_OPTIONS,
+  INTAKE_FAILED,
   TIMELINE_OPTIONS,
   getRecommendation,
   type Budget,
@@ -20,17 +22,19 @@ export default function IntakeForm() {
   const [step, setStep] = useState<Step>(1);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [emailed, setEmailed] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [emailTouched, setEmailTouched] = useState(false);
   const [company, setCompany] = useState("");
   const [phone, setPhone] = useState("");
   const [goal, setGoal] = useState<Goal | null>(null);
   const [budget, setBudget] = useState<Budget | null>(null);
   const [timeline, setTimeline] = useState<Timeline | null>(null);
 
-  const canContinueFromContact = name.trim().length > 0 && email.trim().length > 0;
+  const canContinueFromContact = name.trim().length > 0 && EMAIL_PATTERN.test(email.trim());
   const canSubmit = goal !== null && budget !== null && timeline !== null;
 
   const handleSubmit = async () => {
@@ -43,10 +47,15 @@ export default function IntakeForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, email, company, phone, goal, budget, timeline }),
       });
-      if (!res.ok) throw new Error("Something went wrong. Please try again.");
+      const result = await res.json().catch(() => null);
+      if (!res.ok || !result?.success) {
+        setErrorMsg(result?.error || INTAKE_FAILED);
+        return;
+      }
+      setEmailed(Boolean(result.emailed));
       setSubmitted(true);
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Something went wrong.");
+    } catch {
+      setErrorMsg(INTAKE_FAILED);
     } finally {
       setSubmitting(false);
     }
@@ -82,7 +91,7 @@ export default function IntakeForm() {
           <Link href={recommendation.href} className="rounded-full bg-white px-6 py-4 text-center font-bold text-black hover:bg-blue-200">View this service</Link>
           <a href={bookingUrl} target="_blank" rel="noopener noreferrer" className="rounded-full border border-zinc-700 px-6 py-4 text-center font-bold text-zinc-200 hover:border-zinc-500">Book a call instead</a>
         </div>
-        <p className="mt-6 font-mono text-sm text-zinc-500">We've also emailed this recommendation to {email}.</p>
+        {emailed && <p className="mt-6 font-mono text-sm text-zinc-400">We've also emailed this recommendation to {email}.</p>}
       </div>
     );
   }
@@ -108,11 +117,15 @@ export default function IntakeForm() {
             />
             <input
               type="email"
+              onBlur={() => setEmailTouched(true)}
               placeholder="Email"
+              aria-label="Email"
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full rounded-xl border border-zinc-700 bg-black px-4 py-3 font-mono text-white placeholder:text-zinc-600"
             />
+            {emailTouched && email.trim() && !EMAIL_PATTERN.test(email.trim()) && <p role="alert" className="font-mono text-sm text-red-400">Please check your email address.</p>}
             <input
               type="text"
               placeholder="Company (optional)"
@@ -181,7 +194,7 @@ export default function IntakeForm() {
               ))}
             </div>
           </div>
-          {errorMsg && <p className="mt-4 font-mono text-sm text-red-400">{errorMsg}</p>}
+          {errorMsg && <p role="alert" className="mt-4 font-mono text-sm text-red-400">{errorMsg}</p>}
           <div className="mt-8 flex gap-4">
             <button onClick={() => setStep(2)} className="rounded-full border border-zinc-700 px-6 py-4 font-bold text-zinc-300 hover:border-zinc-500">Back</button>
             <button disabled={!canSubmit || submitting} onClick={handleSubmit} className="flex-1 rounded-full bg-blue-500 px-6 py-4 font-bold text-white hover:bg-blue-400 disabled:cursor-not-allowed disabled:opacity-40">
