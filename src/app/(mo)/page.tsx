@@ -1,3 +1,5 @@
+import { projectId } from "@/lib/goToProject";
+import { hasHandoff } from "@/lib/moStars";
 import type { Metadata } from "next";
 import Link from "next/link";
 import articlesData from "./feed/articles.json";
@@ -254,7 +256,7 @@ export default function HomePage() {
           </div>
           <div className="mt-5 grid gap-4 md:grid-cols-3">
             {MO_BRANCHES.map((branch) => (
-              <div key={branch.title} data-branch={branch.title} className="flex flex-col rounded-3xl border border-[var(--h-line)] bg-[var(--h-soft)] p-7">
+              <div key={branch.title} id={projectId(branch.title)} data-branch={branch.title} className="flex scroll-mt-28 flex-col rounded-3xl border border-[var(--h-line)] bg-[var(--h-soft)] p-7">
                 <Link href={branch.link} className="font-display text-xl font-semibold hover:text-[var(--h-accent)]">
                   {branch.title}
                 </Link>
@@ -287,8 +289,8 @@ export default function HomePage() {
               <h3 className="font-display text-2xl font-semibold">Everything we build, in one place</h3>
               <ul className="mt-6 divide-y divide-[var(--h-line)] border-y border-[var(--h-line)]">
                 {ecosystem.map((app) => (
-                  <li key={app.name}>
-                    <a href={app.link} className="group flex items-center justify-between gap-6 py-5">
+                  <li key={app.name} id={projectId(app.name)} className="scroll-mt-28">
+                    <a href={app.link} data-star-handoff={hasHandoff(app.name) ? "" : undefined} className="group flex items-center justify-between gap-6 py-5">
                       <span>
                         <span className="font-display block text-xl font-semibold group-hover:text-[var(--h-accent)]">{app.name}</span>
                         <span className="mt-1 block text-sm leading-relaxed text-[var(--h-muted)]">{app.description}</span>
@@ -305,7 +307,7 @@ export default function HomePage() {
                   <Label>On the launchpad</Label>
                   <div className="mt-3 flex flex-wrap gap-2">
                     {launchpad.map((app) => (
-                      <a key={app.name} href={app.link} className="rounded-full border border-[var(--h-line)] px-4 py-2 text-sm font-semibold hover:border-purple-400">
+                      <a key={app.name} id={projectId(app.name)} href={app.link} className="scroll-mt-28 rounded-full border border-[var(--h-line)] px-4 py-2 text-sm font-semibold hover:border-purple-400">
                         {app.name}
                       </a>
                     ))}

@@ -1,7 +1,9 @@
 // The Mo ecosystem's ten main projects, each on one star of the constellation
 // in the Mo logo. They appear in the sky tracker (_home/SkyTracker.tsx), at the
-// real stars' places or brought in front of the visitor, and those with a
-// handoff are also links in the logo on the home page (_home/LogoJourney.tsx).
+// real stars' places or brought in front of the visitor, and in the logo on the
+// home page (_home/LogoJourney.tsx). Tapping one scrolls to the project in the
+// home page's ecosystem section, so its name must match the one there
+// (moosApps.ts, or a branch of Mo).
 //
 // star is an index into LOGO_STARS (components/moConstellation.tsx).
 // handoff: the site opens on the same night sky and lands the star in its own
@@ -18,12 +20,12 @@ export const STAR_PROJECTS: StarProject[] = [
   { star: 6, name: "6Cylndr", about: "Coming soon to the ecosystem", url: "https://6cylndr.com/" },
   { star: 3, name: "Xavier Academy", about: "Hands-on tech training", url: "https://xavieracademy.modevz.ca/" },
   { star: 4, name: "Domin8 AI", about: "AI security monitoring", url: "https://domin8ai.modevz.ca/" },
-  // Placeholders until the last two projects are chosen.
+  // Two of Mo's branches, until the last two projects are chosen.
   { star: 1, name: "MoDevz", about: "Custom software, automation and cybersecurity", url: "https://modevz.ca/devz" },
   { star: 0, name: "MoConsultantz", about: "Business strategy with hands-on implementation", url: "https://modevz.ca/consultantz" },
 ];
 
-export const LOGO_PROJECTS = STAR_PROJECTS.filter((project) => project.handoff);
+export const hasHandoff = (name: string) => STAR_PROJECTS.some((project) => project.name === name && project.handoff);
 
 // The real stars behind LOGO_STARS, in the same order: right ascension and
 // declination in degrees, J2000.

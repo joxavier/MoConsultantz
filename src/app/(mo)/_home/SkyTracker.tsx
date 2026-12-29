@@ -5,12 +5,13 @@ import * as Astronomy from "astronomy-engine";
 import geomagnetism from "geomagnetism";
 import { altitudeOf, azimuthOf, compass, equatorial, type Vec } from "@/lib/sky";
 import { blendBasis, compassOffset, deviceBasis, dot, levelBasis, wrapAngle, type Basis } from "@/lib/deviceSky";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { LOGO_LINES, LOGO_STARS } from "../components/moConstellation";
 import { REAL_STARS, STAR_PROJECTS, type StarProject } from "@/lib/moStars";
 import { departByStar, reducedMotion } from "@/lib/starHandoff";
 import { makeSeeThrough } from "@/lib/seeThrough";
 import { countSky } from "@/lib/skyEvents";
+import { goToProject, projectId } from "@/lib/goToProject";
 import { exactPlace, findPlace, loadSky, usePlace, type Sky } from "./skyData";
 import { SkyPhotoCard, takeSkyPhoto } from "./SkyPhoto";
 
@@ -165,6 +166,7 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
   });
   const [photo, setPhoto] = useState<File | null>(null);
   const path = usePathname();
+  const router = useRouter();
   const clock = realTime + shift;
   const overlay = overSite && stage === "running";
 
@@ -754,7 +756,28 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
     }
     setTargetId(best);
     const picked = PROJECTS.find((item) => item.id === best);
-    if (picked) countSky("sky_project", picked.name);
+    if (!picked) return;
+    countSky("sky_project", picked.name);
+    showOnSite(picked.name);
+  };
+
+  // Brings the site forward and scrolls to a project in the ecosystem section.
+  const showOnSite = async (name: string) => {
+    setOverSite(true);
+    setTargetId(null); // Its card would cover the project's place on the page.
+    setMix((now) => Math.min(now, 50)); // Faded out, there would be nothing to see.
+    await wait(60); // The page can scroll again once the sky is behind it.
+    if (!openRef.current || goToProject(name)) return;
+    // On another page: go home first. Subdomains have a home page of their own.
+    if (/\.modevz\.(ca|com)$/.test(window.location.hostname)) return window.location.assign(`https://modevz.ca/#${projectId(name)}`);
+    router.push("/");
+    for (let i = 0; i < 80 && openRef.current; i++) {
+      await wait(100);
+      if (!document.getElementById(projectId(name))) continue;
+      await wait(350); // Let the page settle at its top.
+      goToProject(name);
+      return;
+    }
   };
   // Over the site, the page is on top: taps and sideways drags that aren't on
   // something of the site's own reach the sky; up and down still scrolls.
