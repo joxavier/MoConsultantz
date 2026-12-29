@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { ACCREDITATION, INVESTMENT_RANGES, INVESTOR_INBOX, PAYMENT_METHODS } from '@/lib/domin8Investor';
 import { 
   Shield, 
   TrendingUp, 
@@ -56,6 +57,8 @@ const Domin8AIInvestorPage: React.FC = () => {
   });
 
   const [showForm, setShowForm] = useState<boolean>(false);
+  const [status, setStatus] = useState<'idle' | 'sending' | 'sent'>('idle');
+  const [error, setError] = useState('');
 
   const investmentTiers: InvestmentTier[] = [
   {
@@ -133,29 +136,28 @@ const Domin8AIInvestorPage: React.FC = () => {
     });
   };
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (status === 'sending') return;
+    setStatus('sending');
+    setError('');
     try {
-      // Here you would typically send the data to your API
-      console.log('Investor signup:', formData);
-      
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      
-      alert('Thank you for your interest! We will contact you within 24 hours with next steps.');
-      
-      // Reset form
-      setFormData({
-        name: '',
-        email: '',
-        phone: '',
-        investmentRange: '',
-        accreditationStatus: '',
-        paymentMethod: '',
-        message: ''
+      const response = await fetch('/api/domin8/investor', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
       });
-    } catch (error) {
-      console.error('Error submitting form:', error);
-      alert('There was an error submitting your information. Please try again.');
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.ok) {
+        setError(result?.error || `We couldn't send your details. Please try again, or email ${INVESTOR_INBOX}.`);
+        setStatus('idle');
+        return;
+      }
+      setStatus('sent');
+      document.getElementById('investor-form')?.scrollIntoView({ behavior: 'smooth' });
+    } catch {
+      setError(`We couldn't reach the server. Check your connection and try again, or email ${INVESTOR_INBOX}.`);
+      setStatus('idle');
     }
   };
 
@@ -384,12 +386,20 @@ const Domin8AIInvestorPage: React.FC = () => {
               </div>
               
               <div className="bg-white/10 backdrop-blur-sm rounded-2xl p-8 border border-white/20">
-                <div className="space-y-6">
+                {status === 'sent' ? (
+                  <div role="status" className="py-6 text-center">
+                    <CheckCircle className="mx-auto h-12 w-12 text-green-400" />
+                    <h3 className="mt-4 text-2xl font-bold text-white">Thank you, {formData.name.trim()}.</h3>
+                    <p className="mt-2 text-gray-300">We have your details and will reply to {formData.email.trim()} within 24 hours with next steps.</p>
+                  </div>
+                ) : (
+                <form onSubmit={handleSubmit} className="space-y-6">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
-                      <label className="block text-sm font-medium text-gray-300 mb-2">Full Name *</label>
+                      <label htmlFor="investor-name" className="block text-sm font-medium text-gray-300 mb-2">Full Name *</label>
                       <input
                         type="text"
+                        id="investor-name"
                         name="name"
                         required
                         value={formData.name}
@@ -400,9 +410,10 @@ const Domin8AIInvestorPage: React.FC = () => {
                     </div>
                     
                     <div>
-                      <label className="block text-sm font-medium text-gray-300 mb-2">Email Address *</label>
+                      <label htmlFor="investor-email" className="block text-sm font-medium text-gray-300 mb-2">Email Address *</label>
                       <input
                         type="email"
+                        id="investor-email"
                         name="email"
                         required
                         value={formData.email}
@@ -414,10 +425,11 @@ const Domin8AIInvestorPage: React.FC = () => {
                   </div>
                   
                   <div>
-                    <label className="block text-sm font-medium text-gray-300 mb-2">Phone Number</label>
+                    <label htmlFor="investor-phone" className="block text-sm font-medium text-gray-300 mb-2">Phone Number</label>
                     <input
                       type="tel"
-                      name="phone"
+                      id="investor-phone"
+                        name="phone"
                       value={formData.phone}
                       onChange={handleInputChange}
                       className="w-full px-4 py-3 bg-white/10 border border-white/30 rounded-lg text-white placeholder-gray-400 focus:border-purple-400 focus:outline-none"
@@ -427,61 +439,56 @@ const Domin8AIInvestorPage: React.FC = () => {
                   
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
-                      <label className="block text-sm font-medium text-gray-300 mb-2">Investment Range *</label>
+                      <label htmlFor="investor-investmentRange" className="block text-sm font-medium text-gray-300 mb-2">Investment Range *</label>
                       <select
+                        id="investor-investmentRange"
                         name="investmentRange"
                         required
                         value={formData.investmentRange}
                         onChange={handleInputChange}
-                        className="w-full px-4 py-3 bg-white/10 border border-white/30 rounded-lg text-white focus:border-purple-400 focus:outline-none"
+                        className="w-full px-4 py-3 bg-white/10 border border-white/30 rounded-lg text-white [&>option]:text-black focus:border-purple-400 focus:outline-none"
                       >
                         <option value="">Select range</option>
-                        <option value="10k-25k">$10,000 - $25,000</option>
-                        <option value="25k-50k">$25,000 - $50,000</option>
-                        <option value="50k-100k">$50,000 - $100,000</option>
-                        <option value="100k-250k">$100,000 - $250,000</option>
-                        <option value="250k+">$250,000+</option>
+                        {INVESTMENT_RANGES.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                       </select>
                     </div>
                     
                     <div>
-                      <label className="block text-sm font-medium text-gray-300 mb-2">Preferred Payment Method *</label>
+                      <label htmlFor="investor-paymentMethod" className="block text-sm font-medium text-gray-300 mb-2">Preferred Payment Method *</label>
                       <select
+                        id="investor-paymentMethod"
                         name="paymentMethod"
                         required
                         value={formData.paymentMethod}
                         onChange={handleInputChange}
-                        className="w-full px-4 py-3 bg-white/10 border border-white/30 rounded-lg text-white focus:border-purple-400 focus:outline-none"
+                        className="w-full px-4 py-3 bg-white/10 border border-white/30 rounded-lg text-white [&>option]:text-black focus:border-purple-400 focus:outline-none"
                       >
                         <option value="">Select method</option>
-                        <option value="credit-monthly">Credit Card Monthly (5% fee)</option>
-                        <option value="bank-transfer">Bank Transfer (3% fee)</option>
-                        <option value="cryptocurrency">Cryptocurrency (0% fee)</option>
+                        {PAYMENT_METHODS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                       </select>
                     </div>
                   </div>
                   
                   <div>
-                    <label className="block text-sm font-medium text-gray-300 mb-2">Accreditation Status *</label>
+                    <label htmlFor="investor-accreditationStatus" className="block text-sm font-medium text-gray-300 mb-2">Accreditation Status *</label>
                     <select
-                      name="accreditationStatus"
+                      id="investor-accreditationStatus"
+                        name="accreditationStatus"
                       required
                       value={formData.accreditationStatus}
                       onChange={handleInputChange}
-                      className="w-full px-4 py-3 bg-white/10 border border-white/30 rounded-lg text-white focus:border-purple-400 focus:outline-none"
+                      className="w-full px-4 py-3 bg-white/10 border border-white/30 rounded-lg text-white [&>option]:text-black focus:border-purple-400 focus:outline-none"
                     >
                       <option value="">Select status</option>
-                      <option value="accredited">Accredited Investor</option>
-                      <option value="qualified-purchaser">Qualified Purchaser</option>
-                      <option value="institutional">Institutional Investor</option>
-                      <option value="family-office">Family Office</option>
+                      {ACCREDITATION.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                     </select>
                   </div>
                   
                   <div>
-                    <label className="block text-sm font-medium text-gray-300 mb-2">Message / Questions</label>
+                    <label htmlFor="investor-message" className="block text-sm font-medium text-gray-300 mb-2">Message / Questions</label>
                     <textarea
-                      name="message"
+                      id="investor-message"
+                        name="message"
                       rows={4}
                       value={formData.message}
                       onChange={handleInputChange}
@@ -495,14 +502,19 @@ const Domin8AIInvestorPage: React.FC = () => {
                     <strong>Legal Disclaimer:</strong> This is not a public offering. Investment opportunities are limited to accredited investors only. All investments carry risk of loss. Past performance does not guarantee future results.
                   </div>
                   
+                  {error && <p role="alert" className="rounded-lg border border-red-400/40 bg-red-500/10 p-4 text-red-200">{error}</p>}
+
                   <button
-                    onClick={handleSubmit}
-                    className="w-full bg-gradient-to-r from-purple-600 to-pink-600 text-white py-4 px-8 rounded-lg font-semibold text-lg hover:from-purple-700 hover:to-pink-700 transform hover:scale-105 transition-all duration-200 shadow-xl"
+                    type="submit"
+                    disabled={status === 'sending'}
+                    className="w-full bg-gradient-to-r from-purple-600 to-pink-600 text-white py-4 px-8 rounded-lg font-semibold text-lg hover:from-purple-700 hover:to-pink-700 transition-colors shadow-xl disabled:opacity-60"
                   >
-                    Secure My Investment Position
+                    {status === 'sending' ? 'Sending…' : 'Send My Inquiry'}
                     <ArrowRight className="inline w-5 h-5 ml-2" />
                   </button>
-                </div>
+                  <p className="text-center text-sm text-gray-400">This sends us your details. It doesn&apos;t commit you to anything or take a payment.</p>
+                </form>
+                )}
               </div>
             </div>
           </div>
