@@ -63,7 +63,7 @@ export const RESERVE_FAQS: Faq[] = [
   {
     question: "How is MoCoin's market cap calculated?",
     answer:
-      "MoCoin's price comes from its Solana liquidity pools (via DexScreener). Market cap is that price times the circulating supply, which, as on CoinMarketCap, leaves out the MoCoin held by the treasury.",
+      "MoCoin's price comes live from its MoCoin/SOL liquidity pool on Raydium, read straight from Solana. Market cap is that price times the circulating supply, which, as on CoinMarketCap, leaves out the MoCoin held by the treasury.",
   },
   {
     question: "What does Reserve Backing mean?",
@@ -73,7 +73,7 @@ export const RESERVE_FAQS: Faq[] = [
   {
     question: "How often are prices updated?",
     answer:
-      "Prices refresh every five minutes while the page is open: stocks and crypto from Yahoo Finance, MoCoin from its Solana pools, and the USD/CAD rate live. Values can be shown in Canadian dollars, US dollars or bitcoin.",
+      "MoCoin's price is read from its Solana pool about every 15 seconds while the page is open. Stocks and crypto (from Yahoo Finance) and the USD/CAD rate refresh every five minutes. Values can be shown in Canadian dollars, US dollars or bitcoin.",
   },
   {
     question: "Is this investment advice?",

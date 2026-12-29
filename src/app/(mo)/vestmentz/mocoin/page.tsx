@@ -2,6 +2,8 @@
 import React, { useEffect, useState } from "react";
 import MoPassCheckout from "./MoPassCheckout";
 import { MOCOIN_FAQS, MOCOIN_MINT, MOCOIN_POOL, RAYDIUM_SWAP_URL, RESERVE_FAQS, faqJsonLd, jsonLdScript } from "@/lib/mocoinSeo";
+import { useMoCoinPrice, withLivePrice } from "@/lib/mocoinLive";
+import LivePriceNote from "../../components/LivePriceNote";
 import StrategicReserve from "./StrategicReserve";
 import AnkVault from "../../devz/ank/AnkVault";
 
@@ -38,8 +40,8 @@ const TIERS = [
 const FAQS = [...MOCOIN_FAQS, ...RESERVE_FAQS];
 
 export default function MoCoin() {
-  const [market, setMarket] = useState<MoCoinMarket | null>(null);
-  const [change1d, setChange1d] = useState<number | null>(null);
+  const [quote, setQuote] = useState<{ market: MoCoinMarket; change1d?: number } | null>(null);
+  const { price: livePrice, live } = useMoCoinPrice();
   const [marketStatus, setMarketStatus] = useState<"loading" | "ready" | "error">("loading");
   const [copied, setCopied] = useState(false);
   const [chartOpen, setChartOpen] = useState(false);
@@ -54,11 +56,10 @@ export default function MoCoin() {
           body: JSON.stringify({ symbols: ["MOCOIN"], baseCurrency: "USD" }),
         });
         if (!response.ok) throw new Error(String(response.status));
-        const quote = (await response.json()).MOCOIN;
-        if (!quote?.market) throw new Error("No MoCoin quote");
+        const data = (await response.json()).MOCOIN;
+        if (!data?.market) throw new Error("No MoCoin quote");
         if (cancelled) return;
-        setMarket(quote.market);
-        setChange1d(typeof quote.change1d === "number" ? quote.change1d : null);
+        setQuote(data);
         setMarketStatus("ready");
       } catch {
         if (!cancelled) setMarketStatus((status) => (status === "ready" ? status : "error"));
@@ -72,7 +73,11 @@ export default function MoCoin() {
     };
   }, []);
 
-  const tile = (value: string) => (marketStatus === "loading" ? "…" : value);
+  // The pool's live price on top of the slower figures; on its own if those fail.
+  const current = quote && withLivePrice(quote, livePrice);
+  const market: Partial<MoCoinMarket> | null = current?.market ?? (livePrice && { priceUsd: livePrice.priceUsd, liquidity: livePrice.liquidityUsd });
+  const change1d = current?.change1d ?? null;
+  const tile = (value: string) => (marketStatus === "loading" && value === "—" ? "…" : value);
   const stats = [
     { label: "Price", value: tile(formatUsd(market?.priceUsd, false)), change: change1d },
     { label: "Market cap", value: tile(formatUsd(market?.marketCap)) },
@@ -131,7 +136,8 @@ export default function MoCoin() {
               </div>
             ))}
           </div>
-          {marketStatus === "error" && <p className="mt-3 text-sm text-gray-400">Live market data is unavailable right now.</p>}
+          <LivePriceNote price={livePrice} live={live} className="mt-3 justify-center text-gray-400" />
+          {marketStatus === "error" && !livePrice && <p className="mt-3 text-sm text-gray-400">Live market data is unavailable right now.</p>}
 
           <div className="mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-xs text-gray-400 sm:text-sm">
             <span>Contract</span>

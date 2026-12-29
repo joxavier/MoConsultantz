@@ -6,6 +6,7 @@ import treasuryConfig from '@/data/treasuryConfig.json';
 import { localNews, newsByAsset, substackNews, type NewsItem } from '@/lib/assetNews';
 import { pinnedPosts, type SubstackPost } from '@/lib/substack';
 import { RAYDIUM_SWAP_URL } from '@/lib/mocoinSeo';
+import { useMoCoinPrice, withLivePrice } from '@/lib/mocoinLive';
 import { isHolder, shortAddress, signOutOfMo, useMoSession, type MoSessionInfo } from '../../components/moId';
 import AnkSignInLink from '../../components/AnkSignInLink';
 import ReservePerps from './ReservePerps';
@@ -969,7 +970,8 @@ export default function StrategicReserve() {
   const formatCompact = useMemo(() => formatCompactFor(currency), [currency]);
 
   // MoCoin's own market data, in the display currency.
-  const mocoin = viewData?.MOCOIN && !viewData.MOCOIN.error ? viewData.MOCOIN : null;
+  const { price: livePrice } = useMoCoinPrice();
+  const mocoin = viewData?.MOCOIN && !viewData.MOCOIN.error ? withLivePrice(viewData.MOCOIN, livePrice) : null;
   const mocoinMarket = mocoin?.market ?? null;
   const mocoinPrice = mocoin ? mocoin.c || mocoin.price || 0 : 0;
   const backingPercent = mocoinMarket?.marketCap ? (totalValue / mocoinMarket.marketCap) * 100 : null;
@@ -1288,7 +1290,7 @@ export default function StrategicReserve() {
                           ))}
                         </dl>
                         <p className="mt-3 text-xs text-[var(--sr-muted)]">
-                          Circulating supply excludes MoCoin held by the treasury. Market data from DexScreener and GeckoTerminal.
+                          Circulating supply excludes MoCoin held by the treasury. Price and liquidity live from the MoCoin/SOL pool on Solana; volume from DexScreener, history from GeckoTerminal.
                         </p>
                         {newsPreview('MoCoin')}
                       </div>
