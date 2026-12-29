@@ -20,7 +20,7 @@ export function useServiceMoney() {
   };
 }
 
-export default function MoCoinAmount({ mocoin, size = "row", from = false }: { mocoin: number; size?: "plan" | "row" | "inline"; from?: boolean }) {
+export default function MoCoinAmount({ mocoin, size = "row" }: { mocoin: number; size?: "plan" | "row" | "inline" }) {
   const money = useServiceMoney()(mocoin);
   if (!mocoin) return size === "inline" ? <>Free</> : <span className="block font-semibold">Free</span>;
   const [number, unit] = formatMoCoin(mocoin).split(" ");
@@ -30,7 +30,6 @@ export default function MoCoinAmount({ mocoin, size = "row", from = false }: { m
     return (
       <>
         <p className="mt-5 text-4xl font-bold tabular-nums">
-          {from && <span className="text-lg font-semibold text-zinc-400">From </span>}
           {number} <span className="text-lg text-zinc-400">{unit}</span>
         </p>
         <p className="mt-2 min-h-7 text-lg tabular-nums text-zinc-300">{money && `≈ ${money.text}`}</p>

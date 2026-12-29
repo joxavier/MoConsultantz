@@ -3,7 +3,7 @@ import Link from "next/link";
 import { BOOKING_HOSTS } from "@/lib/booking";
 import { consultingPlans } from "@/lib/consultingPlans";
 import MoCoinAmount, { CurrencyPicker, MoCoinRateNote } from "../components/MoCoinAmount";
-import { CAPABILITIES, PROCESS, SERVICE_FAQS, SPECIALIST_SERVICES } from "@/lib/services";
+import { CAPABILITIES, PROCESS, SERVICE_FAQS } from "@/lib/services";
 
 // Services & plans: everything you can hire Mo for, on one page. Absorbs the
 // old /technical-consulting page and the /services/* pages (both redirect
@@ -46,12 +46,6 @@ export default function PlansPage() {
               description: plan.summary,
               url: `https://modevz.ca/plans#${plan.slug}`,
             })),
-            ...SPECIALIST_SERVICES.filter((service) => service.from).map((service) => ({
-              "@type": "Offer",
-              name: service.name,
-              description: service.summary,
-              url: `https://modevz.ca/plans#${service.slug}`,
-            })),
             ...sessions.map((session) => ({
               "@type": "Offer",
               name: `${session.name} (${session.minutes} min)`,
@@ -93,7 +87,6 @@ export default function PlansPage() {
             {[
               ["#what-we-do", "What we do"],
               ["#plans", "Plans"],
-              ["#specialist", "Cybersecurity, smart contracts & Ank"],
               ["#sessions", "Sessions"],
               ["#how-it-works", "How it works"],
               ["#faq", "FAQ"],
@@ -111,11 +104,16 @@ export default function PlansPage() {
         <p className="font-mono text-sm uppercase tracking-[0.2em] text-blue-300">What we do</p>
         <h2 className="mt-4 max-w-3xl text-3xl font-bold sm:text-5xl">Start with the business outcome.</h2>
         <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {CAPABILITIES.map(([title, description], index) => (
-            <article key={title} className="rounded-2xl border border-zinc-800 bg-zinc-950 p-7">
+          {CAPABILITIES.map(({ id, title, description, link }, index) => (
+            <article key={id} id={id} className="scroll-mt-28 rounded-2xl border border-zinc-800 bg-zinc-950 p-7">
               <p className="bg-mo-gradient bg-clip-text font-mono text-sm font-semibold text-transparent">0{index + 1}</p>
               <h3 className="mt-4 text-2xl font-bold">{title}</h3>
               <p className="mt-3 font-mono leading-7 text-zinc-400">{description}</p>
+              {link && (
+                <Link href={link.href} className="mt-3 inline-block py-2 text-blue-300 underline underline-offset-4">
+                  {link.label}
+                </Link>
+              )}
             </article>
           ))}
         </div>
@@ -140,7 +138,15 @@ export default function PlansPage() {
                 </p>
                 <h3 className="mt-3 text-3xl font-bold">{plan.name}</h3>
                 <MoCoinAmount mocoin={plan.mocoin} size="plan" />
-                <p className="mt-6 flex-1 font-mono leading-7 text-zinc-300">{plan.summary}</p>
+                <p className="mt-6 font-mono leading-7 text-zinc-300">{plan.summary}</p>
+                <ul className="mt-5 flex-1 space-y-3 text-zinc-300">
+                  {plan.includes.map((item) => (
+                    <li key={item} className="flex gap-3 leading-6">
+                      <span aria-hidden="true" className="mt-2 h-2 w-2 shrink-0 rounded-full bg-mo-gradient" />
+                      {item}
+                    </li>
+                  ))}
+                </ul>
                 <Link href="/book" className="mt-8 rounded-full bg-white px-6 py-4 text-center font-bold text-black transition hover:bg-blue-200">
                   Start with a free call
                 </Link>
@@ -151,48 +157,6 @@ export default function PlansPage() {
         <MoCoinRateNote className="mt-6 font-mono text-zinc-400" />
         <p className="mt-2 font-mono text-sm leading-6 text-zinc-400">
           Prices are set in MoCoin and converted at its live price, so the amount in your currency changes with it. Checkout charges that amount at the time you pay; no MoCoin is transferred.
-        </p>
-      </section>
-
-      {/* Specialist services */}
-      <section id="specialist" className="mx-auto mt-24 max-w-6xl scroll-mt-28">
-        <p className="font-mono text-sm uppercase tracking-[0.2em] text-blue-300">Specialist services</p>
-        <h2 className="mt-4 max-w-3xl text-3xl font-bold sm:text-5xl">Security, smart contracts and business accounts.</h2>
-        <div className="mt-10 grid gap-6 lg:grid-cols-3">
-          {SPECIALIST_SERVICES.map((service) => (
-            <article key={service.slug} id={service.slug} className="flex scroll-mt-28 flex-col rounded-3xl border border-zinc-800 bg-zinc-950 p-7">
-              <p className="font-mono text-sm uppercase tracking-[0.18em] text-blue-300">{service.eyebrow}</p>
-              <h3 className="mt-3 text-3xl font-bold">{service.name}</h3>
-              {service.from ? (
-                <MoCoinAmount mocoin={service.from} size="plan" from />
-              ) : (
-                <>
-                  <p className="mt-5 text-4xl font-bold">Coming soon</p>
-                  <p className="mt-2 min-h-7 text-lg text-zinc-300">Join the early access list</p>
-                </>
-              )}
-              <p className="mt-6 font-mono leading-7 text-zinc-300">{service.summary}</p>
-              <ul className="mt-5 flex-1 space-y-3 text-zinc-300">
-                {service.includes.map((item) => (
-                  <li key={item} className="flex gap-3 leading-6">
-                    <span aria-hidden="true" className="mt-2 h-2 w-2 shrink-0 rounded-full bg-mo-gradient" />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-              <Link href={service.cta.href} className="mt-8 rounded-full bg-white px-6 py-4 text-center font-bold text-black transition hover:bg-blue-200">
-                {service.cta.label}
-              </Link>
-              {service.more && (
-                <Link href={service.more.href} className="mt-3 py-2 text-center text-blue-300 underline underline-offset-4">
-                  {service.more.label}
-                </Link>
-              )}
-            </article>
-          ))}
-        </div>
-        <p className="mt-6 font-mono text-sm leading-6 text-zinc-400">
-          Ank is not yet available, is not a bank and is not accepting deposits. Its features, including quantum-safe encryption, are planned and may change before launch.
         </p>
       </section>
 

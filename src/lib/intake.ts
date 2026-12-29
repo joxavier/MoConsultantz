@@ -68,9 +68,9 @@ const RECOMMENDATIONS: Record<Goal, Recommendation> = {
     minBudget: 5000,
   },
   security: {
-    title: "Cybersecurity",
-    href: "/plans#cybersecurity",
-    blurb: "A security review with a prioritized plan, including quantum readiness, and hands-on help closing the gaps.",
+    title: "Technical Clarity Sprint",
+    href: "/plans#technical-clarity",
+    blurb: "Start with a security and quantum-readiness review: a 2-week diagnostic that ends in a prioritized plan, with one quick fix delivered along the way.",
     minBudget: 5000,
   },
   web3: {

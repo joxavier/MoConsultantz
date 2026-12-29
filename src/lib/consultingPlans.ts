@@ -7,6 +7,7 @@ export type ConsultingPlan = {
   eyebrow: string;
   mocoin: number;
   summary: string;
+  includes: string[];
 };
 
 export const consultingPlans: ConsultingPlan[] = [
@@ -16,13 +17,15 @@ export const consultingPlans: ConsultingPlan[] = [
     eyebrow: "2 weeks",
     mocoin: 14_800_000,
     summary: "A 2-week diagnostic that turns your bottleneck into a decision-ready plan, with one quick win delivered along the way.",
+    includes: ["Technology roadmap", "Security and quantum-readiness review", "Smart contract scoping or review"],
   },
   {
     slug: "growth-systems",
     name: "Growth Systems Build",
     eyebrow: "4-6 weeks",
     mocoin: 29_600_000,
-    summary: "A 4-6 week build for a priority website, workflow automation, or internal tool, with SEO and analytics included.",
+    summary: "A 4-6 week build for one priority: a website, automation, internal tool or smart contract.",
+    includes: ["Design, build and launch", "SEO and analytics for websites", "Access, backup and security fixes"],
   },
   {
     slug: "digital-transformation",
@@ -30,5 +33,6 @@ export const consultingPlans: ConsultingPlan[] = [
     eyebrow: "8-12 weeks",
     mocoin: 59_200_000,
     summary: "An 8-12 week partnership covering strategy, build, launch, and team adoption for a multi-system transformation.",
+    includes: ["Everything in a Growth Systems Build, across systems", "Incident plan and team security training", "Business identity and wallets set up with Ank"],
   },
 ];
