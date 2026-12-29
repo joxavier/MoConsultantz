@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import treasuryConfig from '@/data/treasuryConfig.json';
+import { getMoCoinPrice } from '@/lib/mocoinPrice';
 import { getAllTokenBalances, getTokenSupply, getTreasuryWalletAddress } from '@/lib/treasury/solana';
 
 const YAHOO_CHART_BASE_URL = 'https://query1.finance.yahoo.com/v8/finance/chart';
@@ -223,9 +224,10 @@ async function getFxChanges(baseCurrency: BaseCurrency) {
 }
 
 // ---------- MoCoin ----------
-// MoCoin isn't on Yahoo. Its price, volume and liquidity come from
-// DexScreener (every Solana pool containing the mint), its price history
-// from GeckoTerminal's candles for the main pool, and its supply from Solana.
+// MoCoin isn't on Yahoo. Its price and liquidity come live from its main pool
+// (mocoinPrice.ts), its volume from DexScreener (every Solana pool containing
+// the mint), its price history from GeckoTerminal's candles for the main pool,
+// and its supply from Solana.
 // The result has the same shape as any other quote, plus a `market` block.
 const MOCOIN_SYMBOL = 'MOCOIN';
 const DEXSCREENER_TOKENS_URL = 'https://api.dexscreener.com/latest/dex/tokens';
@@ -277,14 +279,37 @@ async function treasuryMoCoinBalance(mint: string) {
 
 const EMPTY_CHART: YahooChartResult = {};
 
+// MoCoin's slower figures (volume, candles, supply), shared by every visitor
+// for a minute: GeckoTerminal allows few requests. When a refresh fails, the
+// last good answer is kept for up to an hour, so the 24h change doesn't jump
+// between sources.
+const MOCOIN_CACHE_MS = 60_000;
+const MOCOIN_KEEP_MS = 60 * 60_000;
+const mocoinCache = new Map<string, { value: unknown; at: number; triedAt: number }>();
+
+async function shared<T>(key: string, load: () => Promise<T>): Promise<T> {
+    const hit = mocoinCache.get(key);
+    if (hit && Date.now() - hit.triedAt < MOCOIN_CACHE_MS) return hit.value as T;
+    try {
+        const value = await load();
+        mocoinCache.set(key, { value, at: Date.now(), triedAt: Date.now() });
+        return value;
+    } catch (error) {
+        if (!hit || Date.now() - hit.at > MOCOIN_KEEP_MS) throw error;
+        hit.triedAt = Date.now();
+        return hit.value as T;
+    }
+}
+
 async function fetchMoCoinQuote(baseCurrency: BaseCurrency, usdCadRate: number, usdCadRateIsFallback: boolean) {
     const { mintAddress: mint, poolAddress: pool } = treasuryConfig.mocoin;
-    const [pairsResult, intradayResult, hourlyResult, supplyResult, treasuryResult] = await Promise.allSettled([
-        fetchJson(`${DEXSCREENER_TOKENS_URL}/${mint}`),
-        fetchGeckoChart(pool, mint, 'minute', 5, 300),
-        fetchGeckoChart(pool, mint, 'hour', 1, 721),
-        getTokenSupply(mint),
-        treasuryMoCoinBalance(mint),
+    const [liveResult, pairsResult, intradayResult, hourlyResult, supplyResult, treasuryResult] = await Promise.allSettled([
+        getMoCoinPrice(),
+        shared('pairs', () => fetchJson(`${DEXSCREENER_TOKENS_URL}/${mint}`)),
+        shared('intraday', () => fetchGeckoChart(pool, mint, 'minute', 5, 300)),
+        shared('hourly', () => fetchGeckoChart(pool, mint, 'hour', 1, 721)),
+        shared('supply', () => getTokenSupply(mint)),
+        shared('treasury', () => treasuryMoCoinBalance(mint)),
     ]);
 
     const pairs: DexPair[] = pairsResult.status === 'fulfilled'
@@ -294,7 +319,8 @@ async function fetchMoCoinQuote(baseCurrency: BaseCurrency, usdCadRate: number, 
     const intraday = intradayResult.status === 'fulfilled' ? intradayResult.value : EMPTY_CHART;
     const hourly = hourlyResult.status === 'fulfilled' ? hourlyResult.value : EMPTY_CHART;
 
-    const priceUsd = (mainPair && pairPriceUsd(mainPair, mint)) || getLatestClose(intraday) || getLatestClose(hourly);
+    const live = liveResult.status === 'fulfilled' ? liveResult.value : null;
+    const priceUsd = live?.priceUsd || (mainPair && pairPriceUsd(mainPair, mint)) || getLatestClose(intraday) || getLatestClose(hourly);
     if (!priceUsd) {
         const reason = pairsResult.status === 'rejected' ? pairsResult.reason?.message : 'no price found';
         throw new Error(`No MoCoin price (${reason})`);
@@ -330,7 +356,7 @@ async function fetchMoCoinQuote(baseCurrency: BaseCurrency, usdCadRate: number, 
             marketCap: circulatingSupply ? toBase(priceUsd * circulatingSupply) : null,
             fullyDilutedValue: totalSupply ? toBase(priceUsd * totalSupply) : null,
             volume24h: pairs.length ? toBase(pairs.reduce((sum, pair) => sum + (pair.volume?.h24 || 0), 0)) : null,
-            liquidity: pairs.length ? toBase(pairs.reduce((sum, pair) => sum + (pair.liquidity?.usd || 0), 0)) : null,
+            liquidity: live?.liquidityUsd != null ? toBase(live.liquidityUsd) : pairs.length ? toBase(pairs.reduce((sum, pair) => sum + (pair.liquidity?.usd || 0), 0)) : null,
             circulatingSupply: circulatingSupply || null,
             totalSupply: totalSupply || null,
             treasuryHeld,

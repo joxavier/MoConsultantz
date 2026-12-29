@@ -1,4 +1,4 @@
-export type Goal = "clarity" | "build" | "transformation" | "marketing" | "web3" | "unsure";
+export type Goal = "clarity" | "build" | "transformation" | "marketing" | "web3" | "security" | "unsure";
 export type Budget = "under5k" | "5to10k" | "10to20k" | "over20k" | "unsure";
 export type Timeline = "asap" | "month" | "quarter" | "exploring";
 
@@ -7,6 +7,7 @@ export const GOAL_OPTIONS: { value: Goal; label: string }[] = [
   { value: "build", label: "I need a website, tool, or workflow automation built" },
   { value: "transformation", label: "I'm coordinating a larger transformation across multiple systems" },
   { value: "marketing", label: "I need help with SEO, discoverability, or conversion" },
+  { value: "security", label: "I need to secure my business or prepare for quantum-safe encryption" },
   { value: "web3", label: "I need a smart contract or Web3 product built" },
   { value: "unsure", label: "I'm not sure yet" },
 ];
@@ -64,6 +65,12 @@ const RECOMMENDATIONS: Record<Goal, Recommendation> = {
     title: "Digital Marketing",
     href: "/plans#what-we-do",
     blurb: "SEO, generative-search visibility, and conversion tracking, scoped to what your current site and traffic actually need.",
+    minBudget: 5000,
+  },
+  security: {
+    title: "Technical Clarity Sprint",
+    href: "/plans#technical-clarity",
+    blurb: "Start with a security and quantum-readiness review: a 2-week diagnostic that ends in a prioritized plan, with one quick fix delivered along the way.",
     minBudget: 5000,
   },
   web3: {

@@ -5,13 +5,18 @@ import servicesData from "@/app/(mo)/services/services.json";
 // branch's service areas live with the branch in the home page's ecosystem
 // section. Replaces the old /technical-consulting and /services/* pages.
 
-export const CAPABILITIES: [title: string, description: string][] = [
-  ["Technology roadmap", "Clarify priorities, dependencies, costs, risks, and the sequence that creates value fastest."],
-  ["Automation & custom software", "Practical systems that reduce repetitive work, connect your tools, and make growth easier to manage."],
-  ["Web & internal systems", "Customer-facing sites and internal tools planned and built around real operating needs."],
-  ["Cybersecurity & resilience", "Practical gaps in access, data protection and continuity, and the highest-value steps to close them."],
-  ["Digital marketing", "SEO, generative-search visibility, analytics, and conversion tracking that turn traffic into qualified leads."],
-  ["Blockchain & digital assets", "Solana tokens, wallets and smart contracts, built and reviewed for your business."],
+// `id` is the card's anchor on /plans; `link` is where to read more.
+// Ank's identity (Mo ID) is live. Its business accounts aren't, and nothing in
+// Ank uses post-quantum cryptography yet, so copy must not claim either.
+export type Capability = { id: string; title: string; description: string; link?: { label: string; href: string } };
+
+export const CAPABILITIES: Capability[] = [
+  { id: "roadmap", title: "Technology roadmap", description: "Clarify priorities, dependencies, costs, risks, and the sequence that creates value fastest." },
+  { id: "software", title: "Websites, software & automation", description: "Customer-facing sites, internal tools and automations that connect your systems and cut repetitive work." },
+  { id: "cybersecurity", title: "Cybersecurity & quantum readiness", description: "Close the gaps in access, data protection and backups, and plan your move to quantum-safe encryption." },
+  { id: "smart-contracts", title: "Smart contracts & digital assets", description: "Smart contracts, tokens and wallets on Solana and EVM chains, built and security-reviewed.", link: { label: "See the Metaparlour case study", href: "/vestmentz/smart-contracts#metaparlour" } },
+  { id: "ank", title: "Digital identity by Ank", description: "One sign-in for your business across four blockchains, with a quantum check on every wallet. Business accounts are in early access.", link: { label: "See Ank", href: "https://ank.modevz.ca" } },
+  { id: "marketing", title: "Digital marketing", description: "SEO, generative-search visibility, analytics, and conversion tracking that turn traffic into qualified leads." },
 ];
 
 export const PROCESS: [step: string, description: string][] = [
@@ -26,7 +31,9 @@ export const SERVICE_FAQS: [question: string, answer: string][] = [
   ["When should a small business hire a technical consultant?", "When a technology decision affects revenue, operating costs, customer experience, security, or the ability to scale, and your team needs objective guidance or implementation capacity."],
   ["What does the first engagement look like?", "Most start with a free 30-minute call, then a focused diagnostic such as the Technical Clarity Sprint: we define the problem, review current systems, and deliver a prioritized plan."],
   ["Do you only provide recommendations?", "No. Engagements can move from strategy into hands-on delivery: websites, internal tools, workflow automation, integrations, security improvements, and digital marketing."],
-  ["How is pricing shown?", "Plans are priced in MoCoin service-pricing units, where one unit equals US$1, and are paid in fiat at checkout. Single sessions are priced in US dollars and can be paid by card, PayPal or Bitcoin."],
+  ["How is pricing shown?", "Plans and sessions are priced in MoCoin and converted at its live price to US dollars, Canadian dollars, euros or bitcoin. You pay the converted amount at checkout. Single sessions can be paid by card, PayPal or Bitcoin."],
+  ["What is quantum-safe security, and do I need it?", "Future quantum computers could break much of today\u2019s encryption, and data stolen now could be read then. NIST has published post-quantum standards to replace it. We find where your business depends on the older methods and plan the move, starting with data that has to stay private for years."],
+  ["What is Ank, and is it quantum-safe?", "Ank manages your business\u2019s digital identity: one sign-in for your Solana, Sui, XRP Ledger and Bitcoin wallets, with a check of which ones a future quantum computer could put at risk. It doesn\u2019t make those wallets quantum-safe; the blockchains themselves have to upgrade. Ank\u2019s business accounts are in early access and aren\u2019t accepting deposits."],
   ["Where do you work?", "Remotely across Canada and the United States, with local availability in the Waterloo and Toronto region."],
 ];
 

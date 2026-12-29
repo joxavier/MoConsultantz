@@ -230,6 +230,17 @@ const Domin8AIInvestorPage: React.FC = () => {
         </div>
       </section>
 
+      {/* What Domin8 does today: the wallet check inside Ank */}
+      <section className="container mx-auto px-6 pb-16">
+        <div className="mx-auto flex max-w-4xl flex-col items-start gap-5 rounded-2xl border border-emerald-400/40 bg-black/40 p-6 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-2xl font-bold text-white">Try Domin8&apos;s quantum check</h2>
+            <p className="mt-1 text-gray-300">See whether a wallet already shows its public key. Free, and built into Ank, the digital identity manager for small business owners.</p>
+          </div>
+          <a href="https://ank.modevz.ca" className="shrink-0 rounded-full bg-emerald-400 px-6 py-3 font-semibold text-black hover:bg-emerald-300">Check a wallet</a>
+        </div>
+      </section>
+
       {/* Market Metrics */}
       <section className="bg-black/30 py-16">
         <div className="container mx-auto px-6">

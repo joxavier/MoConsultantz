@@ -16,7 +16,7 @@ export const MOCOIN_FAQS: Faq[] = [
   {
     question: "What is MoCoin?",
     answer:
-      "MoCoin is MoDevz's token on the Solana blockchain. It can be used to pay for MoDevz consulting plans, unlocks MoPass membership tiers, and is backed by the MoCoin Strategic Reserve.",
+      "MoCoin is MoDevz's token on the Solana blockchain. MoDevz plans and services are priced in it at its live price, and it unlocks MoPass membership tiers, and is backed by the MoCoin Strategic Reserve.",
   },
   {
     question: "What is the MoCoin contract address?",
@@ -45,7 +45,7 @@ export const MOCOIN_FAQS: Faq[] = [
   {
     question: "Can I pay for MoDevz services with MoCoin?",
     answer:
-      "Yes. MoDevz consulting plans are priced in MoCoin: the Technical Clarity Sprint is 5,000 MoCoin, the Growth Systems Build 10,000 MoCoin and the Digital Transformation Partnership 20,000 MoCoin.",
+      "Not at checkout yet. MoDevz plans and sessions are priced in MoCoin, and checkout charges what that comes to in your currency at MoCoin's live price.",
   },
 ];
 
@@ -63,7 +63,7 @@ export const RESERVE_FAQS: Faq[] = [
   {
     question: "How is MoCoin's market cap calculated?",
     answer:
-      "MoCoin's price comes from its Solana liquidity pools (via DexScreener). Market cap is that price times the circulating supply, which, as on CoinMarketCap, leaves out the MoCoin held by the treasury.",
+      "MoCoin's price comes live from its MoCoin/SOL liquidity pool on Raydium, read straight from Solana. Market cap is that price times the circulating supply, which, as on CoinMarketCap, leaves out the MoCoin held by the treasury.",
   },
   {
     question: "What does Reserve Backing mean?",
@@ -73,7 +73,7 @@ export const RESERVE_FAQS: Faq[] = [
   {
     question: "How often are prices updated?",
     answer:
-      "Prices refresh every five minutes while the page is open: stocks and crypto from Yahoo Finance, MoCoin from its Solana pools, and the USD/CAD rate live. Values can be shown in Canadian dollars, US dollars or bitcoin.",
+      "MoCoin's price is read from its Solana pool about every 15 seconds while the page is open. Stocks and crypto (from Yahoo Finance) and the USD/CAD rate refresh every five minutes. Values can be shown in Canadian dollars, US dollars or bitcoin.",
   },
   {
     question: "Is this investment advice?",

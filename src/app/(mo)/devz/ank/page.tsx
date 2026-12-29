@@ -1,15 +1,18 @@
 "use client"
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { ArrowRight, ArrowDownLeft, ArrowUpRight, BarChart3, Check, CreditCard, FileText, Lock, Receipt, Send, ShieldCheck, Smartphone, Users } from 'lucide-react';
+import { ArrowRight, ArrowDownLeft, ArrowUpRight, BarChart3, Check, CreditCard, FileText, Fingerprint, Lock, Receipt, Send, ShieldCheck, Smartphone, Users, Wallet } from 'lucide-react';
 import AnkLogo from './AnkLogo';
 import AnkVault from './AnkVault';
+import QuantumCheck from './QuantumCheck';
 
 // Pages on ank.modevz.ca are rewritten under /devz/ank by the middleware, so
 // "/signin" here resolves to /devz/ank/signin on the subdomain.
 // Early access: the sign-in page adds emails without an account to the
 // launch list.
 const WAITLIST_HREF = "/signin";
+// The account page sends anyone signed out to the sign-in page.
+const IDENTITY_HREF = "/account";
 
 const SectionHeading = ({ eyebrow, title }: { eyebrow: string; title: string }) => (
   <div className="mb-5">
@@ -18,7 +21,7 @@ const SectionHeading = ({ eyebrow, title }: { eyebrow: string; title: string }) 
   </div>
 );
 
-// Illustrative app preview for the hero. All figures are sample data.
+// Illustrative preview of the planned business account. All figures are sample data.
 const AppPreview = () => {
   const activity = [
     { icon: <ArrowDownLeft className="w-4 h-4" />, label: "Invoice #1042 paid", amount: "+$2,450.00", positive: true },
@@ -70,6 +73,12 @@ export default function AnkPage() {
     setIsVisible(true);
   }, []);
 
+  const identity = [
+    { icon: <Fingerprint className="w-5 h-5" />, title: "One sign-in", description: "Sign in once with a wallet and you're signed in on every Mo site." },
+    { icon: <Wallet className="w-5 h-5" />, title: "Four chains, one identity", description: "Link Solana, Sui, XRP Ledger and Bitcoin wallets. You prove each one with a signature, never a transaction." },
+    { icon: <ShieldCheck className="w-5 h-5" />, title: "Quantum check by Domin8", description: "See which linked wallets already show their public key, and what to do about it." },
+  ];
+
   const features = [
     { icon: <Send className="w-5 h-5" />, title: "Fast Payments", description: "Pay suppliers and contractors and get paid by customers, all from one account." },
     { icon: <CreditCard className="w-5 h-5" />, title: "Team Cards", description: "Issue physical and virtual cards with per-person limits and real-time controls." },
@@ -116,36 +125,53 @@ export default function AnkPage() {
           <div className={`transition-all duration-700 ${isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6'}`}>
             <div className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-200 bg-emerald-400/10 border border-emerald-400/20 rounded-full px-3 py-1 mb-4">
               <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
-              Built in Canada for small business
+              Built in Canada for small business owners
             </div>
             <h1 className="text-4xl md:text-5xl font-black tracking-tight text-white mb-4 leading-[1.05]">
-              Your business money,
+              One business identity,
               <span className="block bg-gradient-to-r from-emerald-200 via-emerald-400 to-teal-500 bg-clip-text text-transparent">
-                finally in one place.
+                on every chain you use.
               </span>
             </h1>
             <p className="text-lg text-gray-300 mb-6 leading-relaxed max-w-xl">
-              Ank is the digital business account for Canadian small business owners. Get paid, pay
-              your team, manage cards, and stay tax-ready without the paperwork or the lineup.
+              Ank brings your business&apos;s Solana, Sui, XRP Ledger and Bitcoin wallets into one
+              sign-in, and shows you which wallets to move first in a quantum world.
             </p>
             <div className="flex flex-col sm:flex-row gap-3">
-              <a href={WAITLIST_HREF} className="inline-flex items-center justify-center bg-emerald-400 text-black px-6 py-3 rounded-lg font-semibold hover:bg-emerald-300 transition-colors shadow-lg shadow-emerald-500/20">
-                Get early access
+              <a href={IDENTITY_HREF} className="inline-flex items-center justify-center bg-emerald-400 text-black px-6 py-3 rounded-lg font-semibold hover:bg-emerald-300 transition-colors shadow-lg shadow-emerald-500/20">
+                Manage your identity
                 <ArrowRight className="w-5 h-5 ml-2" />
               </a>
-              <Link href="/signin" className="inline-flex items-center justify-center border-2 border-white/30 text-white px-6 py-3 rounded-lg font-semibold hover:bg-white hover:text-black transition-colors">
-                Sign in
-              </Link>
+              <a href="#business-account" className="inline-flex items-center justify-center border-2 border-white/30 text-white px-6 py-3 rounded-lg font-semibold hover:bg-white hover:text-black transition-colors">
+                Business accounts
+              </a>
             </div>
           </div>
-          <AppPreview />
+          <QuantumCheck />
         </div>
       </section>
 
-      {/* Features */}
-      <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        <SectionHeading eyebrow="Everything in one account" title="Less admin. More business." />
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      {/* Identity: live today */}
+      <section id="identity" className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 scroll-mt-24">
+        <SectionHeading eyebrow="Available now" title="Your digital identity, managed in one place." />
+        <div className="grid gap-3 lg:grid-cols-3">
+          {identity.map((item) => (
+            <div key={item.title} className="flex items-start gap-3 bg-white/5 rounded-xl p-4 border border-white/10">
+              <div className="text-emerald-300 mt-0.5 shrink-0">{item.icon}</div>
+              <div>
+                <h3 className="font-bold text-white">{item.title}</h3>
+                <p className="text-sm text-gray-300 leading-relaxed">{item.description}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Business account: planned */}
+      <section id="business-account" className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 scroll-mt-24">
+        <SectionHeading eyebrow="Coming next · early access" title="A business account built on that identity." />
+        <div className="grid items-center gap-8 lg:grid-cols-[1fr_24rem]">
+        <div className="grid sm:grid-cols-2 gap-3">
           {features.map((feature) => (
             <div key={feature.title} className="flex items-start gap-3 bg-white/5 rounded-xl p-4 border border-white/10 hover:border-emerald-400/50 transition-colors">
               <div className="text-emerald-300 mt-0.5 shrink-0">{feature.icon}</div>
@@ -155,6 +181,8 @@ export default function AnkPage() {
               </div>
             </div>
           ))}
+        </div>
+        <AppPreview />
         </div>
       </section>
 
@@ -219,7 +247,7 @@ export default function AnkPage() {
         <div className="flex flex-col items-center justify-between gap-4 rounded-xl border border-emerald-400/40 bg-gradient-to-r from-emerald-500/20 via-black to-slate-900 p-6 text-center md:flex-row md:text-left">
           <div>
             <h2 className="text-2xl font-black text-white">Be one of the first.</h2>
-            <p className="text-sm text-gray-300 mt-1">Ank is launching soon. Request early access and we&apos;ll reach out when accounts open in your province.</p>
+            <p className="text-sm text-gray-300 mt-1">Ank business accounts are launching soon. Request early access and we&apos;ll reach out when they open in your province.</p>
           </div>
           <a href={WAITLIST_HREF} className="inline-flex shrink-0 items-center justify-center bg-emerald-400 text-black px-6 py-3 rounded-lg font-semibold hover:bg-emerald-300 transition-colors">
             Get early access
@@ -231,8 +259,9 @@ export default function AnkPage() {
       {/* Disclaimer */}
       <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-20">
         <p className="text-xs text-gray-500 leading-relaxed text-center">
-          Ank is not yet available and is not accepting deposits. Features described are planned and may change
-          before launch. Account availability will depend on regulatory approvals and partner arrangements.
+          Ank&apos;s digital identity and quantum check are available now. The check is guidance: it does not make a wallet
+          quantum-safe. Ank business accounts are not yet available and are not accepting deposits. Their features are
+          planned and may change before launch. Account availability will depend on regulatory approvals and partner arrangements.
           App screens shown are illustrative and use sample data.
         </p>
       </section>

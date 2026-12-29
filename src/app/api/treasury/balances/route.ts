@@ -9,6 +9,9 @@ import { auditPools } from "@/lib/treasury/onchainAudit";
 import type { DiscoveredPool, PreSeedPosition, TreasuryLpPosition, TreasuryResponse } from "@/lib/treasury/types";
 import treasuryConfig from "@/data/treasuryConfig.json";
 
+// Depends on who's asking, so never prerendered.
+export const dynamic = "force-dynamic";
+
 // Public Solana RPCs rate-limit hard, and this data doesn't change fast
 // enough to justify fetching it on every page load — cache briefly in
 // module memory. Resets on redeploy/restart, which is fine for this use.
@@ -193,7 +196,12 @@ async function getTreasuryData() {
 }
 
 export async function GET() {
-  const session = await getServerSession(authOptions);
+  // Most of this is public: if sign-in itself is broken, show it as to anyone
+  // signed out instead of failing.
+  const session = await getServerSession(authOptions).catch((error) => {
+    console.error("Treasury balances: sign-in unavailable:", error?.message || error);
+    return null;
+  });
   const isManager = isTreasuryManagerSession(session);
 
   const { pools, preSeed, wallet } = await getTreasuryData();
