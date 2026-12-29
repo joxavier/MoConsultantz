@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { STAR_PROJECTS, type StarProject } from "@/lib/moStars";
+import { LOGO_PROJECTS, type StarProject } from "@/lib/moStars";
 import { arriveByStar, departByStar, reducedMotion } from "@/lib/starHandoff";
 import { LOGO_HEIGHT, LOGO_LINES, LOGO_STARS, LOGO_WIDTH } from "../components/moConstellation";
 
@@ -165,7 +165,7 @@ export default function LogoJourney() {
 
       // The projects' stars can be used while the logo is whole in the hero.
       const inHero = second === 0 && first < 0.02;
-      STAR_PROJECTS.forEach(({ star }, index) => {
+      LOGO_PROJECTS.forEach(({ star }, index) => {
         const link = linksRef.current[index];
         if (!link) return;
         link.style.transform = `translate(${points[star].x}px, ${points[star].y}px) translate(-50%, -50%)`;
@@ -205,7 +205,7 @@ export default function LogoJourney() {
 
   // Opened by the star on Metaparlour: land it back on its place in the logo.
   useEffect(() => {
-    arriveByStar(() => starPoint(STAR_PROJECTS.findIndex((project) => project.name === "Metaparlour")));
+    arriveByStar(() => starPoint(LOGO_PROJECTS.findIndex((project) => project.name === "Metaparlour")));
   }, []);
 
   const toProject = (event: React.MouseEvent, project: StarProject, index: number) => {
@@ -244,7 +244,7 @@ export default function LogoJourney() {
             <circle key={index} ref={(element) => { starsRef.current[index] = element; }} fill="currentColor" />
           ))}
         </svg>
-        {STAR_PROJECTS.map((project, index) => (
+        {LOGO_PROJECTS.map((project, index) => (
           <a
             key={project.name}
             ref={(element) => { linksRef.current[index] = element; }}

@@ -3,9 +3,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import * as Astronomy from "astronomy-engine";
 import geomagnetism from "geomagnetism";
-import { altitudeOf, azimuthOf, compass, type Vec } from "@/lib/sky";
+import { altitudeOf, azimuthOf, compass, equatorial, type Vec } from "@/lib/sky";
 import { blendBasis, compassOffset, deviceBasis, dot, levelBasis, wrapAngle, type Basis } from "@/lib/deviceSky";
-import { exactPlace, loadSky, usePlace, type Sky } from "./skyData";
+import { usePathname } from "next/navigation";
+import { LOGO_LINES, LOGO_STARS } from "../components/moConstellation";
+import { REAL_STARS, STAR_PROJECTS, type StarProject } from "@/lib/moStars";
+import { departByStar, reducedMotion } from "@/lib/starHandoff";
+import { makeSeeThrough } from "@/lib/seeThrough";
+import { countSky } from "@/lib/skyEvents";
+import { exactPlace, findPlace, loadSky, usePlace, type Sky } from "./skyData";
+import { SkyPhotoCard, takeSkyPhoto } from "./SkyPhoto";
 
 // The sky tracker. On a phone, point it at the sky: the motion
 // sensors and compass say where the camera points, and the stars,
@@ -16,9 +23,13 @@ import { exactPlace, loadSky, usePlace, type Sky } from "./skyData";
 // hour a second. Everything is worked out for "the sky's time", which is the
 // real time plus a shift.
 //
-// The site over the sky: once running, the sky and camera sit behind the home
-// page, which turns see-through and still scrolls and works. "Sky only" brings
-// the sky in front, full screen.
+// The site over the sky: once running, the sky and camera sit behind the page,
+// which turns see-through and still scrolls and works, from page to page
+// (SkyLayer.tsx, seeThrough.ts). "Sky only" brings the sky in front.
+//
+// The Mo constellation: its ten stars are the ecosystem's projects (moStars.ts).
+// They glow at the real stars' places. "Mo" brings them, larger, in front of
+// the visitor, where they stay put as the phone moves.
 //
 // The camera picture is only shown on screen: it is never recorded or sent.
 //
@@ -28,8 +39,8 @@ import { exactPlace, loadSky, usePlace, type Sky } from "./skyData";
 // match. Web pages can't read a camera's field of view, so a typical phone's
 // is assumed.
 
-type Kind = "Star" | "Constellation" | "Planet" | "Sun" | "Moon";
-type Item = { id: string; name: string; kind: Kind; v: Vec; magnitude?: number; note?: string; color?: string };
+type Kind = "Project" | "Star" | "Constellation" | "Planet" | "Sun" | "Moon";
+type Item = { id: string; name: string; kind: Kind; v: Vec; magnitude?: number; note?: string; color?: string; project?: StarProject };
 type Compass = "waiting" | "ok" | "none";
 
 const PLANETS: [Astronomy.Body, string][] = [
@@ -82,8 +93,13 @@ function toHorizonAt(time: Date, observer: Astronomy.Observer): (v: Vec) => Vec 
 }
 
 // The site laid over the sky: while <html> has data-sky-behind, the home page
-// turns into see-through dark panels, with clear sky between them. The camera
+// turns into see-through dark panels (other pages: see seeThrough.ts), with clear sky between them. The camera
 // picture is dimmed in the drawing, so the white text stays readable by day.
+const PROJECTS = STAR_PROJECTS.map((project): Item => ({ id: `project-${project.star}`, name: project.name, kind: "Project", v: equatorial(...REAL_STARS[project.star]), note: project.about, project }));
+const MO_STARS = REAL_STARS.map((at) => equatorial(...at));
+// Everything of the logo's constellation, around its middle, about 1 across.
+const MO_SHAPE = LOGO_STARS.map(([x, y]) => [(x - 364) / 622, (328 - y) / 622]);
+
 const GLASS = "rgba(6,6,12,.38)";
 const OVERLAY_CSS = `
 html[data-sky-behind],html[data-sky-behind] body{background:transparent!important}
@@ -95,6 +111,9 @@ html[data-sky-behind] .home .border-purple-200{border-color:rgba(255,255,255,.22
 html[data-sky-behind] .home section .bg-mo-gradient>.bg-white{background:#0b0b14!important}
 html[data-sky-behind] .home section [class*="hover:bg-"]:hover{background-color:rgba(60,60,75,.5)!important}
 html[data-sky-behind] .home section a.bg-white{border:1px solid rgba(255,255,255,.5)}
+html[data-sky-behind] [data-sky-glass]{background:rgba(6,6,12,.46)!important;border-color:rgba(255,255,255,.2)!important}
+html[data-sky-behind] [data-sky-glass] [data-sky-glass]{background:rgba(6,6,12,.25)!important}
+html[data-sky-behind] [data-sky-ink]{color:#fff!important}
 html[data-sky-behind] body>header{background-color:rgba(0,0,0,.35)!important}
 html[data-sky-behind] body>footer,html[data-sky-behind] nav[aria-label="Breadcrumb"]{background:rgba(6,6,12,.6)!important}
 html[data-sky-behind] footer.fixed,html[data-sky-behind] footer.fixed>div{background:rgba(6,6,12,.45)!important;border-color:rgba(255,255,255,.2)}
@@ -125,6 +144,9 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
   const [shift, setShift] = useState(0); // milliseconds from now to the sky's time
   const [playing, setPlaying] = useState(false);
   const [timing, setTiming] = useState(false); // the time controls are open
+  const [pinned, setPinned] = useState(false); // the Mo constellation is in front of the visitor
+  const [photo, setPhoto] = useState<File | null>(null);
+  const path = usePathname();
   const clock = realTime + shift;
   const overlay = overSite && stage === "running";
 
@@ -135,6 +157,7 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
   const items = useMemo<Item[]>(() => {
     if (!sky || !observer) return [];
     return [
+      ...PROJECTS,
       ...solarSystem(new Date(minute * 60000), observer),
       ...sky.stars.flatMap((star): Item[] => (star.name ? [{ id: `star-${star.name}`, name: star.name, kind: "Star", v: star.v, magnitude: star.magnitude }] : [])),
       ...sky.constellations.map((entry): Item => ({ id: `constellation-${entry.id}`, name: entry.name, kind: "Constellation", v: entry.at })),
@@ -144,9 +167,9 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
 
   // Read by the drawing loop and the sensor and touch handlers.
   const live = useRef({
-    items, target, sensors, camera, overlay,
+    items, target, sensors, camera, overlay, home: true,
     azimuth: 180, altitude: 35, zoom: 1, // looking around by hand
-    aim: null as Vec | null, // where "find" is taking the view
+    aim: null as Item | null, // where "find" is taking the view
     alpha: null as number | null, beta: 0, gamma: 0, // the latest sensor reading
     calibrated: false, // an iPhone's offset has been measured
     fromNorth: false, // the sensor's alpha already counts from north
@@ -154,6 +177,9 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
     offset: 0, nudge: 0, declination: 0,
     basis: null as Basis | null,
     toHorizon: null as ((v: Vec) => Vec) | null,
+    pin: null as Vec[] | null, // the Mo stars in front of the visitor: [east, north, up]
+    pinNow: false,
+    focal: 0,
     points: [] as { id: string; x: number; y: number; reach: number }[],
   }).current;
   live.items = items;
@@ -161,9 +187,11 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
   live.sensors = sensors;
   live.camera = camera;
   live.overlay = overlay;
+  live.home = path === "/";
 
   useEffect(() => {
     openRef.current = true;
+    findPlace();
     const previous = document.activeElement as HTMLElement | null;
     rootRef.current?.focus({ preventScroll: true });
     loadSky().then((loaded) => openRef.current && setSky(loaded), () => openRef.current && setMessage("The star map didn't load. Close the tracker and try again."));
@@ -183,7 +211,7 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
     if (!running) return;
     const root = document.documentElement;
     const change = (on: boolean) => {
-      const reading = Array.from(document.querySelectorAll(".home > section")).find((section) => section.getBoundingClientRect().bottom > window.innerHeight / 3);
+      const reading = Array.from(document.querySelectorAll<HTMLElement>(".home > section")).find((section) => section.getBoundingClientRect().bottom > window.innerHeight / 3);
       const before = reading?.getBoundingClientRect().top ?? 0;
       root.toggleAttribute("data-sky-behind", on);
       if (reading) window.scrollBy({ top: reading.getBoundingClientRect().top - before, behavior: "instant" });
@@ -191,6 +219,11 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
     change(true);
     return () => change(false);
   }, [running]);
+
+  // Every page but the home page is worked out from how it looks.
+  useEffect(() => {
+    if (running && path !== "/") return makeSeeThrough();
+  }, [running, path]);
 
   // With the sky on its own, the page is held still behind it.
   useEffect(() => {
@@ -324,6 +357,7 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
 
   const start = async () => {
     setStage("starting");
+    countSky("sky_start");
     setMessage("");
     // iPhones only show the motion prompt if it is asked for straight from the tap.
     const motion = typeof DeviceOrientationEvent === "undefined" ? undefined : (DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> });
@@ -353,9 +387,10 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
   const lookAt = useCallback(
     (item: Item) => {
       setTargetId(item.id);
+      if (item.project) countSky("sky_project", item.name);
       setFinding(false);
       setQuery("");
-      if (!live.sensors) live.aim = item.v;
+      if (!live.sensors) live.aim = item;
     },
     [live],
   );
@@ -369,6 +404,9 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
     let width = 0;
     let height = 0;
     let turnedAt = NaN;
+    // The panels lag a little behind the view, so they seem to float in it.
+    const drift = { azimuth: NaN, altitude: 0, moved: false, still: reducedMotion() };
+    const panels = () => Array.from(document.querySelectorAll<HTMLElement>(".home > section"));
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -391,6 +429,8 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
       }
       const toHorizon = live.toHorizon;
 
+      const placeOf = (item: Item) => (item.project && live.pin ? live.pin[item.project.star] : toHorizon(item.v));
+
       // Where the view points.
       let goal: Basis;
       if (live.sensors && live.alpha !== null) {
@@ -398,7 +438,7 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
         goal = deviceBasis(live.alpha + live.offset - live.declination - live.nudge, live.beta, live.gamma, angle);
       } else {
         if (live.aim) {
-          const to = toHorizon(live.aim);
+          const to = placeOf(live.aim);
           const turn = wrapAngle(azimuthOf(to) - live.azimuth);
           const rise = altitudeOf(to) - live.altitude;
           live.azimuth += turn * 0.12;
@@ -419,6 +459,31 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
         video.style.transform = `scale(${live.zoom})`;
       } else {
         focal = (Math.max(width, height) / 4 / Math.tan((MAP_FIELD / 4) * RAD)) * live.zoom;
+      }
+      live.focal = focal;
+
+      if (!drift.still) {
+        const [azimuth, altitude] = [azimuthOf(basis.forward), altitudeOf(basis.forward)];
+        if (Number.isNaN(drift.azimuth)) Object.assign(drift, { azimuth, altitude });
+        drift.azimuth += wrapAngle(azimuth - drift.azimuth) * 0.06;
+        drift.altitude += (altitude - drift.altitude) * 0.06;
+        const limit = (degrees: number) => 10 * Math.tanh(degrees / 8);
+        const [x, y] = [-limit(wrapAngle(azimuth - drift.azimuth)), limit(altitude - drift.altitude)];
+        const moving = live.overlay && Math.abs(x) + Math.abs(y) > 0.4;
+        if (moving || drift.moved) for (const panel of panels()) panel.style.translate = moving ? `${x.toFixed(1)}px ${y.toFixed(1)}px` : "";
+        drift.moved = moving;
+      }
+
+      if (live.pinNow) {
+        // Held upright where the visitor is looking, across most of the screen.
+        live.pinNow = false;
+        const flat = levelBasis(azimuthOf(basis.forward), Math.max(-60, Math.min(60, altitudeOf(basis.forward))));
+        const across = Math.min(1.1, (Math.min(width, height * 0.7) * 0.72) / focal);
+        live.pin = MO_SHAPE.map(([x, y]) => {
+          const v = [0, 1, 2].map((i) => flat.forward[i] + flat.right[i] * x * across + flat.up[i] * y * across);
+          const length = Math.hypot(...v);
+          return v.map((value) => value / length) as Vec;
+        });
       }
       live.points = [];
       // Over the camera, the flat perspective a lens gives; otherwise the
@@ -446,7 +511,8 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
       ctx.clearRect(0, 0, width, height);
       if (overCamera) {
         // Dims the picture a little so the drawing reads by day.
-        ctx.fillStyle = live.overlay ? "rgba(4,7,26,0.48)" : "rgba(4,7,26,0.28)";
+        // More so behind pages that have no panels of their own to sit on.
+        ctx.fillStyle = `rgba(4,7,26,${!live.overlay ? 0.28 : live.home ? 0.48 : 0.62})`;
         ctx.fillRect(0, 0, width, height);
       }
       ctx.textAlign = "center";
@@ -494,7 +560,7 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
       }
 
       for (const item of live.items) {
-        if (item.kind === "Star" || item.kind === "Constellation") continue;
+        if (item.project || item.kind === "Star" || item.kind === "Constellation") continue;
         const p = project(toHorizon(item.v));
         if (!p || !onScreen(p, 30)) continue;
         const r = item.kind === "Planet" ? 4.5 : Math.max(11, focal * 0.0046);
@@ -508,9 +574,63 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
         live.points.push({ id: item.id, x: p.x, y: p.y, reach: r + 22 });
       }
 
+      // The Mo constellation, with the projects on its stars. Over the site
+      // they only glow, so their names don't run into the page's text.
+      const mo = MO_STARS.map((v, index) => project(live.pin ? live.pin[index] : toHorizon(v)));
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = "rgba(192,161,254,0.7)";
+      for (const [from, to] of LOGO_LINES) line(mo[from], mo[to]);
+      const taken: { x: number; y: number; w: number }[] = mo.flatMap((p) => (p ? [{ x: p.x, y: p.y, w: 8 }] : []));
+      for (const item of PROJECTS) {
+        const p = mo[item.project!.star];
+        if (!p || !onScreen(p)) continue;
+        const glow = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 16);
+        glow.addColorStop(0, "rgba(163,114,251,0.9)");
+        glow.addColorStop(1, "rgba(135,67,247,0)");
+        ctx.fillStyle = glow;
+        ctx.fillRect(p.x - 16, p.y - 16, 32, 32);
+        ctx.fillStyle = "#fff";
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
+        ctx.fill();
+        live.points.push({ id: item.id, x: p.x, y: p.y, reach: 30 });
+        if (live.overlay) continue;
+        // Its name, in the nearest free spot, joined to it if that is far.
+        ctx.font = "600 13px Inter, ui-sans-serif, system-ui, sans-serif";
+        const w = ctx.measureText(item.name).width / 2 + 5;
+        let spot: { x: number; y: number } | null = null;
+        for (let ring = 0; ring < 7 && !spot; ring++) {
+          for (const [sx, sy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+            const x = p.x + sx * (w + 9 + ring * 9);
+            const y = p.y + sy * (20 + ring * 13);
+            if (x - w < 6 || x + w > width - 6) continue;
+            if (taken.every((other) => Math.abs(other.x - x) > other.w + w || Math.abs(other.y - y) > 17)) {
+              spot = { x, y };
+              break;
+            }
+          }
+        }
+        if (!spot) continue;
+        taken.push({ ...spot, w });
+        if (Math.hypot(spot.x - p.x, spot.y - p.y) > w + 16) {
+          ctx.lineWidth = 1;
+          ctx.strokeStyle = "rgba(255,255,255,0.35)";
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(spot.x, spot.y);
+          ctx.stroke();
+        }
+        ctx.fillStyle = "rgba(6,6,12,0.7)";
+        ctx.beginPath();
+        ctx.roundRect(spot.x - w, spot.y - 10, w * 2, 20, 10);
+        ctx.fill();
+        live.points.push({ id: item.id, x: spot.x, y: spot.y, reach: 26 });
+        text(item.name, spot.x, spot.y, "#ffffff", 13, 600);
+      }
+
       // What was picked: a ring around it, or an arrow the shortest way to it.
       if (live.target) {
-        const h = toHorizon(live.target.v);
+        const h = placeOf(live.target);
         const p = project(h);
         ctx.strokeStyle = "#c0a1fe";
         ctx.lineWidth = 2;
@@ -543,6 +663,7 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
     frame = requestAnimationFrame(draw);
     return () => {
       cancelAnimationFrame(frame);
+      for (const panel of panels()) panel.style.translate = "";
       sizes.disconnect();
     };
   }, [observer, sky, stage, live]);
@@ -598,6 +719,8 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
       if (distance < score) [best, score] = [point.id, distance];
     }
     setTargetId(best);
+    const picked = PROJECTS.find((item) => item.id === best);
+    if (picked) countSky("sky_project", picked.name);
   };
   // Over the site, the page is on top: taps and sideways drags that aren't on
   // something of the site's own reach the sky; up and down still scrolls.
@@ -634,7 +757,7 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
     if (overlay) return; // The other keys belong to the page.
     if (event.key === "Tab") {
       // Keep the focus inside the tracker.
-      const stops = Array.from(rootRef.current?.querySelectorAll<HTMLElement>("button:not(:disabled), input") ?? []);
+      const stops = Array.from(rootRef.current?.querySelectorAll<HTMLElement>("button:not(:disabled), input, a[href]") ?? []);
       const [firstStop, lastStop] = [stops[0], stops[stops.length - 1]];
       const active = document.activeElement;
       if (event.shiftKey ? active === firstStop || active === rootRef.current : active === lastStop) {
@@ -660,6 +783,7 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
 
   const where = useMemo(() => (observer ? toHorizonAt(new Date(clock), observer) : null), [observer, clock]);
   const describe = (item: Item) => {
+    if (item.project && pinned) return "In front of you";
     if (!where) return "";
     const h = where(item.v);
     const altitude = Math.round(altitudeOf(h));
@@ -667,7 +791,7 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
     return altitude > 0 ? `${altitude}° up in the ${compass(azimuthOf(h))}` : `Below the horizon, to the ${compass(azimuthOf(h))}`;
   };
   // The next rise or set, for the Sun, Moon and planets.
-  const targetBody = target && target.kind !== "Star" && target.kind !== "Constellation" ? (target.id as Astronomy.Body) : null;
+  const targetBody = target && target.kind !== "Project" && target.kind !== "Star" && target.kind !== "Constellation" ? (target.id as Astronomy.Body) : null;
   const nextEvent = useMemo(() => {
     if (!targetBody || !observer) return "";
     const now = new Date(minute * 60000);
@@ -676,6 +800,42 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
     if (!at) return "";
     return `${label} ${at.date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}${at.date.toDateString() === now.toDateString() ? "" : live.shift ? " the next day" : " tomorrow"}`;
   }, [targetBody, observer, minute, live]);
+
+  // Mo's stars in front of the visitor, with their names; or back in the sky.
+  const bringMo = () => {
+    setFinding(false);
+    setTiming(false);
+    live.aim = null;
+    if (pinned) live.pin = null;
+    else {
+      live.pinNow = true;
+      setOverSite(false);
+      setTargetId(null);
+      countSky("sky_mo");
+    }
+    setPinned(!pinned);
+  };
+
+  const visit = (event: React.MouseEvent, item: Item) => {
+    countSky("sky_visit", item.name);
+    const { url, handoff } = item.project!;
+    if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || reducedMotion()) return;
+    event.preventDefault();
+    const from = live.points.find((point) => point.id === item.id) ?? { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+    departByStar(from, handoff ? `${url}?from=mo` : url);
+  };
+
+  const photograph = async () => {
+    if (!canvasRef.current) return;
+    try {
+      const file = await takeSkyPhoto(canvasRef.current, camera ? videoRef.current : null, live.zoom);
+      if (!openRef.current) return;
+      setPhoto(file);
+      countSky("sky_photo");
+    } catch {
+      setMessage("The photo didn't work. Try again.");
+    }
+  };
 
   const travelled = playing || Math.abs(shift) > 1000;
   const skyDate = new Date(clock);
@@ -711,6 +871,7 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
       onKeyDown={onKey}
       className="select-none text-white outline-none"
       style={{ fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif" }}
+      data-sky-ui=""
     >
       <style>{OVERLAY_CSS}</style>
       {/* The sky: behind the page, or over all of it. */}
@@ -736,9 +897,9 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
       {stage !== "running" && (
         <div className="pointer-events-auto absolute inset-0 flex items-center justify-center overflow-y-auto p-6">
           <div className="max-w-md">
-            <h2 className="text-3xl font-semibold leading-tight">Point your phone at the sky</h2>
+            <h2 className="text-3xl font-semibold leading-tight">See Mo in your sky</h2>
             <p className="mt-4 leading-relaxed text-white/80">
-              See the stars, planets, Sun and Moon where they really are, over your camera, with the site floating in front. Your browser will ask to use motion, the camera and your location.
+              Point your phone up to see the stars and planets where they really are, with the site floating in front. Ten of the stars are Mo projects you can visit. Your browser will ask to use motion, the camera and your location.
             </p>
             <p className="mt-3 text-sm leading-relaxed text-white/65">All three stay on your device. Nothing is recorded or sent. Never look straight at the Sun.</p>
             <div className="mt-7 flex flex-col gap-3 sm:flex-row">
@@ -782,7 +943,7 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Planet, star or constellation"
+                placeholder="Project, planet, star or constellation"
                 aria-label="Find in the sky"
                 className="w-full select-text rounded-full border border-white/25 bg-transparent px-5 py-3 text-base text-white outline-none placeholder:text-white/50 focus:border-purple-400"
               />
@@ -852,9 +1013,14 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
                   <div>
                     <h3 className="text-xl font-semibold">{target.name}</h3>
                     <p className="mt-1 text-sm text-white/75">
-                      {[target.kind === target.name ? "" : target.kind, describe(target), target.magnitude === undefined ? "" : `Magnitude ${target.magnitude.toFixed(1)}`, nextEvent].filter(Boolean).join(" · ")}
+                      {[target.kind === target.name ? "" : target.kind === "Project" ? "Mo project" : target.kind, describe(target), target.magnitude === undefined ? "" : `Magnitude ${target.magnitude.toFixed(1)}`, nextEvent].filter(Boolean).join(" · ")}
                     </p>
                     {target.note && <p className="mt-1 text-sm text-white/75">{target.note}</p>}
+                    {target.project && (
+                      <a href={target.project.url} onClick={(event) => visit(event, target)} className="mt-4 inline-block rounded-full bg-mo-gradient px-6 py-3 text-sm font-semibold hover:opacity-90">
+                        Visit {target.name}
+                      </a>
+                    )}
                   </div>
                   <button type="button" onClick={() => setTargetId(null)} aria-label={`Stop following ${target.name}`} className="text-2xl leading-none text-white/70 hover:text-white">
                     ×
@@ -863,9 +1029,19 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
               </div>
             )
           )}
-          <div className="flex flex-wrap justify-center gap-1.5">
+          <div className="flex justify-center gap-1.5">
             <button type="button" onClick={() => setOverSite(!overSite)} className={control}>
               {overSite ? "Sky only" : "Show site"}
+            </button>
+            {sensors && (
+              <button type="button" onClick={() => (camera ? stopCamera() : startCamera())} className={control}>
+                {camera ? "Camera off" : "Camera on"}
+              </button>
+            )}
+          </div>
+          <div className="flex flex-wrap justify-center gap-1.5">
+            <button type="button" onClick={bringMo} aria-pressed={pinned} className={control}>
+              {pinned ? "Put Mo back" : "Mo"}
             </button>
             <button type="button" onClick={() => (setFinding(!finding), setTiming(false))} aria-expanded={finding} className={control}>
               {finding ? "Done" : "Find"}
@@ -878,11 +1054,9 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
                 Back to now
               </button>
             )}
-            {sensors && (
-              <button type="button" onClick={() => (camera ? stopCamera() : startCamera())} className={control}>
-                {camera ? "Camera off" : "Camera on"}
-              </button>
-            )}
+            <button type="button" onClick={photograph} className={control}>
+              Photo
+            </button>
             {overlay && (
               <button type="button" onClick={onClose} className={control}>
                 Close
@@ -895,6 +1069,7 @@ export default function SkyTracker({ onClose }: { onClose: () => void }) {
           </p>
         </div>
       )}
+      {photo && <SkyPhotoCard file={photo} onClose={() => setPhoto(null)} />}
       </div>
     </div>,
     document.body,
