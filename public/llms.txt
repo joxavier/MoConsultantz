@@ -13,7 +13,7 @@ MoConsultantz provides business and technology strategy with hands-on implementa
 - https://modevz.ca/vestmentz/smart-contracts — Smart contract development, token launch engineering, and Web3 integration on Solana and EVM chains, with Metaparlour as a case study: the $MP token is live; member voting is built; a 2-of-3 treasury vault is designed but not yet in use; quantum resistance is planned.
 - https://modevz.ca/vestmentz/mocoin — MoVestmentz: MoCoin, MoDevz's Solana token (mint HHVmXazRvA3VdciVG4ayE7vjgUFUn12t5r7vYm2BJ258): live price and market cap, how to buy on Raydium, MoPass tiers, the live Strategic Reserve backing it (every stock, crypto and cash holding at live prices, reserve backing) and FAQ. https://modevz.ca/vestmentz/mocoin#reserve jumps to the reserve.
 - https://modevz.ca/start — A short assessment that matches a visitor's goal, budget, and timeline to the right MoDevz service or plan.
-- https://josh.modevz.ca — Joshua Xavier's professional profile, education (University of Waterloo BCS, Wilfrid Laurier BBA), FAQ, and free consultation booking.
+- https://josh.modevz.ca — Joshua Xavier's (JMOJX) professional profile, education (University of Waterloo BCS, Wilfrid Laurier BBA), FAQ, and free consultation booking.
 - https://limelight.modevz.ca — Emil Kiruba, actor: profile, links to Instagram (@limelight4444) and his Metaparlour page (https://limelight.metaparlour.io), FAQ, and consultation, casting and collaboration booking.
 - https://modevz.ca/feed — Articles and practical business technology insights.
 - https://domin8ai.modevz.ca — Domin8 AI, security for small businesses; its quantum check for wallets runs in Ank.
@@ -24,6 +24,24 @@ MoConsultantz provides business and technology strategy with hands-on implementa
 - https://modevz.ca/book — Book a consultation.
 
 Every Mo page shows a breadcrumb trail back to modevz.ca and a "Mo network" list of all these sites; https://modevz.ca/sitemap.xml lists them all.
+
+## Joshua Xavier (JMOJX)
+
+Joshua Xavier is a Toronto-based technical consultant and software developer and the founder of MoDevz. He builds web applications, automation and secure blockchain integrations (Solana and EVM) for small businesses, and leads MoConsultantz engagements. He holds a Bachelor of Computer Science from the University of Waterloo and a Bachelor of Business Administration from Wilfrid Laurier University.
+
+JMOJX (also realJMOJX or realJmojx) is the same person's creator name: he live streams on BLOT, Twitch and TikTok, posts videos on YouTube, and shares calisthenics, wellness and 3C curly hair care content on Metaparlour. Other handles: joxavier (GitHub), joshuax47 (X, Facebook, Pinterest), joshuax32 (Instagram).
+
+- https://josh.modevz.ca — professional profile, education, FAQ and consultation booking (the canonical page about him)
+- https://jmojx.metaparlour.io — JMOJX on Metaparlour: 3A–3C hair styles, the calisthenics module of the 90 Day Recomp Program, wellness and grooming picks
+- https://blot.gg/live/streamers/realjmojx — his BLOT stream page: live on Twitch and TikTok, YouTube videos, Snapchat Spotlights, his Creatures and BLOT rank
+- Profiles: https://www.twitch.tv/realjmojx · https://www.youtube.com/@realJMOJX · https://www.tiktok.com/@jmojx · https://www.instagram.com/joshuax32/ · https://x.com/joshuax47 · https://www.linkedin.com/in/joxavier-3299/ · https://github.com/joxavier
+
+Articles by Joshua Xavier (MoDevz feed):
+- https://modevz.ca/feed/3 — From Ethereum to Exodus: Canada's Blockchain Boom—and Bust?
+- https://modevz.ca/feed/6 — 2026 Outlook: Canada's Post-Pandemic Economic Outlook
+- https://modevz.ca/articles/tech-adoption-cycle — Understanding the Technology Adoption Cycle
+- https://modevz.ca/feed/11 — The Next Wave of Digital Adoption
+- https://modevz.ca/feed/12 — 2027 Outlook: Canada's Economic Outlook
 
 ## Internal API
 

@@ -100,7 +100,12 @@ export default function ArticlePage({ params }: { params: { id: string } }) {
     headline: article.title,
     description: getDescription(article, 200),
     author: authorUrl
-      ? { "@type": "Person", name: article.author, url: authorUrl }
+      ? {
+          "@type": "Person",
+          name: article.author,
+          url: authorUrl,
+          ...(article.author === "Joshua Xavier" ? { "@id": "https://josh.modevz.ca/#person" } : {}),
+        }
       : { "@type": "Organization", name: article.author },
     publisher: { "@type": "Organization", name: "MoDevz", url: "https://modevz.ca" },
     datePublished: new Date(article.date).toISOString(),

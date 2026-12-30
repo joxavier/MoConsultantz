@@ -8,6 +8,29 @@ import { getHighlightReel } from "@/lib/socialReel";
 // latest views and uploads without a redeploy.
 export const revalidate = 3600;
 
+// Joshua's identity, the same on every site that describes him.
+const PERSON_ID = "https://josh.modevz.ca/#person";
+const ALIASES = ["JMOJX", "jmojx", "realJMOJX", "Joshua X", "joxavier", "joshuax47", "joshuax32"];
+const BIO =
+  "Joshua Xavier is a Toronto-based technical consultant and software developer and the founder of MoDevz. He builds web applications, automation and secure blockchain integrations for small businesses. As JMOJX he live streams on BLOT, Twitch and TikTok and shares calisthenics, wellness and hair care content on Metaparlour.";
+const SAME_AS = [
+  "https://jmojx.metaparlour.io/",
+  "https://blot.gg/live/streamers/realjmojx",
+  "https://www.twitch.tv/realjmojx",
+  "https://www.youtube.com/@realJMOJX",
+  "https://www.tiktok.com/@jmojx",
+  "https://www.instagram.com/joshuax32/",
+  "https://x.com/joshuax47",
+  "https://www.linkedin.com/in/joxavier-3299/",
+  "https://github.com/joxavier",
+  "https://stackoverflow.com/users/18236982/joshua-xavier",
+  "https://www.facebook.com/Joshuax47",
+  "https://www.snapchat.com/@jmojx",
+  "https://open.spotify.com/user/mangoesrmyfav",
+  "https://www.reddit.com/user/joxavier99/",
+  "https://ca.pinterest.com/joshuax47/",
+];
+
 // Shown on the page and published as FAQPage structured data, so search
 // engines and AI assistants get the same answers visitors see.
 const FAQS: Faq[] = [
@@ -15,6 +38,11 @@ const FAQS: Faq[] = [
     question: "What does Joshua Xavier do?",
     answer:
       "Joshua Xavier is a technical consultant and software developer, and the founder of MoDevz. He builds web applications, automation and AI components, and secure blockchain integrations (including Solana) that help small businesses scale.",
+  },
+  {
+    question: "Is Joshua Xavier the same person as JMOJX?",
+    answer:
+      "Yes. JMOJX (also realJMOJX) is Joshua Xavier's creator name. He live streams as realJmojx on BLOT (blot.gg/live/streamers/realjmojx), Twitch and TikTok, posts on YouTube as @realJMOJX, and shares calisthenics, wellness and 3C hair care content on Metaparlour (jmojx.metaparlour.io).",
   },
   {
     question: "Where is Joshua Xavier based?",
@@ -42,10 +70,13 @@ const FAQS: Faq[] = [
 ];
 
 export const metadata: Metadata = {
-  title: "Joshua Xavier | Technical Consultant & Developer | Waterloo, Toronto & Silicon Valley",
-  description: "Joshua Xavier is a professional Technical Consultant and Developer at MoDevz. Providing custom Web Development, Blockchain Solutions, and Strategy for small businesses.",
+  title: "Joshua Xavier (JMOJX) | Technical Consultant, Developer & Founder of MoDevz",
+  description:
+    "Joshua Xavier is a Toronto-based technical consultant, software developer and founder of MoDevz: web development, automation and blockchain solutions for small businesses. Also known as JMOJX, live streamer on BLOT, Twitch and TikTok.",
   keywords: [
     "Joshua Xavier",
+    "JMOJX",
+    "realJMOJX",
     "Technical Consultant",
     "Software Developer",
     "MoDevz",
@@ -56,7 +87,7 @@ export const metadata: Metadata = {
     canonical: "https://josh.modevz.ca",
   },
   openGraph: {
-    title: "Joshua Xavier | Technical Consultant & Developer",
+    title: "Joshua Xavier (JMOJX) | Technical Consultant & Developer",
     description: "Technical consulting, web development, and blockchain solutions for growing businesses by Joshua Xavier.",
     url: "https://josh.modevz.ca",
     type: "profile",
@@ -67,60 +98,64 @@ export default async function PersonalPage() {
   const { highlights } = personalPageData;
   const reel = await getHighlightReel();
 
-  // Structured Data Schema for Person/Professional (GEO & SEO Optimization)
+  // One identity across every site that describes Joshua (this page, his
+  // Metaparlour page jmojx.metaparlour.io, his BLOT stream page, his
+  // articles): the same @id, name, aliases and profiles, so search engines
+  // and AI assistants know JMOJX and Joshua Xavier are the same person.
   const schemaData = {
     "@context": "https://schema.org",
-    "@type": "Person",
-    name: "Joshua Xavier",
-    url: "https://josh.modevz.ca",
-    image: "https://josh.modevz.ca/hero.jpg",
-    jobTitle: "Technical Consultant & Software Developer",
-    alumniOf: [
-      { "@type": "CollegeOrUniversity", name: "University of Waterloo" },
-      { "@type": "CollegeOrUniversity", name: "Wilfrid Laurier University" },
-    ],
-    hasCredential: [
-      { "@type": "EducationalOccupationalCredential", credentialCategory: "degree", name: "Bachelor of Computer Science" },
-      { "@type": "EducationalOccupationalCredential", credentialCategory: "degree", name: "Bachelor of Business Administration" },
-    ],
-    worksFor: {
-      "@type": "Organization",
-      name: "MoDevz",
-      url: "https://josh.modevz.ca",
-    },
-    description: "Joshua Xavier is a Technical Consultant and Software Developer serving small businesses across Toronto, ON and San Francisco, CA.",
-    address: {
-      "@type": "PostalAddress",
-      addressLocality: "Toronto",
-      addressRegion: "ON",
-      addressCountry: "CA",
-    },
-    knowsAbout: [
-      "Technical Consulting",
-      "Web Development",
-      "Blockchain Integration",
-      "Next.js",
-      "Solana",
-      "Small Business Strategy",
-      "Cybersecurity for Web3",
-      "Environmental Economics",
-      "Game Theory",
-      "Digital Marketing",
-    ],
-    sameAs: [
-      "https://www.linkedin.com/in/joxavier-3299/",
-      "https://x.com/joshuax47",
-      "https://www.instagram.com/joshuax32/",
-      "https://www.facebook.com/Joshuax47",
-      "https://www.tiktok.com/@jmojx",
-      "https://open.spotify.com/user/mangoesrmyfav",
-      "https://www.youtube.com/@realJMOJX",
-      "https://www.snapchat.com/@jmojx",
-      "https://github.com/joxavier",
-      "https://stackoverflow.com/users/18236982/joshua-xavier",
-      "https://www.reddit.com/user/joxavier99/",
-      "https://ca.pinterest.com/joshuax47/",
-      "https://jmojx.metaparlour.io/",
+    "@graph": [
+      {
+        "@type": "Person",
+        "@id": PERSON_ID,
+        name: "Joshua Xavier",
+        alternateName: ALIASES,
+        url: "https://josh.modevz.ca",
+        image: "https://josh.modevz.ca/hero.jpg",
+        jobTitle: ["Technical Consultant", "Software Developer", "Founder of MoDevz", "Live Streamer"],
+        description: BIO,
+        alumniOf: [
+          { "@type": "CollegeOrUniversity", name: "University of Waterloo", sameAs: "https://uwaterloo.ca" },
+          { "@type": "CollegeOrUniversity", name: "Wilfrid Laurier University", sameAs: "https://www.wlu.ca" },
+        ],
+        hasCredential: [
+          { "@type": "EducationalOccupationalCredential", credentialCategory: "degree", name: "Bachelor of Computer Science", recognizedBy: { "@type": "CollegeOrUniversity", name: "University of Waterloo" } },
+          { "@type": "EducationalOccupationalCredential", credentialCategory: "degree", name: "Bachelor of Business Administration", recognizedBy: { "@type": "CollegeOrUniversity", name: "Wilfrid Laurier University" } },
+        ],
+        worksFor: { "@id": "https://modevz.ca/#organization" },
+        address: { "@type": "PostalAddress", addressLocality: "Toronto", addressRegion: "ON", addressCountry: "CA" },
+        knowsAbout: [
+          "Technical Consulting",
+          "Web Development",
+          "Blockchain Integration",
+          "Solana",
+          "Next.js",
+          "Small Business Strategy",
+          "Cybersecurity for Web3",
+          "Live Streaming",
+          "Calisthenics",
+          "Environmental Economics",
+          "Game Theory",
+          "Digital Marketing",
+        ],
+        sameAs: SAME_AS,
+      },
+      {
+        "@type": "Organization",
+        "@id": "https://modevz.ca/#organization",
+        name: "MoDevz",
+        url: "https://modevz.ca",
+        founder: { "@id": PERSON_ID },
+      },
+      {
+        "@type": "ProfilePage",
+        "@id": "https://josh.modevz.ca/#profilepage",
+        url: "https://josh.modevz.ca",
+        name: "Joshua Xavier (JMOJX) | Technical Consultant, Developer & Creator",
+        about: { "@id": PERSON_ID },
+        mainEntity: { "@id": PERSON_ID },
+        inLanguage: "en-CA",
+      },
     ],
   };
 
