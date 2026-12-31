@@ -9,6 +9,8 @@ import HighlightReel from "./HighlightReel";
 import type { HighlightReel as Reel } from "@/lib/socialReel";
 import BookingModal from "../_shared/BookingModal";
 import FaqSection, { type Faq } from "../_shared/FaqSection";
+import { StarMap } from "../../../_home/StarMap";
+import { openSky } from "@/lib/skyEvents";
 import {
   FaLinkedin,
   FaXTwitter,
@@ -98,13 +100,27 @@ END:VCARD`;
           __html: `
 .jx{--jx-bg:#f7f7fb;--jx-bg2:#ffffff;--jx-card:#ffffff;--jx-ink:#15151c;--jx-muted:#55576b;--jx-line:#e2e3ee;--jx-accent:#3557d6;--jx-purple:#7a2bd6;--jx-soft:rgba(53,87,214,.07);--jx-hero:linear-gradient(135deg,#eef0ff 0%,#f7f7fb 55%,#ece4ff 100%)}
 html.dark .jx{--jx-bg:#0b0b10;--jx-bg2:#121219;--jx-card:#17171f;--jx-ink:#f4f4f8;--jx-muted:#a9abbd;--jx-line:#2a2a36;--jx-accent:#7b93ff;--jx-purple:#b58cff;--jx-soft:rgba(123,147,255,.1);--jx-hero:linear-gradient(135deg,#000 0%,#15151d 50%,#2d1b69 100%)}
-html.dark .jx .jx-logo{filter:invert(1)}
+.jx .jx-logo{filter:invert(1)}
 `,
         }}
       />
 
-      {/* Hero: logo artwork, with the photo overlapping its bottom edge */}
-      <section className="relative flex h-[46vh] min-h-[320px] items-center justify-center overflow-hidden bg-[image:var(--jx-hero)] px-6 pb-16 pt-[110px] sm:h-[48vh] sm:pb-20 lg:h-[52vh]">
+      {/* Hero: the Mo logo under the visitor's live night sky (the same sky as
+          the home page), with the photo overlapping its bottom edge. Dark in
+          both themes, like the home page's hero. */}
+      <section className="relative isolate flex h-[46vh] min-h-[320px] items-center justify-center overflow-hidden bg-[#06060c] px-6 pb-16 pt-[110px] sm:h-[48vh] sm:pb-20 lg:h-[52vh]">
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_left,rgba(60,165,222,0.35),transparent_55%),radial-gradient(ellipse_at_bottom_right,rgba(135,67,247,0.4),transparent_55%)]" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+          <StarMap />
+        </div>
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-24 bg-gradient-to-b from-transparent to-[var(--jx-bg)]" />
+        <button
+          type="button"
+          onClick={openSky}
+          className="absolute left-4 top-[120px] rounded-full border border-purple-300/50 bg-purple-500/20 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur hover:bg-purple-500/35 sm:left-8"
+        >
+          ✦ See Mo in your sky
+        </button>
         <div className="relative h-full w-full max-w-3xl">
           <Image src="/mo.svg" alt="MoDevz logo: Where Small Business Happens" fill priority className="jx-logo object-contain p-4" />
         </div>
@@ -231,6 +247,67 @@ html.dark .jx .jx-logo{filter:invert(1)}
                   Years of specialized technical consulting history encompassing custom web frameworks, software architecture, and decentralized applications.
                 </p>
               </div>
+            </div>
+          </div>
+
+          <div id="work" className="mt-14 scroll-mt-24">
+            <h3 className="text-center text-2xl font-semibold">🛠️ Work</h3>
+            <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              <a
+                href="https://modevz.ca/vestmentz/smart-contracts#metaparlour"
+                className="group block rounded-2xl border border-[var(--jx-line)] bg-[var(--jx-card)] p-6 text-left transition-colors hover:border-[var(--jx-accent)]"
+              >
+                <span className="block text-xs font-semibold uppercase tracking-wider text-[var(--jx-accent)]">Case study · MoDevz</span>
+                <span className="mt-2 block text-lg font-semibold leading-snug">Metaparlour: smart contract development</span>
+                <span className="mt-2 block text-sm leading-relaxed text-[var(--jx-muted)]">
+                  How MoDevz builds Metaparlour&apos;s Solana token ($MP), its holder voting and its treasury design, and how far each part has got.
+                </span>
+                <span className="mt-3 inline-block text-sm font-semibold text-[var(--jx-accent)] group-hover:underline">Read the case study →</span>
+              </a>
+              <a
+                href="https://modevz.ca/plans"
+                className="group block rounded-2xl border border-[var(--jx-line)] bg-[var(--jx-card)] p-6 text-left transition-colors hover:border-[var(--jx-accent)]"
+              >
+                <span className="block text-xs font-semibold uppercase tracking-wider text-[var(--jx-accent)]">Technical consultant</span>
+                <span className="mt-2 block text-lg font-semibold leading-snug">Strategy, software and security for small businesses</span>
+                <span className="mt-2 block text-sm leading-relaxed text-[var(--jx-muted)]">
+                  Technical clarity sprints, custom web applications, automation and AI components, and secure blockchain integrations through MoDevz.
+                </span>
+                <span className="mt-3 inline-block text-sm font-semibold text-[var(--jx-accent)] group-hover:underline">See plans and services →</span>
+              </a>
+              <a
+                href="https://jmojx.metaparlour.io/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group block rounded-2xl border border-[var(--jx-line)] bg-[var(--jx-card)] p-6 text-left transition-colors hover:border-[var(--jx-accent)] md:col-span-2 lg:col-span-1"
+              >
+                <span className="block text-xs font-semibold uppercase tracking-wider text-[var(--jx-accent)]">Storefront · Metaparlour</span>
+                <span className="mt-2 block text-lg font-semibold leading-snug">jmojx on Metaparlour</span>
+                <span className="mt-2 block text-sm leading-relaxed text-[var(--jx-muted)]">
+                  His ongoing work as a mannequin (model) on Metaparlour, helping sustain the platform&apos;s growth.
+                </span>
+                <span className="mt-3 inline-block text-sm font-semibold text-[var(--jx-accent)] group-hover:underline">Visit jmojx.metaparlour.io ↗</span>
+              </a>
+            </div>
+          </div>
+
+          <div id="hobbies" className="mt-14 scroll-mt-24">
+            <h3 className="text-center text-2xl font-semibold">📷 Hobbies</h3>
+            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+              <a
+                href="https://www.instagram.com/mocliqz/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex items-center gap-4 rounded-2xl border border-[var(--jx-line)] bg-[var(--jx-card)] p-5 text-left transition-colors hover:border-[var(--jx-accent)]"
+              >
+                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#f58529] via-[#dd2a7b] to-[#8134af] text-white">
+                  <FaInstagram className="h-7 w-7" />
+                </span>
+                <span>
+                  <span className="block text-lg font-semibold">Photography</span>
+                  <span className="block text-sm text-[var(--jx-muted)]">Shots and stories on Instagram · @mocliqz</span>
+                </span>
+              </a>
             </div>
           </div>
 
