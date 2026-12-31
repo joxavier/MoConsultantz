@@ -30,10 +30,11 @@ interface PersonalPageClientProps {
   highlights: any; // Replace with your explicit type if available
   faqs: Faq[];
   reel: Reel;
+  posts: { href: string; title: string; note?: string; image: string | null }[];
 }
 
 
-export default function PersonalPageClient({ highlights, faqs, reel }: PersonalPageClientProps) {
+export default function PersonalPageClient({ highlights, faqs, reel, posts }: PersonalPageClientProps) {
   const [showBookingForm, setShowBookingForm] = useState(false);
   const [showAllSocials, setShowAllSocials] = useState(false);
   const moreInfoRef = useRef<HTMLDivElement>(null);
@@ -252,18 +253,18 @@ html.dark .jx{--jx-bg:#0b0b10;--jx-bg2:#121219;--jx-card:#17171f;--jx-ink:#f4f4f
 
           <div id="work" className="mt-14 scroll-mt-24">
             <h3 className="text-center text-2xl font-semibold">🛠️ Work</h3>
-            <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-              <a
-                href="https://modevz.ca/vestmentz/smart-contracts#metaparlour"
-                className="group block rounded-2xl border border-[var(--jx-line)] bg-[var(--jx-card)] p-6 text-left transition-colors hover:border-[var(--jx-accent)]"
-              >
-                <span className="block text-xs font-semibold uppercase tracking-wider text-[var(--jx-accent)]">Case study · MoDevz</span>
-                <span className="mt-2 block text-lg font-semibold leading-snug">Metaparlour: smart contract development</span>
+            <div className="mt-6 grid gap-4 md:grid-cols-2">
+              <div className="rounded-2xl border border-[var(--jx-line)] bg-[var(--jx-card)] p-6 text-left">
+                <span className="block text-xs font-semibold uppercase tracking-wider text-[var(--jx-accent)]">Metaparlour · MoDevz</span>
+                <span className="mt-2 block text-lg font-semibold leading-snug">Building and growing Metaparlour</span>
                 <span className="mt-2 block text-sm leading-relaxed text-[var(--jx-muted)]">
-                  How MoDevz builds Metaparlour&apos;s Solana token ($MP), its holder voting and its treasury design, and how far each part has got.
+                  MoDevz develops Metaparlour&apos;s smart contracts: its Solana token ($MP), holder voting and treasury design. Josh also works on the platform as a mannequin (model) through his storefront, helping sustain its growth.
                 </span>
-                <span className="mt-3 inline-block text-sm font-semibold text-[var(--jx-accent)] group-hover:underline">Read the case study →</span>
-              </a>
+                <span className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold text-[var(--jx-accent)]">
+                  <a href="https://modevz.ca/vestmentz/smart-contracts#metaparlour" className="hover:underline">Read the case study →</a>
+                  <a href="https://jmojx.metaparlour.io/" target="_blank" rel="noopener noreferrer" className="hover:underline">Visit jmojx.metaparlour.io ↗</a>
+                </span>
+              </div>
               <a
                 href="https://modevz.ca/plans"
                 className="group block rounded-2xl border border-[var(--jx-line)] bg-[var(--jx-card)] p-6 text-left transition-colors hover:border-[var(--jx-accent)]"
@@ -274,19 +275,6 @@ html.dark .jx{--jx-bg:#0b0b10;--jx-bg2:#121219;--jx-card:#17171f;--jx-ink:#f4f4f
                   Technical clarity sprints, custom web applications, automation and AI components, and secure blockchain integrations through MoDevz.
                 </span>
                 <span className="mt-3 inline-block text-sm font-semibold text-[var(--jx-accent)] group-hover:underline">See plans and services →</span>
-              </a>
-              <a
-                href="https://jmojx.metaparlour.io/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group block rounded-2xl border border-[var(--jx-line)] bg-[var(--jx-card)] p-6 text-left transition-colors hover:border-[var(--jx-accent)] md:col-span-2 lg:col-span-1"
-              >
-                <span className="block text-xs font-semibold uppercase tracking-wider text-[var(--jx-accent)]">Storefront · Metaparlour</span>
-                <span className="mt-2 block text-lg font-semibold leading-snug">jmojx on Metaparlour</span>
-                <span className="mt-2 block text-sm leading-relaxed text-[var(--jx-muted)]">
-                  His ongoing work as a mannequin (model) on Metaparlour, helping sustain the platform&apos;s growth.
-                </span>
-                <span className="mt-3 inline-block text-sm font-semibold text-[var(--jx-accent)] group-hover:underline">Visit jmojx.metaparlour.io ↗</span>
               </a>
             </div>
           </div>
@@ -314,20 +302,22 @@ html.dark .jx{--jx-bg:#0b0b10;--jx-bg2:#121219;--jx-card:#17171f;--jx-ink:#f4f4f
           <div className="mt-14">
             <h3 className="text-center text-2xl font-semibold">✍️ Articles by Joshua Xavier</h3>
             <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {[
-                { href: "/feed/12", title: "2027 Outlook: Canada's Economic Outlook", note: "Coming Jan 4, 2027" },
-                { href: "/feed/11", title: "The Next Wave of Digital Adoption", note: "Coming May 6, 2027" },
-                { href: "/feed/3", title: "From Ethereum to Exodus: Canada's Blockchain Boom—and Bust?" },
-                { href: "/feed/6", title: "2026 Outlook: Canada's Post-Pandemic Economic Outlook" },
-                { href: "/articles/tech-adoption-cycle", title: "Understanding the Technology Adoption Cycle" },
-              ].map((post) => (
+              {posts.map((post) => (
                 <Link
                   key={post.href}
                   href={post.href}
-                  className="block rounded-2xl border border-[var(--jx-line)] bg-[var(--jx-card)] p-5 text-left font-semibold leading-snug transition-colors hover:border-[var(--jx-accent)]"
+                  className="group block overflow-hidden rounded-2xl border border-[var(--jx-line)] bg-[var(--jx-card)] text-left transition-colors hover:border-[var(--jx-accent)]"
                 >
-                  {post.note && <span className="mb-2 block text-xs font-semibold uppercase tracking-wider text-[var(--jx-accent)]">{post.note}</span>}
-                  {post.title}
+                  <span className="relative block aspect-[16/9] overflow-hidden bg-[var(--jx-soft)]">
+                    {post.image && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={post.image} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                    )}
+                  </span>
+                  <span className="block p-4">
+                    {post.note && <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[var(--jx-accent)]">{post.note}</span>}
+                    <span className="block font-semibold leading-snug">{post.title}</span>
+                  </span>
                 </Link>
               ))}
             </div>
