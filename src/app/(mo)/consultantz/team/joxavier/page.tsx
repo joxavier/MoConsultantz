@@ -3,10 +3,20 @@ import personalPageData from "@/data/personalPage.json";
 import PersonalPageClient from "./personalPage";
 import { faqJsonLd, type Faq } from "../_shared/FaqSection";
 import { getHighlightReel } from "@/lib/socialReel";
+import feedArticles from "../../../feed/articles.json";
 
 // Rebuilt in the background every hour, so the highlight reel follows jmojx's
 // latest views and uploads without a redeploy.
 export const revalidate = 3600;
+
+// Articles by Joshua, shown with their Vibes thumbnails.
+const ARTICLES: { id: number | string; title: string; note?: string; href?: string; image?: string }[] = [
+  { id: 12, title: "2027 Outlook: Canada's Economic Outlook", note: "Coming Jan 4, 2027" },
+  { id: 11, title: "The Next Wave of Digital Adoption", note: "Coming May 6, 2027" },
+  { id: 3, title: "From Ethereum to Exodus: Canada's Blockchain Boom—and Bust?" },
+  { id: 6, title: "2026 Outlook: Canada's Post-Pandemic Economic Outlook" },
+  { id: "tech-adoption-cycle", title: "Understanding the Technology Adoption Cycle", href: "https://modevz.ca/articles/tech-adoption-cycle", image: "/tech-adoption-cycle.png" },
+];
 
 // Joshua's identity, the same on every site that describes him.
 const PERSON_ID = "https://josh.modevz.ca/#person";
@@ -159,6 +169,12 @@ export default async function PersonalPage() {
     ],
   };
 
+  // Thumbnails come from the Vibes articles themselves (feed/articles.json).
+  const posts = ARTICLES.map((post) => {
+    const article = (feedArticles as { id: number | string; imageUrl?: string }[]).find((entry) => String(entry.id) === String(post.id));
+    return { href: post.href || `/feed/${post.id}`, title: post.title, note: post.note, image: post.image || article?.imageUrl || null };
+  });
+
   return (
     <>
       <script
@@ -169,7 +185,7 @@ export default async function PersonalPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd(FAQS)).replace(/</g, "\\u003c") }}
       />
-      <PersonalPageClient highlights={highlights} faqs={FAQS} reel={reel} />
+      <PersonalPageClient highlights={highlights} faqs={FAQS} reel={reel} posts={posts} />
     </>
   );
 }

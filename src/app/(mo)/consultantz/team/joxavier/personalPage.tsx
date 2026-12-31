@@ -9,6 +9,8 @@ import HighlightReel from "./HighlightReel";
 import type { HighlightReel as Reel } from "@/lib/socialReel";
 import BookingModal from "../_shared/BookingModal";
 import FaqSection, { type Faq } from "../_shared/FaqSection";
+import { StarMap } from "../../../_home/StarMap";
+import { openSky } from "@/lib/skyEvents";
 import {
   FaLinkedin,
   FaXTwitter,
@@ -28,10 +30,11 @@ interface PersonalPageClientProps {
   highlights: any; // Replace with your explicit type if available
   faqs: Faq[];
   reel: Reel;
+  posts: { href: string; title: string; note?: string; image: string | null }[];
 }
 
 
-export default function PersonalPageClient({ highlights, faqs, reel }: PersonalPageClientProps) {
+export default function PersonalPageClient({ highlights, faqs, reel, posts }: PersonalPageClientProps) {
   const [showBookingForm, setShowBookingForm] = useState(false);
   const [showAllSocials, setShowAllSocials] = useState(false);
   const moreInfoRef = useRef<HTMLDivElement>(null);
@@ -98,13 +101,27 @@ END:VCARD`;
           __html: `
 .jx{--jx-bg:#f7f7fb;--jx-bg2:#ffffff;--jx-card:#ffffff;--jx-ink:#15151c;--jx-muted:#55576b;--jx-line:#e2e3ee;--jx-accent:#3557d6;--jx-purple:#7a2bd6;--jx-soft:rgba(53,87,214,.07);--jx-hero:linear-gradient(135deg,#eef0ff 0%,#f7f7fb 55%,#ece4ff 100%)}
 html.dark .jx{--jx-bg:#0b0b10;--jx-bg2:#121219;--jx-card:#17171f;--jx-ink:#f4f4f8;--jx-muted:#a9abbd;--jx-line:#2a2a36;--jx-accent:#7b93ff;--jx-purple:#b58cff;--jx-soft:rgba(123,147,255,.1);--jx-hero:linear-gradient(135deg,#000 0%,#15151d 50%,#2d1b69 100%)}
-html.dark .jx .jx-logo{filter:invert(1)}
+.jx .jx-logo{filter:invert(1)}
 `,
         }}
       />
 
-      {/* Hero: logo artwork, with the photo overlapping its bottom edge */}
-      <section className="relative flex h-[46vh] min-h-[320px] items-center justify-center overflow-hidden bg-[image:var(--jx-hero)] px-6 pb-16 pt-[110px] sm:h-[48vh] sm:pb-20 lg:h-[52vh]">
+      {/* Hero: the Mo logo under the visitor's live night sky (the same sky as
+          the home page), with the photo overlapping its bottom edge. Dark in
+          both themes, like the home page's hero. */}
+      <section className="relative isolate flex h-[46vh] min-h-[320px] items-center justify-center overflow-hidden bg-[#06060c] px-6 pb-16 pt-[110px] sm:h-[48vh] sm:pb-20 lg:h-[52vh]">
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_left,rgba(60,165,222,0.35),transparent_55%),radial-gradient(ellipse_at_bottom_right,rgba(135,67,247,0.4),transparent_55%)]" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+          <StarMap />
+        </div>
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-24 bg-gradient-to-b from-transparent to-[var(--jx-bg)]" />
+        <button
+          type="button"
+          onClick={openSky}
+          className="absolute left-4 top-[120px] rounded-full border border-purple-300/50 bg-purple-500/20 px-3 py-1.5 text-xs font-semibold text-white backdrop-blur hover:bg-purple-500/35 sm:left-8"
+        >
+          ✦ See Mo in your sky
+        </button>
         <div className="relative h-full w-full max-w-3xl">
           <Image src="/mo.svg" alt="MoDevz logo: Where Small Business Happens" fill priority className="jx-logo object-contain p-4" />
         </div>
@@ -234,23 +251,73 @@ html.dark .jx .jx-logo{filter:invert(1)}
             </div>
           </div>
 
+          <div id="work" className="mt-14 scroll-mt-24">
+            <h3 className="text-center text-2xl font-semibold">🛠️ Work</h3>
+            <div className="mt-6 grid gap-4 md:grid-cols-2">
+              <div className="rounded-2xl border border-[var(--jx-line)] bg-[var(--jx-card)] p-6 text-left">
+                <span className="block text-xs font-semibold uppercase tracking-wider text-[var(--jx-accent)]">Metaparlour · MoDevz</span>
+                <span className="mt-2 block text-lg font-semibold leading-snug">Building and growing Metaparlour</span>
+                <span className="mt-2 block text-sm leading-relaxed text-[var(--jx-muted)]">
+                  MoDevz develops Metaparlour&apos;s smart contracts: its Solana token ($MP), holder voting and treasury design. Josh also works on the platform as a mannequin (model) through his storefront, helping sustain its growth.
+                </span>
+                <span className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm font-semibold text-[var(--jx-accent)]">
+                  <a href="https://modevz.ca/vestmentz/smart-contracts#metaparlour" className="hover:underline">Read the case study →</a>
+                  <a href="https://jmojx.metaparlour.io/" target="_blank" rel="noopener noreferrer" className="hover:underline">Visit jmojx.metaparlour.io ↗</a>
+                </span>
+              </div>
+              <a
+                href="https://modevz.ca/plans"
+                className="group block rounded-2xl border border-[var(--jx-line)] bg-[var(--jx-card)] p-6 text-left transition-colors hover:border-[var(--jx-accent)]"
+              >
+                <span className="block text-xs font-semibold uppercase tracking-wider text-[var(--jx-accent)]">Technical consultant</span>
+                <span className="mt-2 block text-lg font-semibold leading-snug">Strategy, software and security for small businesses</span>
+                <span className="mt-2 block text-sm leading-relaxed text-[var(--jx-muted)]">
+                  Technical clarity sprints, custom web applications, automation and AI components, and secure blockchain integrations through MoDevz.
+                </span>
+                <span className="mt-3 inline-block text-sm font-semibold text-[var(--jx-accent)] group-hover:underline">See plans and services →</span>
+              </a>
+            </div>
+          </div>
+
+          <div id="hobbies" className="mt-14 scroll-mt-24">
+            <h3 className="text-center text-2xl font-semibold">📷 Hobbies</h3>
+            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+              <a
+                href="https://www.instagram.com/mocliqz/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group flex items-center gap-4 rounded-2xl border border-[var(--jx-line)] bg-[var(--jx-card)] p-5 text-left transition-colors hover:border-[var(--jx-accent)]"
+              >
+                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#f58529] via-[#dd2a7b] to-[#8134af] text-white">
+                  <FaInstagram className="h-7 w-7" />
+                </span>
+                <span>
+                  <span className="block text-lg font-semibold">Photography</span>
+                  <span className="block text-sm text-[var(--jx-muted)]">Shots and stories on Instagram · @mocliqz</span>
+                </span>
+              </a>
+            </div>
+          </div>
+
           <div className="mt-14">
             <h3 className="text-center text-2xl font-semibold">✍️ Articles by Joshua Xavier</h3>
             <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {[
-                { href: "/feed/12", title: "2027 Outlook: Canada's Economic Outlook", note: "Coming Jan 4, 2027" },
-                { href: "/feed/11", title: "The Next Wave of Digital Adoption", note: "Coming May 6, 2027" },
-                { href: "/feed/3", title: "From Ethereum to Exodus: Canada's Blockchain Boom—and Bust?" },
-                { href: "/feed/6", title: "2026 Outlook: Canada's Post-Pandemic Economic Outlook" },
-                { href: "/articles/tech-adoption-cycle", title: "Understanding the Technology Adoption Cycle" },
-              ].map((post) => (
+              {posts.map((post) => (
                 <Link
                   key={post.href}
                   href={post.href}
-                  className="block rounded-2xl border border-[var(--jx-line)] bg-[var(--jx-card)] p-5 text-left font-semibold leading-snug transition-colors hover:border-[var(--jx-accent)]"
+                  className="group block overflow-hidden rounded-2xl border border-[var(--jx-line)] bg-[var(--jx-card)] text-left transition-colors hover:border-[var(--jx-accent)]"
                 >
-                  {post.note && <span className="mb-2 block text-xs font-semibold uppercase tracking-wider text-[var(--jx-accent)]">{post.note}</span>}
-                  {post.title}
+                  <span className="relative block aspect-[16/9] overflow-hidden bg-[var(--jx-soft)]">
+                    {post.image && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={post.image} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                    )}
+                  </span>
+                  <span className="block p-4">
+                    {post.note && <span className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-[var(--jx-accent)]">{post.note}</span>}
+                    <span className="block font-semibold leading-snug">{post.title}</span>
+                  </span>
                 </Link>
               ))}
             </div>
